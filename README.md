@@ -116,7 +116,7 @@ from the `pulsus-about` repo.
 ## Accessibility check
 
 `npm run build && npx next start -p 3879 &` then
-`A11Y_BASE=http://localhost:3879 npm run test:a11y` runs axe-core (WCAG 2.0
-and 2.1, A and AA) on Explore and its pages, desktop and phone, day and night,
+`A11Y_BASE=http://localhost:3879 npm run test:a11y` runs axe-core (WCAG 2.0, 2.1 and 2.2,
+A and AA) on Explore and its pages, desktop and phone, day and night,
 plus a keyboard walk (skip link first, visible focus, no trap). A serious or
 critical violation fails it.

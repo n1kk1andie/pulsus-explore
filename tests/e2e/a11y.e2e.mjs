@@ -1,4 +1,4 @@
-// Accessibility: axe-core (WCAG 2.0 and 2.1, levels A and AA) on the main
+// Accessibility: axe-core (WCAG 2.0, 2.1 and 2.2, levels A and AA) on the main
 // screens, on a desktop and an iPhone 13, by day and by night. A serious or
 // critical violation fails the run (moderate and minor ones are reported in
 // A11Y_REPORT). Also a keyboard walk: the first Tab reaches a "Skip to
@@ -20,7 +20,7 @@ const { chromium, devices } = pw;
 let AXE;
 try { AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"); } catch { AXE = readFileSync(process.env.AXE_PATH, "utf8"); }
 const BASE = (process.env.A11Y_BASE || "http://localhost:3879").replace(/\/$/, "");
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const BLOCKING = ["serious", "critical"];
 const results = [];
 let browser;
