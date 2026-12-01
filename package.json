@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.mjs",
-    "sync-data": "node scripts/sync-data.mjs"
+    "sync-data": "node scripts/sync-data.mjs",
+    "test:security": "node --test tests/security/public-api.test.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
