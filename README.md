@@ -112,3 +112,11 @@ IndexNow key (Bing, Yandex and other engines): `6589a70edefc060c8df79e5dc92e2882
 served from `public/6589a70edefc060c8df79e5dc92e2882.txt`. To resubmit the pages
 in `app/sitemap.xml` after a change, run `node scripts/indexnow.mjs explore.pulsus.tech`
 from the `pulsus-about` repo.
+
+## Accessibility check
+
+`npm run build && npx next start -p 3879 &` then
+`A11Y_BASE=http://localhost:3879 npm run test:a11y` runs axe-core (WCAG 2.0
+and 2.1, A and AA) on Explore and its pages, desktop and phone, day and night,
+plus a keyboard walk (skip link first, visible focus, no trap). A serious or
+critical violation fails it.

@@ -16,7 +16,7 @@ import { ALL, ALL_DEF, allSectors, inView, valueAt, type Measure } from "../lib/
 import { BAND_LABEL, RANK_MIN, SHOW_MIN, bandClass, bandOf, canRank, canShow, rankCount, rankedFirst, sampleText } from "../lib/atlas/bands";
 import { ELSEWHERE, LAYERS, NEXT, SECTORS, type LayerDef, type SectorId } from "../lib/atlas/catalog";
 import { OPS_SOURCES, opsGroup, scoreOf, type OpsGroup } from "../lib/atlas/operational";
-import { COUNTRY, InstitutionCard, PlaceOpsCard, SAME_COUNTRY, groupWord, medianLabel, type OpsData } from "./Ops";
+import { COUNTRY, InstitutionCard, PlaceOpsCard, SAME_COUNTRY, groupWord, medianLabel, shadeText, type OpsData } from "./Ops";
 import { STATE_NAME } from "../lib/atlas/place-names";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
@@ -975,7 +975,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <p className="xa-freebar"><span>Free to use</span> Public data from regulators · <button type="button" className="xa-linkbtn" onClick={() => setSheet("about")}>Sources</button></p>
         <div className="xa-pulse-top">
           <div className="xa-pulse-big">
-            <strong style={{ color: allL.national.ohi != null ? shade(allL.national.ohi) : undefined }}>{allL.national.ohi ?? "—"}</strong>
+            <strong style={{ color: allL.national.ohi != null ? shadeText(allL.national.ohi) : undefined }}>{allL.national.ohi ?? "—"}</strong>
             <span><b>Organisational Health</b><small>median of {n0(allL.national.n)} organisations, out of 100</small><em>{beatSentence(beats)}</em></span>
           </div>
           <div className="xa-pulse-ops" title={SAME_COUNTRY}>
@@ -1181,7 +1181,8 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
 
   return (
     <div className={`xa${theme === "light" ? " is-light" : ""}${wide ? " is-wide" : ""}${sel || inst ? " has-card" : ""} on-${view}`} style={{ "--maptop": `${mapTop}px` } as React.CSSProperties}>
-    <div className="xa-stage" ref={box}>
+    <a className="xa-skip" href="#xa-main">Skip to content</a>
+    <div className="xa-stage" ref={box} id={view === "map" ? "xa-main" : undefined} tabIndex={view === "map" ? -1 : undefined}>
       {/* the map */}
       <svg className="xa-map" style={{ top: mapTop }} viewBox={vb} role="img" aria-label={`World map: ${WORD[measure]} of ${NOUN[sector]} by country. Use search to choose a place.`}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel}>
@@ -1364,7 +1365,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
 
       {/* the other tabs: pages over the map, which stays ready underneath */}
       {view !== "map" && (
-        <main className="xa-page">
+        <main className="xa-page" id="xa-main" tabIndex={-1}>
           <header className="xa-page-top">
             {brand}
             {view === "settings" && <h1 className="xa-h1">Settings</h1>}

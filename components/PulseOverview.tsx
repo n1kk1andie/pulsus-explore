@@ -6,6 +6,7 @@
 // Every figure is Organisational Health. No institution is named: the shapes are
 // built from anonymous score lists, and every tile is a median.
 import React, { useEffect, useRef, useState } from "react";
+import { shadeText } from "./Ops";
 
 /** A score's colour, red through amber to green (the same scale as the map). */
 export type Shade = (v: number) => string;
@@ -109,8 +110,7 @@ export function Shapes({ rows, shade, icon, onPick }: { rows: ShapeRow[]; shade:
         const q1 = at(s, 0.25), q3 = at(s, 0.75);
         const m = r.median ?? at(s, 0.5);
         return (
-          <button key={r.id} type="button" className="xa-shape" style={{ "--d": `${k * 90}ms` } as React.CSSProperties} onClick={() => onPick(r.id)}
-            aria-label={`${r.label}: ${r.n.toLocaleString("en-US")} organisations, median ${m}; the middle half scores ${q1} to ${q3}. Open on the map.`}>
+          <button key={r.id} type="button" className="xa-shape" style={{ "--d": `${k * 90}ms` } as React.CSSProperties} onClick={() => onPick(r.id)}>
             <span className="xa-shape-l">{icon(r.icon)}<b>{r.label}</b><small>{r.n.toLocaleString("en-US")} · middle half {q1}–{q3}</small></span>
             <span className="xa-shape-plot">
               <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -119,7 +119,9 @@ export function Shapes({ rows, shade, icon, onPick }: { rows: ShapeRow[]; shade:
                 <line x1={(m / 100) * W} x2={(m / 100) * W} y1="0" y2={H} className="xa-shape-med" />
               </svg>
             </span>
-            <span className="xa-shape-v" style={{ color: shade(m) }}>{m}</span>
+            <span className="xa-shape-v" style={{ color: shadeText(m) }}>{m}</span>
+            {/* Read after what is shown, so the button's name starts with the words on it. */}
+            <span className="xa-sr">: {r.n.toLocaleString("en-US")} organisations, median {m}; the middle half scores {q1} to {q3}. Open on the map.</span>
           </button>
         );
       })}

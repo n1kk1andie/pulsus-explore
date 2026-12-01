@@ -16,6 +16,11 @@ export const shade = (v: number) => {
   const x = Math.max(0, Math.min(100, v));
   return x <= 50 ? `color-mix(in oklab, var(--watch) ${x * 2}%, var(--bad))` : `color-mix(in oklab, var(--good) ${(x - 50) * 2}%, var(--watch))`;
 };
+/** The same colour for a score written as text: darker by day, so it reads at 4.5:1 (--good-t and friends, app/map.css). */
+export const shadeText = (v: number) => {
+  const x = Math.max(0, Math.min(100, v));
+  return x <= 50 ? `color-mix(in oklab, var(--watch-t,var(--watch)) ${x * 2}%, var(--bad-t,var(--bad)))` : `color-mix(in oklab, var(--good-t,var(--good)) ${(x - 50) * 2}%, var(--watch-t,var(--watch)))`;
+};
 export const COUNTRY: Record<string, string> = { "840": "United States", "826": "United Kingdom" };
 const ONE: Record<string, string> = { banks: "bank", "credit-unions": "credit union", insurance: "insurer" };
 const MANY: Record<string, string> = { banks: "banks", "credit-unions": "credit unions", insurance: "insurers", all: "institutions" };
@@ -52,7 +57,7 @@ function Score({ v, reason, upheld, upheldWord }: { v: number | null; reason?: s
   return (
     <div className="xa-ops-score">
       <dt>Operational Health</dt>
-      <dd>{v === null ? <b className="xa-dash">—</b> : <><b style={{ color: shade(v) }}>{v}</b><span>/100</span></>}</dd>
+      <dd>{v === null ? <b className="xa-dash">—</b> : <><b style={{ color: shadeText(v) }}>{v}</b><span>/100</span></>}</dd>
       <p>{v === null ? reason : "From published complaints data: how many are received relative to size, and how quickly they are handled."} {SAME_COUNTRY}</p>
       {upheld !== undefined && <p className="xa-ops-upheld"><b>{UPHELD_LABEL}{upheldWord ? ` (${upheldWord})` : ""}: {upheld.toFixed(1)}%</b> · {UPHELD_NOTE}</p>}
     </div>
@@ -93,7 +98,7 @@ export function InstitutionCard({ i, all, onClose, onPlace }: { i: OpsInstitutio
           ? <>{sampleText(g.n, `scored ${groupWord(i.country, i.sector)}`)}, so no group median or comparison is shown.</>
           : !canRank(g.n)
             ? <>{sampleText(g.n, `scored ${groupWord(i.country, i.sector)}`)}: not compared with this firm (comparisons need at least {OPS_MIN_GROUP}). <button className="xa-linkbtn" onClick={onPlace}>See them all</button></>
-            : <>{groupWord(i.country, i.sector)}, {medianLabel(g.n)}: <b style={{ color: shade(g.median!) }}>{g.median}</b> · {BAND_LABEL[bandOf(g.n)]}. {SAME_COUNTRY} <button className="xa-linkbtn" onClick={onPlace}>See them all</button></>}</p>
+            : <>{groupWord(i.country, i.sector)}, {medianLabel(g.n)}: <b style={{ color: shadeText(g.median!) }}>{g.median}</b> · {BAND_LABEL[bandOf(g.n)]}. {SAME_COUNTRY} <button className="xa-linkbtn" onClick={onPlace}>See them all</button></>}</p>
         <HowOps />
       </div>
       <Caveat src={i.source} />
@@ -140,7 +145,7 @@ export function PlaceOpsCard({ country, sector, all, sectorLabel, onClose, onIns
             {rows.map((i) => { const s = scoreOf(i).score; return (
               <button key={i.key} onClick={() => onInst(i.key)}>
                 <span><b>{i.name}</b><small>{ONE[i.sector]} · {i.complaints.toLocaleString("en-US")} complaints received</small></span>
-                <em style={s !== null ? { color: shade(s) } : undefined} className={s === null ? "xa-dash" : undefined}>{s ?? "—"}</em>
+                <em style={s !== null ? { color: shadeText(s) } : undefined} className={s === null ? "xa-dash" : undefined}>{s ?? "—"}</em>
               </button>
             ); })}
           </div>
