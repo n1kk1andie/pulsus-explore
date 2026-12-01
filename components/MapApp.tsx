@@ -874,10 +874,11 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
 
   const chips = (
     <div className="xa-chips" role="group" aria-label="Sector">
-      {[{ id: "all" as Sector, label: "All sectors", status: "live", where: "Every sector, together" }, ...SECTORS].map((s) => (
-        <button key={s.id} className={`xa-chip${sector === s.id ? " on" : ""}`} disabled={s.status !== "live"} aria-pressed={sector === s.id}
-          onClick={() => { setSector(s.id); setSel(null); setStates(null); flyTo(home); }} title={s.status === "live" ? s.where : "Coming next"}>
-          {s.label}{s.status !== "live" && <small> · next</small>}
+      {/* Live sectors only: a sector with no readings yet (universities) gets no chip. */}
+      {[{ id: "all" as Sector, label: "All sectors", where: "Every sector, together" }, ...SECTORS.filter((s) => s.status === "live")].map((s) => (
+        <button key={s.id} className={`xa-chip${sector === s.id ? " on" : ""}`} aria-pressed={sector === s.id}
+          onClick={() => { setSector(s.id); setSel(null); setStates(null); flyTo(home); }} title={s.where}>
+          {s.label}
         </button>
       ))}
     </div>
@@ -943,7 +944,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   const shapeRows: ShapeRow[] = [
     ...sectorCards.map(({ x, l }) => ({ id: x.id, label: x.label, icon: SECTOR_ICON[x.id] || I_ORGS, n: l.national.n, median: l.national.ohi ?? null,
       scores: medianLayers(realDefs.filter((d) => d.sector === x.id).map((d) => real[d.id])).flatMap((l) => l.peers?.all?.ohi || []) })),
-    ...SECTORS.filter((x) => x.status !== "live").map((x) => ({ id: x.id, label: x.label, icon: SECTOR_ICON[x.id] || I_ORGS, n: 0, median: null, scores: [], next: true, where: x.where })),
+    // A sector with no readings yet (universities) gets no empty "Next" row here.
   ];
   const beats = (allL.national.trend || []).filter((t) => t.ohi !== null).map((t) => ({ label: when(allL, t.period), v: t.ohi as number }));
   const pickCell = (sector: string, region: string) => {
