@@ -358,7 +358,7 @@ export default function Technology() {
       <footer className="tk-foot">
         <p className="tk-foot-name">Pulsus <span className="tk-red">Explore</span> · Part of the Pulsus Intelligence Suite</p>
         <p>A product of Tumblehill Labs, a product studio of Tumblehill Holdings LLC.</p>
-        <p className="tk-foot-links"><a href="/">Explore</a><a href="/privacy">Privacy</a><a href="https://executive.pulsus.tech/legal/terms">Terms of Use</a></p>
+        <p className="tk-foot-links"><a href="/">Explore</a><a href="/privacy">Privacy</a><a href="https://executive.pulsus.tech/legal/terms">Terms of Use</a><a href="https://trust.tumblehillholdings.com">Trust Centre</a></p>
       </footer>
     </div>
   );

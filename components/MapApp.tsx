@@ -1173,6 +1173,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
       <footer className="xa-foot">
         <p>Pulsus <span className="xa-red">Platform</span> · Explore</p>
         <p><a href="/technology">How Pulsus Explore works</a></p>
+        <p><a href="https://trust.tumblehillholdings.com">Trust Centre</a></p>
         <p>© 2026 Tumblehill Holdings LLC</p>
         <p className="xa-patent">Patent pending · TAO: U.S. 19/362,373 · EMM: U.S. 19/362,400 · PCT/US26/22409</p>
       </footer>
