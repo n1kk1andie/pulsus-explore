@@ -153,14 +153,15 @@ function States({ g, many, cadence }: { g: AtlasGroup; many: string; cadence?: "
     <div className="xa-life">
       <p className="xa-label">Where they stand · {n0(total)} {many}</p>
       <div className="xa-life-bar" aria-hidden="true">{LIFE.map((s) => (st[s.id] ? <i key={s.id} className={s.cls} style={{ flexGrow: st[s.id] }} /> : null))}</div>
+      <div className="xa-life-row xa-life-head" aria-hidden="true"><span /><em>Now</em><strong>Next reading</strong></div>
       {LIFE.map((s) => (
         <div key={s.id} className="xa-life-row">
-          <span><b className={s.cls} />{s.id}<small>{s.say}</small></span>
+          <span><b className={s.cls} /><span>{s.id}<small>{s.say}</small></span></span>
           <em>{n0(st[s.id] || 0)}<small>{pct((st[s.id] || 0) / total)}</small></em>
           <strong title="Average chance of this state at the next reading">{g.outlook && g.outlook[s.id] !== undefined ? pct(g.outlook[s.id]) : "—"}</strong>
         </div>
       ))}
-      <p className="xa-note">Left: how many sit in each state now. Right: the outlook, the average chance across them of each state at the next {cadence === "yearly" ? "yearly" : "quarterly"} reading. Read from each organisation&apos;s own run of published figures over at least three years. Counts only: no organisation is named.</p>
+      <p className="xa-note">Now: how many sit in each state. Next reading: the outlook, the average chance across them of each state at the next {cadence === "yearly" ? "yearly" : "quarterly"} reading. Read from each organisation&apos;s own run of published figures over at least three years. Counts only: no organisation is named.</p>
     </div>
   );
 }
