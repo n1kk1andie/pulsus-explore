@@ -16,7 +16,7 @@ import { CALCULATORS } from "../lib/calculators/list";
 import { Heartbeat, Matrix, Shapes, TOTALS_TIP, beatSentence, type Cell, type MatrixData, type ShapeRow } from "./PulseOverview";
 import { ALL, ALL_DEF, allSectors, inView, valueAt, type Measure } from "../lib/atlas/allSectors";
 import { BAND_LABEL, RANK_MIN, SHOW_MIN, bandClass, bandOf, canRank, canShow, rankCount, rankedFirst, sampleText } from "../lib/atlas/bands";
-import { ELSEWHERE, LAYERS, NEXT, SECTORS, type LayerDef, type SectorId } from "../lib/atlas/catalog";
+import { CHECKED, ELSEWHERE, LAYERS, NEXT, SECTORS, type LayerDef, type SectorId } from "../lib/atlas/catalog";
 import { OPS_SOURCES, opsGroup, scoreOf, type OpsGroup } from "../lib/atlas/operational";
 import { COUNTRY, InstitutionCard, PlaceOpsCard, SAME_COUNTRY, groupWord, medianLabel, shadeText, type OpsData } from "./Ops";
 import { STATE_NAME } from "../lib/atlas/place-names";
@@ -179,8 +179,8 @@ const SECTOR_ICON: Record<string, string> = { banks: "M3 21h18M5 21V10M19 21V10M
 /** Why a box in the Sector by region grid is empty, in a few words. Only what has been checked. */
 const EMPTY_WHY: Record<string, Record<string, string>> = {
   na: { insurance: "Not free: sold, not published openly" },
-  lac: { government: "No source checked yet", hospitals: "No source checked yet" },
-  eu: { "credit-unions": "No EU-wide source", government: "No EU-wide source", hospitals: "No EU-wide source" },
+  lac: { government: "No openly licensed source found yet", hospitals: "No figures for each hospital found" },
+  eu: { "credit-unions": "Published as totals only", government: "No EU-wide source", hospitals: "No EU-wide source" },
 };
 const NOT_COVERED: Record<string, string> = {
   af: "South Africa's central bank requires written consent to reuse its data and publishes no profit or capital figures for each bank; other countries not yet checked",
@@ -188,6 +188,8 @@ const NOT_COVERED: Record<string, string> = {
   as: "India's central bank reserves all rights to its data; other countries not yet checked",
   oc: "Australia's open data has no profit or loan-quality figures for each institution, so the score can't be calculated; New Zealand not yet checked",
 };
+/** Checked December 2026, regulator by regulator (lib/atlas/catalog.ts, CHECKED). */
+const CARIBBEAN = "not in Explore yet. Regulators in Jamaica, Trinidad and Tobago, Barbados and the Cayman Islands publish sector totals, not figures for each institution; Guyana, Belize and the Dominican Republic publish figures for each institution, but their terms don't allow reuse without permission";
 const CONTINENTS = [
   { id: "na", label: "North America", globe: "🌎" },
   { id: "lac", label: "Latin America & Caribbean", globe: "🌎" },
@@ -750,7 +752,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
       return (
         <div className="xa-card-in">
           <div className="xa-card-h"><h2>{cname(iso)}</h2><button className="xa-x" onClick={close} aria-label="Close">×</button></div>
-          <p className="xa-muted">{NEXT[iso] || ELSEWHERE}</p>
+          <p className="xa-muted">{NEXT[iso] || CHECKED[iso] || ELSEWHERE}</p>
           {insts.some((i) => i.country === iso) && <div className="xa-btns"><button className="xa-btn" onClick={() => openOps(iso)}>See Operational Health ›</button></div>}
         </div>
       );
@@ -1015,6 +1017,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
             <ul>{CONTINENTS.filter((ct) => !realDefs.some((d) => continentOf(real[d.id]) === ct.id)).map((ct) => (
               <li key={ct.id}><b>{ct.label}</b>: {NOT_COVERED[ct.id] || "no public data for each institution that Explore can use yet"}.</li>
             ))}</ul>
+            <p className="xa-note"><b>The Caribbean</b>: {CARIBBEAN}.</p>
             <p className="xa-note">Explore only uses data its publisher allows to be reused, with figures for each institution that the score needs. Regions are added as such sources are confirmed.</p>
           </div>
         )}
