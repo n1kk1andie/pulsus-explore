@@ -11,6 +11,7 @@ import type { ExploreData, Mover, Hotspot } from "../lib/atlas/explore";
 import type { AtlasGroup, AtlasLayer } from "../lib/atlas/layers";
 import { countryGroup, isCountryTotals, medianLayers, regionKeyOf } from "../lib/atlas/layers";
 import { INSIGHT_MIN, insightsOf } from "../lib/atlas/explore";
+import { CALCULATORS } from "../lib/calculators/list";
 import { Heartbeat, Matrix, Shapes, TOTALS_TIP, beatSentence, type Cell, type MatrixData, type ShapeRow } from "./PulseOverview";
 import { ALL, ALL_DEF, allSectors, inView, valueAt, type Measure } from "../lib/atlas/allSectors";
 import { BAND_LABEL, RANK_MIN, SHOW_MIN, bandClass, bandOf, canRank, canShow, rankCount, rankedFirst, sampleText } from "../lib/atlas/bands";
@@ -218,6 +219,7 @@ const Ico = ({ d, size = 20 }: { d: string; size?: number }) => (
 );
 const I_MOVERS = "M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4";
 const I_GEAR = "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
+const I_CALC = "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01";
 const I_INFO = "M12 11v6M12 7.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z";
 const I_SEARCH = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4";
 
@@ -998,6 +1000,14 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         </details>
       </section>
       <Invite />
+      <section className="xa-panel xa-ov-sec xa-calcs" aria-labelledby="xa-calcs-h">
+        <h2 id="xa-calcs-h" className="xa-box-h"><Ico d={I_CALC} size={18} /> Free calculators</h2>
+        <p className="xa-sub">Put a yearly figure on five everyday costs, from your own numbers. They run in your browser: no sign-up, and nothing you type is sent or kept.</p>
+        <ul className="xa-calc-list">
+          {CALCULATORS.map((c) => <li key={c.id}><a href={`/calculators/${c.id}`}><b>{c.title.replace(/ calculator$/, "")}</b><small>{c.app}</small></a></li>)}
+        </ul>
+        <div className="xa-btns"><a className="xa-btn ghost" href="/calculators">All calculators ›</a></div>
+      </section>
       <section className="xa-panel xa-ov-sec" aria-labelledby="xa-shapes-h">
         <h2 id="xa-shapes-h" className="xa-box-h">The shape of each sector</h2>
         <p className="xa-sub">Every organisation in a sector, by its score. The taller the shape, the more organisations score there; the line is the median, the shaded band the middle half. Tap a sector to see it on the map.</p>
@@ -1447,9 +1457,10 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
       )}
     </div>
     <nav className="xa-tabs-bar" aria-label="Views">
-      {([["overview", "Pulse", I_PULSE], ["directory", "Directory", I_LIST], ["map", "Map", I_MAP], ["settings", "Settings", I_GEAR]] as [View, string, string][]).map(([k, w, d]) => (
-        <button key={k} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined} onClick={() => { setSheet(""); setView(k); }}><Ico d={d} size={22} /><span>{w}</span></button>
-      ))}
+      {([["overview", "Pulse", I_PULSE], ["directory", "Directory", I_LIST], ["map", "Map", I_MAP], ["calculators", "Calculators", I_CALC], ["settings", "Settings", I_GEAR]] as [View | "calculators", string, string][]).map(([k, w, d]) => k === "calculators"
+        ? <a key={k} href="/calculators"><Ico d={d} size={22} /><span>{w}</span></a>
+        : <button key={k} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined} onClick={() => { setSheet(""); setView(k as View); }}><Ico d={d} size={22} /><span>{w}</span></button>
+      )}
     </nav>
     </div>
   );

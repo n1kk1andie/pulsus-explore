@@ -6,7 +6,7 @@
 // kept: the figures live in this page's memory until it is closed.
 import { useEffect, useState, type ReactNode } from "react";
 import { usd, type Errors } from "../../lib/calculators/common";
-import { TRIAL, type Plan, type Price } from "../../lib/calculators/prices";
+import { type Plan, type Price } from "../../lib/calculators/prices";
 
 export type Unit = "usd" | "pct" | "count" | "hours";
 export type FieldDef<K extends string> = { key: K; label: string; hint?: string; example: string; unit?: Unit; optional?: boolean };
@@ -128,7 +128,6 @@ export function PriceBox({ plan, price, problemYear, problemLabel, priceInputs }
         <a className="pz-btn" href={plan.url}>About {plan.name}</a>
         <a className="pz-btn pz-btn-quiet" href={plan.plans}>Plans and the free trial</a>
       </div>
-      <p className="pz-muted">{TRIAL} You can try {plan.name} for 14 days without a card, from its plans page.</p>
     </section>
   );
 }
