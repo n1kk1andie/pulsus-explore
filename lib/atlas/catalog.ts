@@ -61,4 +61,19 @@ export const NEXT: Record<string, string> = {
   "152": "Next: banks, from the financial market commission's institution data.",
   "604": "Next: banks, from the banking supervisor's institution data.",
 };
+/** Places whose regulators' data was checked (December 2026) and cannot be used yet:
+ *  no figures for each institution, or terms that do not allow reuse in Explore.
+ *  Shown on the place's card in place of the general note; not coloured as "next",
+ *  because nothing is planned until a source allows it. Each line names what was checked. */
+const READ_OWN = " Organisations here are read from their own data, and placed among the nearest peers.";
+export const CHECKED: Record<string, string> = {
+  "388": "Checked December 2026: the Bank of Jamaica and the Financial Services Commission publish sector totals, not figures for each bank, building society, credit union or insurer, so Explore can't calculate scores here yet." + READ_OWN,
+  "328": "Checked December 2026: the Bank of Guyana publishes each bank's ratios, but its terms reserve all rights, so Explore doesn't use them without its permission." + READ_OWN,
+  "084": "Checked December 2026: the Central Bank of Belize publishes each bank's and credit union's figures, but states no terms that allow reuse, so Explore doesn't use them without its permission." + READ_OWN,
+  "214": "Checked December 2026: the Superintendencia de Bancos publishes figures for each institution, but its terms reserve all rights, so Explore doesn't use them without its permission." + READ_OWN,
+  "780": "Checked December 2026: the Central Bank of Trinidad and Tobago publishes sector totals, not figures for each institution, and its terms allow only non-commercial reuse." + READ_OWN,
+  "052": "Checked December 2026: the Central Bank of Barbados publishes sector totals, not figures for each bank." + READ_OWN,
+  "136": "Checked December 2026: the Cayman Islands Monetary Authority publishes sector totals, not figures for each bank." + READ_OWN,
+  "332": "Checked December 2026: the Bank of the Republic of Haiti's terms allow personal use only, not reuse on another site." + READ_OWN,
+};
 export const ELSEWHERE = "No public institution-level data is available here yet. Organisations here are read from their own data, and placed among the nearest peers.";
