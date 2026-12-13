@@ -6,6 +6,7 @@
 // search; filter. No sign-in. The figures are the finished, anonymous
 // aggregates in lib/atlas/data (no institution is named, none of the method).
 
+import { useTheme as useSharedTheme } from "./useTheme";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExploreData, Mover, Hotspot } from "../lib/atlas/explore";
 import type { AtlasGroup, AtlasLayer } from "../lib/atlas/layers";
@@ -223,20 +224,10 @@ const I_CALC = "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0
 const I_INFO = "M12 11v6M12 7.5v.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z";
 const I_SEARCH = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4";
 
-/** Day or night: the reader's choice, kept on this device; until they choose, the device's own setting. */
+/** Day or night: one choice for all of Explore (components/useTheme.ts). The app paints night until it reads the device. */
 function useTheme(): ["light" | "dark", () => void] {
-  const [t, setT] = useState<"light" | "dark">("dark");
-  useEffect(() => {
-    const cur = document.documentElement.dataset.pzTheme;
-    setT(cur === "dark" || cur === "light" ? cur : window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-  }, []);
-  const toggle = () => {
-    const next = t === "dark" ? "light" : "dark";
-    document.documentElement.dataset.pzTheme = next;
-    try { localStorage.setItem("pz-theme", next); } catch { /* storage blocked: this visit only */ }
-    setT(next);
-  };
-  return [t, toggle];
+  const [t, toggle] = useSharedTheme();
+  return [t ?? "dark", toggle];
 }
 const I_SUN = "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4";
 const I_MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
