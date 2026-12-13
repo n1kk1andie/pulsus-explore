@@ -136,6 +136,35 @@ function Indicators({ l, g, publisher }: { l: AtlasLayer; g: AtlasGroup; publish
   );
 }
 
+/** The states an organisation can be in, from its direction of travel, and what each means in plain words. */
+const LIFE: { id: string; say: string; cls: string }[] = [
+  { id: "Growth", say: "getting stronger", cls: "is-growth" },
+  { id: "Steady", say: "holding its level", cls: "is-steady" },
+  { id: "Turnaround", say: "recovering after a weak spell", cls: "is-turn" },
+  { id: "Drift", say: "slipping", cls: "is-drift" },
+  { id: "Distress", say: "under strain", cls: "is-distress" },
+];
+/** How many of a place's organisations sit in each state, and the outlook for the next reading. Counts only: no organisation is named. */
+function States({ g, many, cadence }: { g: AtlasGroup; many: string; cadence?: "quarterly" | "yearly" }) {
+  const st = g.states!, total = LIFE.reduce((a, s) => a + (st[s.id] || 0), 0);
+  if (!total) return null;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  return (
+    <div className="xa-life">
+      <p className="xa-label">Where they stand · {n0(total)} {many}</p>
+      <div className="xa-life-bar" aria-hidden="true">{LIFE.map((s) => (st[s.id] ? <i key={s.id} className={s.cls} style={{ flexGrow: st[s.id] }} /> : null))}</div>
+      {LIFE.map((s) => (
+        <div key={s.id} className="xa-life-row">
+          <span><b className={s.cls} />{s.id}<small>{s.say}</small></span>
+          <em>{n0(st[s.id] || 0)}<small>{pct((st[s.id] || 0) / total)}</small></em>
+          <strong title="Average chance of this state at the next reading">{g.outlook && g.outlook[s.id] !== undefined ? pct(g.outlook[s.id]) : "—"}</strong>
+        </div>
+      ))}
+      <p className="xa-note">Left: how many sit in each state now. Right: the outlook, the average chance across them of each state at the next {cadence === "yearly" ? "yearly" : "quarterly"} reading. Read from each organisation&apos;s own run of published figures over at least three years. Counts only: no organisation is named.</p>
+    </div>
+  );
+}
+
 /** A country-level reading, as its card shows it: what it is, and what it is not. */
 const TOTALS_LABEL = "Country-level reading (EIOPA totals)";
 const TOTALS_WHY = "Read from the totals EIOPA publishes for all of a country's reporting insurance and reinsurance undertakings, through the same engine and fixed levels as every other score, shown as the average of the last four quarters. It is not a median of insurers: there is no spread of institutions behind it, so it is never ranked, compared, counted in a sector's or region's median, or listed among the movers.";
@@ -824,6 +853,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
                 <p className="xa-axis"><span>{when(l, tr[0].period)}</span><span>{WORD[measure]}</span><span>{when(l, tr[tr.length - 1].period)}</span></p>
               </>
             ); })()}
+            {g.states && !isCountryTotals(l) && g.n >= l.minGroup && <States g={g} many={NOUN[def.sector]} cadence={l.cadence} />}
             {l.indicators && g.ind && <Indicators l={l} g={g} publisher={def.publisher} />}
             {l.states && sel.region === null && (
               <div className="xa-by">
