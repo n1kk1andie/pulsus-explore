@@ -191,7 +191,7 @@ const NOT_COVERED: Record<string, string> = {
   oc: "Australia's open data has no profit or loan-quality figures for each institution, so the score can't be calculated; New Zealand not yet checked",
 };
 /** Checked December 2026, regulator by regulator (lib/atlas/catalog.ts, CHECKED). */
-const CARIBBEAN = "not in Explore yet. Regulators in Jamaica, Trinidad and Tobago, Barbados and the Cayman Islands publish sector totals, not figures for each institution; Guyana, Belize and the Dominican Republic publish figures for each institution, but their terms don't allow reuse without permission";
+const CARIBBEAN = "not in Explore yet. The central banks and regulators checked so far publish sector totals rather than figures for each institution, or publish figures for each institution on terms that don't allow reuse without permission";
 const CONTINENTS = [
   { id: "na", label: "North America", globe: "🌎" },
   { id: "lac", label: "Latin America & Caribbean", globe: "🌎" },

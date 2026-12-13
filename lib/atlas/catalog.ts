@@ -70,7 +70,7 @@ export const NEXT: Record<string, string> = {
  *  because nothing is planned until a source allows it. Each line names what was checked. */
 const READ_OWN = " Organisations here are read from their own data, and placed among the nearest peers.";
 export const CHECKED: Record<string, string> = {
-  "388": "Checked December 2026: Jamaica's central bank and the Financial Services Commission publish sector totals, not figures for each bank, building society, credit union or insurer, so Explore can't calculate scores here yet." + READ_OWN,
+  "388": "Checked December 2026: the central bank and the financial services regulator publish sector totals, not figures for each bank, building society, credit union or insurer, so Explore can't calculate scores here yet." + READ_OWN,
   "328": "Checked December 2026: the Bank of Guyana publishes each bank's ratios, but its terms reserve all rights, so Explore doesn't use them without its permission." + READ_OWN,
   "084": "Checked December 2026: the Central Bank of Belize publishes each bank's and credit union's figures, but states no terms that allow reuse, so Explore doesn't use them without its permission." + READ_OWN,
   "214": "Checked December 2026: the Superintendencia de Bancos publishes figures for each institution, but its terms reserve all rights, so Explore doesn't use them without its permission." + READ_OWN,
