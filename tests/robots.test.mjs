@@ -24,12 +24,12 @@ function groups(text) {
 const g = groups(robots);
 const rulesFor = (ua) => g.find((x) => x.agents.includes(ua.toLowerCase()))?.rules;
 
-test("bulk scrapers are refused everywhere", () => {
-  for (const ua of ["CCBot", "Bytespider"]) assert.deepEqual(rulesFor(ua), [["disallow", "/"]], ua);
+test("AI training crawlers and bulk scrapers are refused everywhere", () => {
+  for (const ua of ["GPTBot", "ClaudeBot", "anthropic-ai", "CCBot", "Google-Extended", "Applebot-Extended", "Bytespider", "meta-externalagent", "Amazonbot", "cohere-ai", "Diffbot", "omgili"]) assert.deepEqual(rulesFor(ua), [["disallow", "/"]], ua);
 });
 
-test("search engines and AI assistants may read every page, never the API", () => {
-  const welcome = ["Googlebot", "Bingbot", "Google-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai", "PerplexityBot", "Perplexity-User", "Applebot", "Applebot-Extended", "DuckAssistBot", "meta-externalagent", "*"];
+test("search engines and AI search assistants may read every page, never the API", () => {
+  const welcome = ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "DuckAssistBot", "*"];
   for (const ua of welcome) assert.deepEqual(rulesFor(ua), [["allow", "/"], ["disallow", "/api/"]], ua);
 });
 
