@@ -966,7 +966,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     const mv = "change" in m;
     return (
       <button key={`${m.layer}|${m.region}`} onClick={() => open(m.layer, m.region)}>
-        <span><b>{place(l, m.region)}</b><small>{NOUN[def.sector]}{mv ? ` · ${(m as Mover).from} → ${(m as Mover).to}` : ` · ${n0((m as Hotspot).n)} ${(m as Hotspot).n === 1 ? "organisation" : "organisations"} · ${band((m as Hotspot).n)}`}</small></span>
+        <span><b>{place(l, m.region)}</b><small>{NOUN[def.sector]}{mv ? ` · ${(m as Mover).from} → ${(m as Mover).to}` : ` · median of ${n0((m as Hotspot).n)} · ${band((m as Hotspot).n)}`}</small></span>
         <em style={{ color: mv ? ((m as Mover).change > 0 ? COLOR.good : COLOR.bad) : undefined }}>{mv ? <Delta n={(m as Mover).change} /> : (m as Hotspot).score}</em>
       </button>
     );
@@ -1419,7 +1419,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
                   const name = `${place(l, m.region)}`; const mv = "change" in m;
                   return (
                     <button key={`${m.layer}|${m.region}`} onClick={() => choose(m.layer, m.region)}>
-                      <span><b>{name}</b><small>{NOUN[def.sector]}{mv ? ` · ${(m as Mover).from} → ${(m as Mover).to}` : ` · ${n0((m as Hotspot).n)} ${(m as Hotspot).n === 1 ? "organisation" : "organisations"} · ${band((m as Hotspot).n)}`}</small></span>
+                      <span><b>{name}</b><small>{NOUN[def.sector]}{mv ? ` · ${(m as Mover).from} → ${(m as Mover).to}` : ` · median of ${n0((m as Hotspot).n)} · ${band((m as Hotspot).n)}`}</small></span>
                       <em style={{ color: mv ? ((m as Mover).change > 0 ? COLOR.good : COLOR.bad) : undefined }}>{mv ? <Delta n={(m as Mover).change} /> : (m as Hotspot).score}</em>
                     </button>
                   ); })}
