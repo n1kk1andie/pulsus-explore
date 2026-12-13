@@ -3,7 +3,7 @@
 // Day or night, one choice for the whole of Explore: the app (components/MapApp.tsx)
 // and the pages outside it (components/ThemeSwitch.tsx) all keep it in
 // localStorage "pz-theme" and on <html data-pz-theme> (set before first paint by
-// app/layout.tsx). Until the reader chooses, the device's own setting.
+// app/layout.tsx). Until the reader chooses, night (owner, 13 Dec 2026).
 //
 // A page can come back without reloading: the browser's Back button restores it
 // as it was left (the back/forward cache), and another tab can change the choice.
@@ -23,7 +23,7 @@ function current(): Theme {
   if (s) { document.documentElement.dataset.pzTheme = s; return s; }
   const cur = document.documentElement.dataset.pzTheme;
   if (cur === "dark" || cur === "light") return cur;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "dark"; // no choice yet: Explore opens dark for everyone (app/layout.tsx)
 }
 
 /** The current theme (null until read on the device) and a toggle that saves the choice for every page. */

@@ -32,7 +32,9 @@ export const viewport: Viewport = {
 };
 
 // The reader's chosen theme before the first paint.
-const THEME = `(function(){var t=null;try{t=localStorage.getItem("pz-theme")}catch(e){}if(t==="light"||t==="dark")document.documentElement.dataset.pzTheme=t})()`;
+// Day or night before first paint: the reader's own choice if they made one, otherwise night
+// (owner, 13 Dec 2026: Explore opens dark for everyone who hasn't chosen; the switch stays).
+const THEME = `(function(){var t=null;try{t=localStorage.getItem("pz-theme")}catch(e){}document.documentElement.dataset.pzTheme=(t==="light"||t==="dark")?t:"dark"})()`;
 // Offline support (and what makes it installable as an app).
 const SW = `if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}`;
 
