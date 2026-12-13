@@ -19,8 +19,10 @@ export interface SourceFact {
   /** How the layer is broken down into places, in words. */
   places: string;
   indicators: { label: string; better: "higher" | "lower"; context: boolean }[];
-  /** The source's open-database licence and notice, when it has one (Brazil: ODbL). */
+  /** The source's licence and attribution, when it carries one (Brazil: ODbL; Canada, the UK: Open Government Licences). */
   licence?: AtlasLicence;
+  /** What a median layer covers and leaves out, in its own words (Canada's insurers, the UK's FOI handling). */
+  note?: string;
   /** A country-totals source (EIOPA): `n` is its countries, `undertakings` the undertakings their totals sum; its reuse terms. */
   totals?: { undertakings: number | null; terms?: AtlasTerms; note?: string };
 }
@@ -61,6 +63,7 @@ export function factsOf(layers: AtlasLayer[], defs: LayerDef[], sectors: SectorD
       from: t.length ? t[0].period : l.asOf, to: l.asOf, points: t.length, minGroup: l.minGroup, regionKind: l.regionKind, places,
       indicators: (l.indicators || []).map((i) => ({ label: i.label, better: i.better, context: !!i.context })),
       ...(l.licence ? { licence: l.licence } : {}),
+      ...(!isCountryTotals(l) && l.note ? { note: l.note } : {}),
       ...(isCountryTotals(l) ? { totals: { undertakings: l.national.undertakings ?? null, ...(l.terms ? { terms: l.terms } : {}), ...(l.note ? { note: l.note } : {}) } } : {}),
     };
   });

@@ -73,7 +73,7 @@ test("never ranked or compared, and never in a sector's shape", () => {
   assert.equal(out[0].label, "Z", "the ranked place first; country-level readings follow, A to Z, unranked");
   assert.deepEqual(medianLayers(layers).map((l) => l.layer), others.map((l) => l.layer));
   const shape = medianLayers(layers.filter((l) => l.sector === "insurance")).flatMap((l) => l.peers?.all?.ohi || []);
-  assert.equal(shape.length, layers.find((l) => l.layer === "co-insurers").peers.all.ohi.length, "Insurance's shape: Colombia's insurers only");
+  assert.equal(shape.length, ["co-insurers", "ca-insurers"].reduce((t, id) => t + layers.find((l) => l.layer === id).peers.all.ohi.length, 0), "Insurance's shape: Colombia's and Canada's insurers, never Europe's totals");
 });
 
 test("the Technology page counts organisations without it, and states its terms", () => {

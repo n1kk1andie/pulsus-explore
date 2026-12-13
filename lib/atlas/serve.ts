@@ -15,6 +15,8 @@ import coInsurers from "./data/co-insurers.json";
 import euInsurers from "./data/eu-insurers.json";
 import usGovernment from "./data/us-government.json";
 import usHospitals from "./data/us-hospitals.json";
+import caInsurers from "./data/ca-insurers.json";
+import ukGovernment from "./data/uk-government.json";
 import operational from "./data/operational.json";
 import type { OpsInstitution } from "./operational";
 import { withLimited, type AtlasLayer } from "./layers";
@@ -24,6 +26,7 @@ import { exploreAt, type ExploreData } from "./explore";
 const BY_ID: Record<string, unknown> = {
   "us-banks": usBanks, "eu-banks": euBanks, "co-banks": coBanks, "br-banks": brBanks, "br-credit-coops": brCreditCoops,
   "us-credit-unions": usCreditUnions, "co-insurers": coInsurers, "eu-insurers": euInsurers, "us-government": usGovernment, "us-hospitals": usHospitals,
+  "ca-insurers": caInsurers, "uk-government": ukGovernment,
 };
 
 // Groups of 10–19 are opened here, on the server, as limited samples; 1–9 keep only their count.

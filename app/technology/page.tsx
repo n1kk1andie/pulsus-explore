@@ -3,6 +3,7 @@ import React from "react";
 import { ALL_LAYERS } from "../../lib/atlas/serve";
 import { LAYERS, SECTORS } from "../../lib/atlas/catalog";
 import { factsOf, periodLabel } from "../../lib/atlas/facts";
+import { isOdbl, licenceTitle } from "../../lib/atlas/layers";
 import { BAND_LABEL, BROAD_MIN, RANK_MIN, SHOW_MIN } from "../../lib/atlas/bands";
 import ThemeSwitch from "../../components/ThemeSwitch";
 import Globe, { type GlobePlace } from "../../components/Globe";
@@ -196,7 +197,8 @@ export default function Technology() {
                       <div><dt>Places</dt><dd>{s.places}</dd></div>
                     </dl>
                     <p className="tk-src-raw">{s.source}</p>
-                    {s.licence && <p className="tk-src-raw">{s.licence.attribution} Licence: <a href={s.licence.url}>Open Database License (ODbL) 1.0</a>.</p>}
+                    {s.licence && <p className="tk-src-raw">{s.licence.attribution} Licence: <a href={s.licence.url}>{licenceTitle(s.licence)}</a>.</p>}
+                    {s.note && <p className="tk-src-raw">{s.note}</p>}
                     {s.totals && <p className="tk-src-raw">Country-level reading from country totals, not a median of institutions. <a href="#totals">What that means →</a></p>}
                   </li>
                 ))}
@@ -211,14 +213,16 @@ export default function Technology() {
                 {src("co-banks") && <>Colombia’s banks and insurers, from the supervisory accounts they file with the Superintendencia Financiera de Colombia; </>}
                 {brBanks && <>Brazil’s banks (commercial, multiple, investment and development banks, each banking group read once, as its capital is supervised) and its single credit cooperatives, from the Banco Central do Brasil’s IF.data, read from {periodLabel(brBanks.cadence, brBanks.from)}, the first quarter after the accounting change of Resolução CMN nº 4.966; the card for each also gives the medians by the state of each institution’s head office; </>}
                 {totals.length > 0 && <>European insurance, as country totals: every insurance and reinsurance undertaking that reports quarterly under Solvency II, summed by EIOPA country by country; </>}
+                {src("ca-insurers") && <>Canada’s insurers, every federally regulated property and casualty and life insurer incorporated in Canada, from the returns each files with OSFI as published on the Government of Canada’s Open Government Portal, from 2023 (branches of foreign insurers, mortgage insurers and provincially regulated insurers are not included); </>}
+                {src("uk-government") && <>UK central government, the departments of state and other bodies the Cabinet Office monitors, read on how each handles Freedom of Information requests and nothing else, which is one process, not a body’s overall health; </>}
                 {gov && <>and US federal agencies, from their published budget, reporting and FOIA figures.</>}
               </p>
 
               {licensed.length > 0 && (
                 <>
-                  <h3 id="licences">Open-database licences</h3>
-                  {licensed.map((s) => <p key={s.id}>{s.title}: {s.licence!.attribution}</p>)}
-                  <p>The Brazil layer data published by Explore is made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>, and can be <a href="/data/brazil">downloaded in full</a>, with how it is derived.</p>
+                  <h3 id="licences">Licences</h3>
+                  {licensed.map((s) => <p key={s.id}>{s.title}: {s.licence!.attribution} Licence: <a href={s.licence!.url}>{licenceTitle(s.licence!)}</a>{s.licence!.checked ? `, its terms read on the publisher’s own page on ${s.licence!.checked}` : ""}.</p>)}
+                  {licensed.some((s) => isOdbl(s.licence)) && <p>The Brazil layer data published by Explore is made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>, and can be <a href="/data/brazil">downloaded in full</a>, with how it is derived.</p>}
                 </>
               )}
 

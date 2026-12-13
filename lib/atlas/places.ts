@@ -108,7 +108,8 @@ export function explainEmpty(text: string, sector: string | null, cov: Coverage,
   }
   if (sector) {
     const here = reach(place, cov, sector);
-    if (here === "none") return { kind: "empty-sector", place, sector };
+    // Nothing in this sector here, but the other measure reads it (UK banks: Operational Health): point there.
+    if (here === "none") return other && reach(place, other, sector) !== "none" ? { kind: "other-measure", place } : { kind: "empty-sector", place, sector };
     if (here === "few") return { kind: "few", place, sector };
   }
   if (place.kind === "region") {

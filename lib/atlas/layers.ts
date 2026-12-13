@@ -23,7 +23,8 @@ export type LayerKind = "medians" | "country-totals";
 export interface AtlasTerms { publisher: string; url: string; data: string; acknowledgement: string; disclaimer: string; free: string }
 export interface AtlasLayer {
   kind?: LayerKind;
-  /** For a country-totals layer: its publisher's reuse terms, and what the reading is, in words. */
+  /** For a country-totals layer: its publisher's reuse terms. `note`: what the reading covers and
+   *  leaves out, in words (EIOPA's totals; Canada's insurers; the UK's FOI handling only). */
   terms?: AtlasTerms; note?: string;
   layer: string; sector: string; scope: string; regionKind: "state" | "country"; countries: string[];
   source: string; asOf: string; cadence?: "quarterly" | "yearly"; measures: string[]; minGroup: number;
@@ -34,11 +35,17 @@ export interface AtlasLayer {
   areas?: Record<string, string>;
   /** States within a one-country layer (Brazil: each institution's head office), under the same floors as `regions`. */
   stateKind?: string; states?: Record<string, AtlasGroup>;
-  /** The source's licence, carried with its data (Brazil: the Open Database License). */
+  /** The source's licence, carried with its data (Brazil: the Open Database License; Canada and the UK: Open Government Licences). */
   licence?: AtlasLicence;
 }
-/** An open-database licence and the notice it asks for (ODbL 4.2–4.3). */
-export interface AtlasLicence { id: string; url: string; attribution: string; database?: string; notice?: string }
+/** A source's licence and the attribution it asks for. `id` "ODbL-1.0": an open-database
+ *  licence and its notice (ODbL 4.2–4.3). Otherwise `title` names it (e.g. "Open Government
+ *  Licence v3.0") and `checked` is the date its terms were read on the publisher's own page. */
+export interface AtlasLicence { id: string; url: string; attribution: string; title?: string; checked?: string; database?: string; notice?: string }
+/** The licence's name as shown: its title, or the ODbL's. */
+export const licenceTitle = (l: AtlasLicence) => l.title ?? "Open Database License (ODbL) 1.0";
+/** Is this the ODbL, whose derived figures Explore must also offer for download (/data/brazil)? */
+export const isOdbl = (l: AtlasLicence | undefined) => l?.id === "ODbL-1.0";
 
 /** A layer's reading for one country: the whole layer when it covers just that
  *  country by states, else that country's group. */

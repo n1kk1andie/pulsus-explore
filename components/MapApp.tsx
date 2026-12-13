@@ -10,7 +10,7 @@ import { useTheme as useSharedTheme } from "./useTheme";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExploreData, Mover, Hotspot } from "../lib/atlas/explore";
 import type { AtlasGroup, AtlasLayer } from "../lib/atlas/layers";
-import { countryGroup, isCountryTotals, medianLayers, regionKeyOf } from "../lib/atlas/layers";
+import { countryGroup, isCountryTotals, isOdbl, licenceTitle, medianLayers, regionKeyOf } from "../lib/atlas/layers";
 import { INSIGHT_MIN, insightsOf } from "../lib/atlas/explore";
 import { CALCULATORS } from "../lib/calculators/list";
 import { Heartbeat, Matrix, Shapes, TOTALS_TIP, beatSentence, type Cell, type MatrixData, type ShapeRow } from "./PulseOverview";
@@ -97,9 +97,11 @@ function Measures({ v, ops, onOps }: { v: number | undefined; ops?: { g: OpsGrou
 /** Brazil's states and the Federal District, by the code IF.data gives each head office. */
 const BR_STATE: Record<string, string> = { AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Federal District", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins" };
 
-/** An open-database source's notice (ODbL 4.3): what it contains, from where, under which licence. */
+/** A source's licence notice: the attribution it asks for and a link to the licence. The ODbL
+ *  (ODbL 4.3) also asks that the figures Explore publishes from it can be downloaded. */
 function Licence({ l }: { l: NonNullable<AtlasLayer["licence"]> }) {
-  return <p className="xa-src-line">{l.attribution} The figures Explore publishes from it are made available under the <a href={l.url}>Open Database License (ODbL) 1.0</a>; <a href="/data/brazil">download them</a>.</p>;
+  if (isOdbl(l)) return <p className="xa-src-line">{l.attribution} The figures Explore publishes from it are made available under the <a href={l.url}>Open Database License (ODbL) 1.0</a>; <a href="/data/brazil">download them</a>.</p>;
+  return <p className="xa-src-line">{l.attribution} Licence: <a href={l.url}>{licenceTitle(l)}</a>. Scores calculated by Pulsus; the publisher does not endorse them.</p>;
 }
 
 function Indicators({ l, g, publisher }: { l: AtlasLayer; g: AtlasGroup; publisher: string }) {
@@ -121,6 +123,7 @@ function Indicators({ l, g, publisher }: { l: AtlasLayer; g: AtlasGroup; publish
       )}
       <p className="xa-src-line">Source: {publisher}, {when(l, l.asOf)}{ctx.length ? " · risk measures calculated by Pulsus from the same filings" : ""} · Pulsus independent analysis</p>
       {l.licence && <Licence l={l.licence} />}
+      {!isCountryTotals(l) && l.note && <p className="xa-note">{l.note}</p>}
       <details className="xa-how">
         <summary>How this score was calculated</summary>
         <p>Each institution is scored out of 100 from the figures its regulator publishes, the indicators above, each measured against its own fixed levels over up to three years. A place&apos;s score is the median of its institutions.</p>
@@ -178,9 +181,8 @@ const SECTOR_ICON: Record<string, string> = { banks: "M3 21h18M5 21V10M19 21V10M
 /** Why a region has no figures in Explore yet: shown under the grid instead of empty rows. */
 /** Why a box in the Sector by region grid is empty, in a few words. Only what has been checked. */
 const EMPTY_WHY: Record<string, Record<string, string>> = {
-  na: { insurance: "Not free: sold, not published openly" },
   lac: { government: "No openly licensed source found yet", hospitals: "No figures for each hospital found" },
-  eu: { "credit-unions": "Published as totals only", government: "No EU-wide source", hospitals: "No EU-wide source" },
+  eu: { "credit-unions": "Published as totals only", hospitals: "No EU-wide source; NHS England's terms not yet confirmed" },
 };
 const NOT_COVERED: Record<string, string> = {
   af: "South Africa's central bank requires written consent to reuse its data and publishes no profit or capital figures for each bank; other countries not yet checked",
@@ -608,7 +610,8 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     const out: { layerId: string; region: string | null; label: string; g: AtlasGroup; hay: string }[] = [];
     for (const def of realDefs) {
       const l = layers[def.id];
-      out.push({ layerId: def.id, region: null, label: def.title, g: l.national, hay: fold(`${def.title} ${def.sector}`) });
+      // A one-country layer also answers to its country's name ("Canada" finds "Canadian insurers").
+      out.push({ layerId: def.id, region: null, label: def.title, g: l.national, hay: fold(`${def.title} ${def.sector}${l.countries.length === 1 ? ` ${cname(l.countries[0])}` : ""}`) });
       for (const [r, g] of Object.entries(l.regions)) if (!g.hidden && !(l.regionKind === "country" && l.countries.length === 1)) { const label = isCountryTotals(l) ? `${place(l, r)}: insurance, country totals` : `${place(l, r)}: ${NOUN[def.sector]}`; out.push({ layerId: def.id, region: r, label, g, hay: fold(`${label} ${def.sector} ${(g.members || []).map(cname).join(" ")}`) }); }
     }
     return out;
@@ -1151,7 +1154,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <div className="xa-sub-sec">
           <h3>About Explore</h3>
           <p>Explore shows how healthy whole sectors are, country by country and state by state: banks, credit unions, insurers, hospitals and government agencies today, with universities next. Anyone can use it, with no account.</p>
-          <p><b>Organisational Health</b> is a score out of 100 for financial condition. Each institution is scored from the figures its regulator publishes (for banks, credit unions and insurers: capital, profitability, loan quality and costs; for government agencies, published budget and reporting measures), each indicator measured against its own fixed levels over up to three years. A place&apos;s score is the median of its institutions. It describes financial condition, not how an organisation operates day to day; that takes an organisation&apos;s own operational data, which Pulsus <span className="xa-red">Platform</span> reads.</p>
+          <p><b>Organisational Health</b> is a score out of 100 for financial condition. Each institution is scored from the figures its regulator publishes (for banks, credit unions and insurers: capital, profitability, loan quality and costs; for government agencies, published budget, reporting and request-handling measures; UK central government on its handling of FOI requests only), each indicator measured against its own fixed levels over up to three years. A place&apos;s score is the median of its institutions. It describes financial condition, not how an organisation operates day to day; that takes an organisation&apos;s own operational data, which Pulsus <span className="xa-red">Platform</span> reads.</p>
           <p><b>Operational Health</b> is a separate Pulsus score, out of 100, for named banks, credit unions and insurers. It is calculated by a published formula from complaints data their regulators publish by firm (the US Consumer Financial Protection Bureau and the UK Financial Conduct Authority): how many complaints are received relative to size, and how quickly they are handled. The share of complaints a UK firm upheld is shown beside its score, for information only, not scored. {SAME_COUNTRY} Complaints received are not findings of wrongdoing. The two scores are never blended. <a href="/methodology">How Operational Health is calculated →</a></p>
           <p className="xa-legend"><span className="xa-scale"><i />Organisational Health, 0 to 100</span><span><b className="xa-sw-limited" />Limited sample ({SHOW_MIN}–{RANK_MIN - 1}), not ranked</span><span><b style={{ background: COLOR.few }} />Too few for an average (under {SHOW_MIN})</span><span><b style={{ background: COLOR.next }} />Coming next</span><span><b className="xa-k-totals" />Country-level reading from country totals (European insurance), not a median</span></p>
           <p className="xa-muted">Every place is scored the same way, out of 100. Explore does not sort scores into bands or categories: the colour moves smoothly from red at 0, through amber, to green at 100.</p>
@@ -1169,7 +1172,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <div className="xa-sub-sec">
           <h3>Data streams (sources)</h3>
           <p className="xa-label">Organisational Health</p>
-          <ul className="xa-src">{realDefs.map((d) => { const lc = layers[d.id].licence, tm = layers[d.id].terms; return <li key={d.id}><b>{d.title}</b><small>{d.publisher} · {when(layers[d.id], layers[d.id].asOf)}</small>{tm && <><small>{TOTALS_LABEL}: each country read from EIOPA&apos;s published totals, not a median of insurers; never ranked, compared or counted in a median. <a href="/technology#totals">Its limits →</a></small><small>{tm.acknowledgement}</small><small>{tm.disclaimer}</small><small>{tm.free} <a href={tm.data}>EIOPA insurance statistics</a></small></>}{lc && <><small>Licence: <a href={lc.url}>Open Database License (ODbL) 1.0</a> · <a href="/data/brazil">the data, to download</a></small><small>{lc.attribution} The figures Explore publishes from it are made available under the ODbL.</small></>}</li>; })}</ul>
+          <ul className="xa-src">{realDefs.map((d) => { const lc = layers[d.id].licence, tm = layers[d.id].terms; return <li key={d.id}><b>{d.title}</b><small>{d.publisher} · {when(layers[d.id], layers[d.id].asOf)}</small>{tm && <><small>{TOTALS_LABEL}: each country read from EIOPA&apos;s published totals, not a median of insurers; never ranked, compared or counted in a median. <a href="/technology#totals">Its limits →</a></small><small>{tm.acknowledgement}</small><small>{tm.disclaimer}</small><small>{tm.free} <a href={tm.data}>EIOPA insurance statistics</a></small></>}{lc && isOdbl(lc) && <><small>Licence: <a href={lc.url}>Open Database License (ODbL) 1.0</a> · <a href="/data/brazil">the data, to download</a></small><small>{lc.attribution} The figures Explore publishes from it are made available under the ODbL.</small></>}{lc && !isOdbl(lc) && <><small>Licence: <a href={lc.url}>{licenceTitle(lc)}</a>{lc.checked ? ` (terms read ${lc.checked})` : ""}</small><small>{lc.attribution}</small></>}{!tm && layers[d.id].note && <small>{layers[d.id].note}</small>}</li>; })}</ul>
           <p className="xa-label">Operational Health</p>
           <ul className="xa-src">{OPS_SOURCES.filter((s) => s.used).map((s) => <li key={s.id}><b>{s.dataset}</b><small>{s.publisher} · {s.period}</small><small>Licence: <a href={s.licenceUrl}>{s.licence}</a></small><small>{s.attribution}</small></li>)}</ul>
           <p className="xa-muted small">Checked and not used, because they are not free to reuse: {OPS_SOURCES.filter((s) => !s.used).map((s) => s.publisher).join("; ")}. <a href="/methodology#sources">Why, and the full method →</a></p>

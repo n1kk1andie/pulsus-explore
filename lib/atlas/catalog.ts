@@ -16,8 +16,8 @@ export interface SectorDef { id: SectorId; label: string; status: LayerStatus; w
 export const SECTORS: SectorDef[] = [
   { id: "banks", label: "Banks", status: "live", where: "US, Europe, Colombia, Brazil" },
   { id: "credit-unions", label: "Credit unions", status: "live", where: "United States, Brazil" },
-  { id: "insurance", label: "Insurance", status: "live", where: "Colombia; Europe as country totals" },
-  { id: "government", label: "Government", status: "live", where: "US federal agencies" },
+  { id: "insurance", label: "Insurance", status: "live", where: "Canada, Colombia; Europe as country totals" },
+  { id: "government", label: "Government", status: "live", where: "US federal agencies; UK central government (FOI handling only)" },
   { id: "hospitals", label: "Hospitals", status: "live", where: "United States" },
   { id: "universities", label: "Universities", status: "next", where: "US and UK" },
 ];
@@ -48,15 +48,18 @@ export const LAYERS: LayerDef[] = [
   { id: "eu-insurers", sector: "insurance", title: "European insurance (country totals)", publisher: "EIOPA insurance statistics (country totals)", asOf: "2026-06", evidence: "financial", kind: "country-totals" },
   { id: "us-hospitals", sector: "hospitals", title: "US hospitals", publisher: "CMS (Medicare cost reports)", asOf: "2024-12", evidence: "financial" },
   { id: "us-government", sector: "government", title: "US federal agencies", publisher: "USAspending.gov (US Treasury) and FOIA.gov (US Justice Department)", asOf: "2025-09", evidence: "operational-limited" },
+  // OSFI's insurer returns as published on open.canada.ca (Open Government Licence – Canada): Canadian-incorporated insurers, from 2023.
+  { id: "ca-insurers", sector: "insurance", title: "Canadian insurers", publisher: "OSFI insurer returns, via open.canada.ca", asOf: "2026-09", evidence: "financial" },
+  // The Cabinet Office's FOI statistics (Open Government Licence v3.0): how each body handles FOI requests, and nothing else.
+  { id: "uk-government", sector: "government", title: "UK central government (FOI handling)", publisher: "Cabinet Office, Freedom of Information statistics (gov.uk)", asOf: "2025-12", evidence: "operational-limited" },
 ];
 
 /** Where public institution-level data has been identified as the next to add
  *  (ISO 3166 numeric). Live countries come from the layers themselves. */
 export const NEXT: Record<string, string> = {
-  "124": "Next: banks and credit unions, from the national regulators' institution-level returns.",
   "036": "Next: banks and credit unions, from the prudential regulator's institution-level statistics.",
   "356": "Next: banks, from the central bank's bank-wise statistics.",
-  "826": "Operational Health is live for named UK banks, building societies and insurers, from the FCA's firm-level complaints data. Next: their financial condition, from published regulatory disclosures; universities.",
+  "826": "Operational Health is live for named UK banks, building societies and insurers, from the FCA's firm-level complaints data, and central government is read on how it handles FOI requests. Next: the financial condition of banks and insurers, from published regulatory disclosures; universities.",
   "484": "Next: banks, from the banking supervisor's published institution data.",
   "152": "Next: banks, from the financial market commission's institution data.",
   "604": "Next: banks, from the banking supervisor's institution data.",

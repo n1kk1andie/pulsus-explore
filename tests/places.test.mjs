@@ -36,9 +36,13 @@ test("names match without case or accents, and keep their article", () => {
 });
 
 test("a country on the coming-next list says coming next", () => {
-  const s = say("Canada", "banks");
-  assert.equal(s.text, "Canada is coming next. Explore covers the United States, Europe and Colombia today.");
-  assert.match(say("Mexico", null).text, /^Mexico is coming next/);
+  const s = say("Mexico", "banks");
+  assert.equal(s.text, "Mexico is coming next. Explore covers the United States, Europe and Colombia today.");
+  assert.match(say("Peru", null).text, /^Peru is coming next/);
+  // Canada is read for its insurers now (OSFI's returns): no longer next, and its banks not yet in.
+  assert.equal(NEXT["124"], undefined);
+  assert.equal(explainEmpty("Canada", "insurance", ohi, NEXT, ops), null);
+  assert.equal(say("Canada", "banks").text, "No banks in Canada yet.");
 });
 
 test("a covered place with nothing in the sector offers all sectors", () => {
@@ -73,13 +77,16 @@ test("a region read only in part names what is there", () => {
   assert.match(say("Africa", null).text, /^Africa isn't covered yet\./);
 });
 
-test("the UK is covered for Operational Health: with Organisational Health in view, say so and offer the switch", () => {
+test("the UK's banks are covered for Operational Health: with Organisational Health in view, say so and offer the switch", () => {
   assert.ok(insts.some((i) => i.country === "826"), "UK institutions are in the Operational Health data");
-  for (const q of ["UK", "United Kingdom", "england", "banks in the uk"]) {
-    const s = say(q, null);
+  for (const q of ["UK", "United Kingdom", "england"]) {
+    const s = say(q, "banks");
     assert.equal(s.text, "The United Kingdom is covered for Operational Health (complaints data). Switch to Operational Health to see it.", q);
     assert.equal(s.switchTo, "ops");
   }
+  // The UK as a whole, and its central government, have Organisational Health figures (FOI handling): no message.
+  assert.equal(explainEmpty("UK", null, ohi, NEXT, ops), null);
+  assert.equal(explainEmpty("UK", "government", ohi, NEXT, ops), null);
   // In view, the UK has figures: no message (the app shows its institutions).
   assert.equal(explainEmpty("UK", null, ops, NEXT, ohi), null);
   assert.equal(explainEmpty("United States", "credit-unions", ops, NEXT, ohi), null);
@@ -93,7 +100,8 @@ test("with Operational Health in view, places it doesn't read point back to Orga
   assert.match(say("Texas", null, "ops").text, /^Texas is covered for Organisational Health/);
   // Neither measure: still not covered, or coming next.
   assert.match(say("Jamaica", null, "ops").text, /^Jamaica isn't covered yet\./);
-  assert.match(say("Canada", null, "ops").text, /^Canada is coming next\./);
+  assert.match(say("Mexico", null, "ops").text, /^Mexico is coming next\./);
+  assert.match(say("Canada", null, "ops").text, /^Canada is covered for Organisational Health/);
   assert.equal(say("United Kingdom", "hospitals", "ops").text, "No hospitals in the United Kingdom yet.");
 });
 
@@ -101,7 +109,9 @@ test("the covered list is per measure, from the live data", () => {
   const opsWhere = ["840", "826"].filter((c) => insts.some((i) => i.country === c)).map((c) => (c === "840" ? "the United States" : "the United Kingdom"));
   assert.equal(coversText({ ohi: ["the United States", "Europe", "Colombia"], ops: opsWhere }),
     "the United States, Europe and Colombia for Organisational Health, and the United States and the United Kingdom for Operational Health");
-  assert.equal(ohi.country("826", null), "none");
+  assert.equal(ohi.country("826", null), "shown", "UK central government (FOI handling)");
+  assert.equal(ohi.country("826", "banks"), "none");
+  assert.equal(ohi.country("124", "insurance"), "shown", "Canada's insurers");
   assert.equal(ops.country("826", "insurance"), "shown");
   assert.equal(ops.country("170", null), "none");
 });
