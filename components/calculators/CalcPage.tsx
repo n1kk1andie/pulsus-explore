@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import ThemeSwitch from "../ThemeSwitch";
 import PageLd from "../PageLd";
+import { AppBrand, AppTabs } from "./AppNav";
 
 import { CALCULATORS } from "../../lib/calculators/list";
 export { CALCULATORS };
@@ -32,9 +33,10 @@ export default function CalcPage({ path, name, description, title, lead, back = 
     <main className="pz pz-xp-page pzc"><PageLd path={path} name={name} description={description} />
       <div className="pz-main pz-xp-main" style={{ maxWidth: 860 }}>
         <div className="pzc-top">
-          <p className="pz-eyebrow"><a className="pz-link-btn" href={back.href}>{back.label}</a></p>
+          <AppBrand />
           <ThemeSwitch className="pz-btn pz-btn-quiet pz-btn-sm pzc-theme" />
         </div>
+        <p className="pz-eyebrow"><a className="pz-link-btn" href={back.href}>{back.label}</a></p>
         <h1 className="pzc-h1">{title}</h1>
         <div className="pzc-lead">{lead}</div>
         {children}
@@ -43,6 +45,7 @@ export default function CalcPage({ path, name, description, title, lead, back = 
           <p><a className="pz-link-btn" href="/">Explore</a> · <a className="pz-link-btn" href="/calculators">Calculators</a> · <a className="pz-link-btn" href="/privacy">Privacy</a> · © 2026 Tumblehill Holdings LLC</p>
         </footer>
       </div>
+      <AppTabs />
     </main>
   );
 }
