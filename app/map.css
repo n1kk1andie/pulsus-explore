@@ -570,3 +570,9 @@ button.xa-mx-c{cursor:pointer}button.xa-mx-c:hover,button.xa-mx-c:focus-visible{
 .xa-calc-list b{font-size:14px;font-weight:600}
 .xa-calc-list small{color:var(--mute);font-size:12px}
 .xa-calcs .xa-box-h{display:flex;align-items:center;gap:6px}
+
+/* Front page clarity (13 Dec): the positioning line, what the score is, and one strong button
+   ("Compare your organisation"); Subscribe and "Open the map" are quiet. */
+.xa-tagline{font:700 15px Sora,system-ui,sans-serif;margin:0 0 6px;color:var(--ink)}
+.xa-pulse-big small.xa-what{color:var(--ink);opacity:.85}
+.xa .xa-inv-go{background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important}

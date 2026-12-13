@@ -965,12 +965,13 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   const overview = (
     <div className="xa-ov">
       <section className="xa-panel xa-hero xa-hb">
+        <p className="xa-tagline">Understand your industry. Benchmark your organisation. Improve your operations.</p>
         <p className="xa-label">The world of business at a glance · {when(allL, allL.asOf)}</p>
         <p className="xa-freebar"><span>Free to use</span> Public data from regulators · <button type="button" className="xa-linkbtn" onClick={() => setSheet("about")}>Sources</button></p>
         <div className="xa-pulse-top">
           <div className="xa-pulse-big">
             <strong style={{ color: allL.national.ohi != null ? shadeText(allL.national.ohi) : undefined }}>{allL.national.ohi ?? "—"}</strong>
-            <span><b>Organisational Health</b><small>median of {n0(allL.national.n)} organisations, out of 100</small><em>{beatSentence(beats)}</em></span>
+            <span><b>Organisational Health</b><small className="xa-what">How financially sound organisations are, scored from published public data.</small><small>median of {n0(allL.national.n)} organisations, out of 100</small><em>{beatSentence(beats)}</em></span>
           </div>
           <div className="xa-pulse-ops" title={SAME_COUNTRY}>
             <small>Operational Health</small>
@@ -985,7 +986,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
           <li title={sectorCards.map(({ x }) => x.label).join(", ")}><Ico d={I_SECTORS} size={18} /><b>{sectorCards.length}</b><small>sectors</small></li>
           <li title="Banks, credit unions and insurers named for Operational Health, in the United States and the United Kingdom"><Ico d={I_NAMED} size={18} /><b>{n0(insts.length)}</b><small>named · US &amp; UK</small></li>
         </ul>
-        <div className="xa-btns"><button className="xa-btn" onClick={() => openSector("all")}>Open the map ›</button><button className="xa-btn ghost" onClick={() => { setLens("ops"); setSector("all"); setView("map"); flyTo(home); }}>Operational Health ›</button><button className="xa-btn ghost" onClick={() => setView("directory")}>Browse the directory</button></div>
+        <div className="xa-btns"><button className="xa-btn ghost" onClick={() => openSector("all")}>Open the map ›</button><button className="xa-btn ghost" onClick={() => { setLens("ops"); setSector("all"); setView("map"); flyTo(home); }}>Operational Health ›</button><button className="xa-btn ghost" onClick={() => setView("directory")}>Browse the directory</button></div>
         <details className="xa-how"><summary>How these scores work</summary>
           <p className="xa-note">Organisational Health: each institution scored out of 100 from the figures its regulator publishes, each indicator against its own fixed levels; a place&apos;s score is the median of its institutions, and in All sectors, each sector&apos;s median weighted by its number of organisations. Sectors share the 0 to 100 range but not their indicators, so comparisons across sectors are indicative. European insurance is different: EIOPA publishes country totals, not each insurer&apos;s figures, so each country is a country-level reading of its totals, shown dashed and tagged, and never counted in these medians. Operational Health: calculated from complaints data regulators publish by firm; each country&apos;s figure is the {(["840", "826"] as const).map((c) => `${c === "840" ? "US" : "UK"} ${medianLabel(opsGroup(insts, c, null).n)}`).join(" and the ")}. {SAME_COUNTRY} Every median shows how many organisations it describes: under {SHOW_MIN}, no median; {SHOW_MIN} to {RANK_MIN - 1}, a {BAND_LABEL.limited.toLowerCase()}, never ranked; {RANK_MIN} to 49, a {BAND_LABEL.moderate.toLowerCase()}; 50 or more, a {BAND_LABEL.broad.toLowerCase()}. The two measures are kept separate.</p>
         </details>
@@ -1006,7 +1007,10 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
       </section>
       <section className="xa-panel xa-ov-sec" aria-labelledby="xa-mx-h">
         <h2 id="xa-mx-h" className="xa-box-h">Sector by region</h2>
-        <p className="xa-sub">The median of each sector in each part of the world, with how many organisations it describes and its change on a year ago. Regions with no usable public data yet are listed below the grid, with the reason. A dashed, hatched tile tagged &ldquo;country totals&rdquo; is a country-level reading from published country totals, not a median of organisations: its count is countries (and the undertakings in their totals), and it is not part of any row&apos;s or column&apos;s total. Tap a tile to see it on the map.</p>
+        <p className="xa-sub">Each sector&apos;s median score in each part of the world. Tap a tile to see it on the map.</p>
+        <details className="xa-how"><summary>How to read this</summary>
+          <p className="xa-note">Each tile shows the median, how many organisations it describes and its change on a year ago. Regions with no usable public data yet are listed below the grid, with the reason. A dashed, hatched tile tagged &ldquo;country totals&rdquo; is a country-level reading from published country totals, not a median of organisations: its count is countries (and the undertakings in their totals), and it is not part of any row&apos;s or column&apos;s total.</p>
+        </details>
         <p className="xa-mx-swipe">Swipe the grid sideways for every sector →</p>
         <Matrix m={matrix} shade={shade} icon={(d) => <Ico d={d} size={16} />} onPick={pickCell} />
         {CONTINENTS.some((ct) => !realDefs.some((d) => continentOf(real[d.id]) === ct.id)) && (
