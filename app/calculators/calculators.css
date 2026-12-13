@@ -1,0 +1,97 @@
+/* The public calculators (/calculators). Explore's own colours and type
+   (app/explore.css), day and night; every rule is scoped to .pzc. On paper,
+   only the one-page summary prints. */
+
+.pzc .pzc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.pzc .pzc-theme { flex: none; }
+.pzc .pzc-h1 { font-family: var(--pz-num); font-size: clamp(24px, 5.4vw, 34px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; margin: 6px 0 8px; }
+.pzc .pzc-lead { color: var(--pz-ink-2); font-size: 16px; max-width: 62ch; margin-bottom: 18px; }
+.pzc .pzc-card { margin-top: 14px; }
+.pzc .pzc-sub { margin-top: 18px; }
+.pzc .pzc-h4 { font-family: var(--pz-num); font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+.pzc .pzc-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pzc a.pz-btn { text-decoration: none; }
+.pzc .pz-btn { min-height: 40px; }
+.pzc .pz-btn-sm { min-height: 36px; }
+
+/* Example figures */
+.pzc .pzc-exnote { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--pz-watch-bg); border: 1px solid color-mix(in srgb, var(--pz-watch) 30%, transparent); }
+.pzc .pzc-ex-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--pz-watch); background: var(--pz-watch-bg); border: 1px solid color-mix(in srgb, var(--pz-watch) 40%, transparent); vertical-align: 1px; }
+
+/* Inputs */
+.pzc .pzc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 16px; margin-top: 10px; }
+.pzc .pzc-field { display: grid; gap: 4px; align-content: start; }
+.pzc .pzc-field label { font-weight: 600; font-size: 14px; color: var(--pz-ink); }
+.pzc .pzc-opt { font-weight: 400; color: var(--pz-ink-3); }
+.pzc .pzc-input { display: flex; align-items: center; border: 1px solid color-mix(in srgb, var(--pz-ink) 28%, transparent); border-radius: 10px; background: var(--pz-surface); }
+.pzc .pzc-input:focus-within { outline: 2px solid var(--pz-focus); outline-offset: 2px; }
+.pzc .pzc-input input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 0; background: transparent; color: var(--pz-ink); outline: none; }
+.pzc .pzc-input input::placeholder { color: var(--pz-ink-3); }
+.pzc .pzc-unit { padding: 0 10px; color: var(--pz-ink-3); font-size: 14px; }
+.pzc .pzc-unit:first-child { padding-right: 0; }
+.pzc .pzc-hint { font-size: 13px; color: var(--pz-ink-3); }
+.pzc .pzc-err { font-size: 13px; font-weight: 600; color: var(--pz-bad); }
+.pzc .has-error .pzc-input { border-color: var(--pz-bad); }
+
+/* The risk list */
+.pzc .pzc-risks { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.pzc .pzc-risk { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 10px 12px; align-items: start; padding: 12px; border: 1px solid var(--pz-line); border-radius: 12px; background: var(--pz-surface-2); }
+.pzc .pzc-remove { align-self: end; padding: 10px 2px; min-height: 40px; }
+@media (max-width: 720px) { .pzc .pzc-risk { grid-template-columns: minmax(0, 1fr); } .pzc .pzc-remove { justify-self: start; } }
+
+/* The result */
+.pzc .pzc-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pzc .pzc-big { display: grid; gap: 2px; margin: 10px 0 12px; }
+.pzc .pzc-big span { font-size: 13px; color: var(--pz-ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.pzc .pzc-big b { font-family: var(--pz-num); font-size: clamp(30px, 8vw, 44px); font-weight: 700; letter-spacing: -0.02em; color: var(--pz-ink); line-height: 1.1; }
+.pzc .pzc-big small { color: var(--pz-ink-3); }
+.pzc .pzc-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.pzc .pzc-dl div { padding: 10px 12px; border-radius: 12px; background: var(--pz-surface-2); }
+.pzc .pzc-dl dt { font-size: 13px; color: var(--pz-ink-3); }
+.pzc .pzc-dl dd { margin: 2px 0 0; font-family: var(--pz-num); font-weight: 600; font-size: 17px; }
+.pzc .pzc-top3 { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 4px; }
+.pzc .pzc-formula { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--pz-line); display: grid; gap: 6px; font-size: 14px; color: var(--pz-ink-2); }
+.pzc .pzc-working { overflow-wrap: anywhere; }
+
+/* Beside the price */
+.pzc .pzc-compare { display: grid; gap: 12px; }
+.pzc .pzc-vs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.pzc .pzc-vs > div { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--pz-line); background: var(--pz-surface-2); }
+.pzc .pzc-vs span { font-size: 13px; color: var(--pz-ink-3); font-weight: 600; }
+.pzc .pzc-vs b { font-family: var(--pz-num); font-size: 24px; font-weight: 700; color: var(--pz-ink); }
+.pzc .pzc-vs small { font-size: 12.5px; color: var(--pz-ink-3); overflow-wrap: anywhere; }
+.pzc .pzc-quote { margin: 0; font-size: 13.5px; color: var(--pz-ink-2); }
+.pzc .pzc-quote figcaption { font-weight: 600; margin-bottom: 4px; }
+.pzc .pzc-quote blockquote { margin: 0; padding: 4px 0 4px 12px; border-left: 3px solid var(--pz-brand); display: grid; gap: 4px; }
+.pzc .pzc-cta { margin-top: 2px; }
+
+/* The index */
+.pzc .pzc-index { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.pzc .pzc-tile { display: grid; gap: 6px; height: 100%; text-decoration: none; color: inherit; }
+.pzc a.pzc-tile:hover { border-color: var(--pz-brand); }
+.pzc .pzc-tile-title { font-family: var(--pz-num); font-weight: 700; font-size: 16px; color: var(--pz-ink); }
+.pzc .pzc-tile-lead { color: var(--pz-ink-2); font-size: 14px; }
+.pzc .pzc-tile-app { margin-top: auto; color: var(--pz-brand-ink); font-weight: 600; font-size: 13.5px; }
+.pzc .pzc-note { margin-top: 16px; }
+
+.pzc .pzc-foot { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--pz-line); display: grid; gap: 6px; font-size: 13px; color: var(--pz-ink-3); }
+
+/* The one-page summary: hidden on screen, the only thing on paper. */
+.pzc-print { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body, body:has(.pzc) { background: #fff !important; }
+  .pzc { background: #fff !important; color: #000 !important; min-height: 0; }
+  .pzc .pz-main { padding: 0 !important; max-width: none !important; }
+  .pzc .pz-main:has(.pzc-print) > *:not(.pzc-print) { display: none !important; }
+  .pzc .pzc-print { display: block; font-size: 11pt; line-height: 1.4; color: #000; }
+  .pzc-print h1 { font-family: var(--pz-num); font-size: 18pt; margin: 2pt 0 4pt; }
+  .pzc-print h2 { font-family: var(--pz-num); font-size: 12pt; margin: 10pt 0 4pt; }
+  .pzc-print p { margin: 0 0 4pt; }
+  .pzc-print-brand { font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; color: #444; }
+  .pzc-print-meta { font-size: 9.5pt; color: #333; }
+  .pzc-print table { border-collapse: collapse; width: 100%; }
+  .pzc-print th, .pzc-print td { text-align: left; vertical-align: top; padding: 3pt 6pt; border-bottom: 0.5pt solid #bbb; font-size: 10pt; }
+  .pzc-print th { font-weight: 600; width: 50%; }
+  .pzc-print section, .pzc-print table { break-inside: avoid; }
+}

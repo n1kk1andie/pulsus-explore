@@ -36,5 +36,5 @@ test("search engines and AI assistants may read every page, never the API", () =
 test("the sitemap is named and lists every public page", () => {
   assert.ok(robots.includes("Sitemap: https://explore.pulsus.tech/sitemap.xml"));
   const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs, ["/", "/technology", "/methodology", "/privacy"].map((p) => `https://explore.pulsus.tech${p}`));
+  assert.deepEqual(locs, ["/", "/technology", "/methodology", "/privacy", "/calculators", "/calculators/risk", "/calculators/cash", "/calculators/recon", "/calculators/cx", "/calculators/talent"].map((p) => `https://explore.pulsus.tech${p}`));
 });
