@@ -153,7 +153,7 @@ export function PrintSheet({ title, inputs, results, formula, plan, price, probl
   const anyExample = inputs.some((r) => r.example);
   return (
     <section className="pzc-print" aria-hidden="true">
-      <p className="pzc-print-brand">Pulsus Explore · Calculators</p>
+      <p className="pzc-print-brand">Pulsus Explore · Calculators · explore.pulsus.tech/calculators</p>
       <h1>{title}</h1>
       <p className="pzc-print-meta">{date && <>Worked out on {date}. </>}Every figure below was entered by the reader; Pulsus supplied none of them.{anyExample && " Figures marked (example) are the page's made-up starting values, not the reader's own."}</p>
       <h2>Inputs</h2>
@@ -171,6 +171,7 @@ export function PrintSheet({ title, inputs, results, formula, plan, price, probl
       <p>Two separate figures set side by side; not a promise of savings.</p>
       <p>Published price, quoted from {plan.plans}: {plan.quote.join(" ")}</p>
       <p>{plan.name}: {plan.url} · Plans and the 14-day free trial (no card): {plan.plans}</p>
+      <p>Worked out with the free Pulsus Explore calculators: https://explore.pulsus.tech/calculators</p>
     </section>
   );
 }
