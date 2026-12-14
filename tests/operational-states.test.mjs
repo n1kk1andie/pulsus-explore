@@ -70,7 +70,8 @@ test("the cards label each states block with its basis and say what it is read f
   const src = readFileSync(new URL("components/Ops.tsx", root), "utf8");
   assert.match(src, /FROM_C = "each bank's own run of complaints data", FROM_O = "each bank's own run of FDIC operating filings"/);
   assert.match(src, /<BasisStates basis=\{g\.complaints\} shown=\{BASIS_C\}/);
-  assert.match(src, /<BasisStates basis=\{g\.operating\} shown=\{BASIS_O\}/);
+  // Operating-signal states are held back (QA, 14 Dec 2026): they mostly track quarter-to-quarter wobble.
+  assert.doesNotMatch(src, /<BasisStates basis=\{[^}]*operating\}/);
   const card = readFileSync(new URL("components/States.tsx", root), "utf8");
   assert.match(card, /Read from \{from \?\? "each organisation's own run of published figures"\} over at least three years\. Counts only: no organisation is named\./);
   for (const f of ["components/Ops.tsx", "components/States.tsx", "app/methodology/page.tsx"]) {

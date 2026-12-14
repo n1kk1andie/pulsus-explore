@@ -92,6 +92,9 @@ export const BASIS_C = "From complaints data", BASIS_O = "From operating signals
 /** What each basis's life states are read from, in the note under them. */
 export const FROM_C = "each bank's own run of complaints data", FROM_O = "each bank's own run of FDIC operating filings";
 /** The operating signals' states, read plainly: most banks read high, so small changes move them between states. */
+// Not shown (QA, 14 Dec 2026): on operating signals the states mostly track quarter-to-quarter
+// wobble (only 52% keep their state; half of June's Drift was Growth by September). Kept in the
+// data for a later, smoothed version; shown on complaints data only.
 export const OP_STATES_CAVEAT = "Most banks read high on operating signals, so a small change from one quarter to the next moves a bank between Growth, Steady and Drift: here Growth means a bank back towards its usual level, not a bank expanding.";
 /** Where they stand on one basis, never blended with the other: the life states the engine reads from each
  *  institution's own run of Operational Health scores (as Organisational Health's), counts only. With a figure
@@ -141,7 +144,6 @@ export function UsStateOpsCard({ name, g, period, onClose }: { name: string; g: 
           <p className="xa-muted small">{g.read.toLocaleString("en-US")} {g.read === 1 ? "bank" : "banks"} with a head office here, read on two separate bases, never blended into one figure.</p>
           <TwoBases complaints={g.complaints} operating={g.operating} />
           <BasisStates basis={g.complaints} shown={BASIS_C} many="banks" from={FROM_C} />
-          <BasisStates basis={g.operating} shown={BASIS_O} many="banks" from={FROM_O} caveat={OP_STATES_CAVEAT} />
           <UsBanksSignals g={g} period={period} />
           <p className="xa-muted small">{OP_PLAIN}</p>
           <NamedOnPlatform />
@@ -183,7 +185,6 @@ export function PlaceOpsCard({ country, g, sectorLabel, usBanks, onClose }: { co
               <p className="xa-muted small">Read on two separate bases, never blended into one figure. The headline is the one from complaints data, as on the front page.</p>
               <TwoBases complaints={g.complaintsBasis} operating={usBanks.g.operating} cWord={sectorLabel === "banks" ? "banks" : "banks and credit unions"} where="in the US" />
               {sectorLabel === "banks" && <BasisStates basis={g.complaintsBasis} shown={BASIS_C} many="banks" from={FROM_C} />}
-              <BasisStates basis={usBanks.g.operating} shown={BASIS_O} many="banks" from={FROM_O} caveat={OP_STATES_CAVEAT} />
             </>
           ) : <>
           <dl className="xa-measures">
