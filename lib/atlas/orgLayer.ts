@@ -2,6 +2,7 @@
 // take the momentum-minus-disorder medians, line and stages, and keep the financial score beside them (`fin`), so the
 // map, the directory and the cards all show the same figure for a place. Pure, so it is tested directly.
 import type { AtlasGroup, AtlasLayer } from "./layers";
+import { valueAt } from "./allSectors";
 import type { OrgFigure, OrgPublic } from "./operational";
 
 type OrgGroup = OrgFigure;
@@ -41,4 +42,31 @@ export function financialView(l: AtlasLayer, evidence: string): AtlasLayer {
   if (evidence === "financial") return l;
   const grey = (g: AtlasGroup): AtlasGroup => ({ n: g.n, hidden: true, nofin: true, ...(g.area ? { area: g.area, members: g.members } : {}) });
   return { ...l, national: grey(l.national), regions: Object.fromEntries(Object.entries(l.regions).map(([k, g]) => [k, grey(g)])), ...(l.states ? { states: Object.fromEntries(Object.entries(l.states).map(([k, g]) => [k, grey(g)])) } : {}) };
+}
+
+/** The front page's Organisational Health, mixed as the headline is: US banks on momentum minus disorder (their median),
+ *  every other group on the side it has, each weighted by its number of organisations. `at`: a quarter (YYYY-MM), read
+ *  from each group's own line (US banks' line is Organisational Health's, lib/atlas/orgLayer.ts); null: today. */
+export function orgMix(raw: AtlasLayer[], org: OrgPublic | undefined, at: string | null): { score: number | null; n: number } {
+  let n = 0, t = 0;
+  for (const l0 of raw) {
+    if (l0.kind === "country-totals") continue;
+    const us = l0.layer === "us-banks" && !!org;
+    const g = (us ? withOrgHealth(l0, org) : l0).national;
+    let v: number | undefined, w = g.n;
+    if (us && at === null) { const o = org!.national; v = o.hidden ? undefined : o.median; w = o.n; }
+    else v = valueAt(g, "ohi", at);
+    if (v === undefined || !Number.isFinite(v)) continue;
+    n += w; t += w * v;
+  }
+  return { score: n ? Math.round(t / n) : null, n };
+}
+/** Organisational Health quarter by quarter for the front page's line: from the first quarter US banks have a reading, to
+ *  today, whose point is the headline itself (orgMix with at null). */
+export function orgSeries(raw: AtlasLayer[], org: OrgPublic | undefined): { period: string; v: number }[] {
+  const us = org?.national.trend?.filter((x) => x.median !== null).map((x) => x.period) ?? [];
+  const out = us.slice(0, -1).map((p) => ({ period: p, v: orgMix(raw, org, p).score })).filter((x): x is { period: string; v: number } => x.v !== null);
+  const now = orgMix(raw, org, null).score;
+  if (us.length && now !== null) out.push({ period: us[us.length - 1], v: now });
+  return out;
 }
