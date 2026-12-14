@@ -72,7 +72,7 @@ export function layerCoverage(layers: AtlasLayer[]): Coverage {
     state: (code, sector) => best(of(sector).filter((l) => l.regionKind === "state" && l.countries.includes("840")).map((l) => reachOf(l.regions[code]))),
   };
 }
-/** Operational Health: the named institutions, read country by country (no states). */
+/** Operational Health: the countries and sectors it covers (anonymous groups; no states here). */
 export function institutionCoverage(insts: { country: string; sector: string }[]): Coverage {
   return {
     country: (iso, sector) => (insts.some((i) => i.country === iso && (!sector || i.sector === sector)) ? "shown" : "none"),

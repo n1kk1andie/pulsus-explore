@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+const require_fs = { existsSync, statSync };
 import { register } from "node:module";
 register("./helpers/resolve-ts.mjs", import.meta.url);
 
@@ -11,8 +12,11 @@ const { INDICATORS, OPS_SOURCES, OPS_MIN_GROUP, MIN_COMPLAINTS, scoreOf, opsGrou
 const { readXlsx } = await import("../scripts/operational/xlsx.mjs");
 const root = new URL("../", import.meta.url);
 const RAW = new URL("data/operational/raw/", root);
+// Explore's data: anonymous groups only (no institution is named; the named records are built for Pulsus Platform).
 const ops = JSON.parse(readFileSync(new URL("lib/atlas/data/operational.json", root), "utf8"));
-const byName = (n) => { const i = ops.institutions.find((x) => x.listedAs.includes(n) || x.name === n); assert.ok(i, n); return i; };
+// The size measure for US banks' complaint rates: the FDIC's total assets at the end of the complaints year (the raw list).
+const fdic10 = JSON.parse(readFileSync(new URL("data/operational/raw/fdic-banks-10bn.json", root), "utf8"));
+const assetsOf = (name) => { const r = fdic10.rows.find((x) => x[fdic10.columns.indexOf("NAME")].toUpperCase() === name); return r ? r[fdic10.columns.indexOf("ASSET")] / 1000 : undefined; };
 
 test("the raw files are the ones the data was built from (SHA-256)", () => {
   for (const [f, h] of Object.entries(ops.raw)) assert.equal(createHash("sha256").update(readFileSync(new URL(f, RAW))).digest("hex"), h, f);
@@ -42,23 +46,28 @@ test("CFPB: complaint records counted from raw match the CFPB's own counts, and 
     assert.equal(recs.length, pub.total, `${company} total`);
     for (const k of ["Yes", "No"]) assert.equal(recs.filter((r) => r.timely === k).length, pub.timely[k] || 0, `${company} timely ${k}`);
     for (const [k, n] of Object.entries(pub.company_response)) assert.equal(recs.filter((r) => r.company_response === k).length, n, `${company} ${k}`);
-    // Our indicators, from the records alone, equal the built data.
-    const i = byName(company);
-    const raw = cfpbIndicators({ total: recs.length, timelyYes: recs.filter((r) => r.timely === "Yes").length, timelyNo: recs.filter((r) => r.timely === "No").length }, i.size.value);
-    assert.equal(i.complaints, recs.length);
-    assert.equal(i.ind.timely, raw.timely, `${company} timely %`);
-    assert.equal(i.ind.rate, raw.rate, `${company} rate`);
+    // The indicators from the records alone equal those from the publisher's counts.
+    const a = assetsOf(company) ?? 10000;
+    const fromRecs = cfpbIndicators({ total: recs.length, timelyYes: recs.filter((r) => r.timely === "Yes").length, timelyNo: recs.filter((r) => r.timely === "No").length }, a);
+    const fromPub = cfpbIndicators({ total: pub.total, timelyYes: pub.timely.Yes || 0, timelyNo: pub.timely.No || 0 }, a);
+    assert.deepEqual(fromRecs, fromPub, company);
   }
 });
 
-test("CFPB: worked examples (Hancock Whitney Bank, Bank OZK, Global Credit Union)", () => {
-  const hw = byName("HANCOCK WHITNEY BANK"); assert.equal(hw.complaints, 97); assert.equal(hw.ind.timely, 97.9); assert.equal(hw.id, "12441");
-  const ozk = byName("BANK OZK"); assert.equal(ozk.complaints, 60); assert.equal(ozk.ind.timely, 100); assert.equal(ozk.idKind, "FDIC certificate");
-  const gcu = byName("GLOBAL CREDIT UNION"); assert.equal(gcu.complaints, 84); assert.equal(gcu.idKind, "NCUA charter");
-  // Busey Bank: fewer than MIN_COMPLAINTS, so no complaints score, with the reason; it is a US bank,
-  // so it is scored on its operating signals alone, and says so.
-  const b = scoreOf(byName("BUSEY BANK")); assert.equal(b.complaints.score, null); assert.match(b.complaints.reason, /Fewer than 50 complaints/);
-  assert.equal(b.basis, "operating"); assert.equal(b.score, b.operating.score);
+test("CFPB: worked examples (Hancock Whitney Bank, Bank OZK, Global Credit Union), from the publisher's counts", () => {
+  const c = (n) => { const a = aggs.companies[n]; assert.ok(a, n); return a; };
+  const hw = c("HANCOCK WHITNEY BANK"); assert.equal(hw.total, 97);
+  assert.equal(cfpbIndicators({ total: hw.total, timelyYes: hw.timely.Yes || 0, timelyNo: hw.timely.No || 0 }, 1000).timely, 97.9);
+  const ozk = c("BANK OZK"); assert.equal(ozk.total, 60);
+  assert.equal(cfpbIndicators({ total: ozk.total, timelyYes: ozk.timely.Yes || 0, timelyNo: ozk.timely.No || 0 }, 1000).timely, 100);
+  assert.equal(c("GLOBAL CREDIT UNION").total, 84);
+  // Busey Bank: fewer than MIN_COMPLAINTS, so no complaints score, with the reason; a US bank is then
+  // scored on its operating signals alone, and says so.
+  const b = c("BUSEY BANK");
+  const op = { period: "x", band: "m", ind: { staff: 0, ape: 1, offices: 0, core: 0 } };
+  const s = scoreOf({ source: "cfpb", complaints: b.total, ind: cfpbIndicators({ total: b.total, timelyYes: b.timely.Yes || 0, timelyNo: b.timely.No || 0 }, 10000), op });
+  assert.ok(b.total < MIN_COMPLAINTS); assert.equal(s.complaints.score, null); assert.match(s.complaints.reason, /Fewer than 50 complaints/);
+  assert.equal(s.basis, "operating"); assert.equal(s.score, s.operating.score);
 });
 
 // ── United Kingdom: the FCA's file, per product, rebuilt to its Grand Totals ────
@@ -80,22 +89,19 @@ test("FCA: each firm's Grand Totals rebuild from its per-product figures (to the
   }
 });
 
-test("FCA: the indicators rebuild from the raw file and equal the built data", () => {
-  for (const firm of FIRMS) {
+test("FCA: the indicators rebuild from the raw file (worked examples)", () => {
+  const ind = (firm) => {
     const opened = Object.fromEntries(PRODUCTS.map((p) => [p, cell(S.opened, firm, p) ?? 0]));
     const per1000 = Object.fromEntries(PRODUCTS.map((p) => [p, cell(S.prov, firm, p)]).filter(([, v]) => v !== null && v > 0));
-    const { upheld, ...raw } = fcaIndicators({ totalOpened: cell(S.opened, firm, "Grand Total"), within3: cell(S.w3, firm, "Grand Total"), after3within8: cell(S.w8, firm, "Grand Total"), upheld: cell(S.up, firm, "Grand Total"), per1000, opened });
-    const i = byName(firm);
-    assert.deepEqual(i.ind, Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== undefined)), firm);
-    assert.equal(i.upheld, upheld, `${firm}: the upheld rate, kept beside the score`);
-    assert.equal(i.complaints, cell(S.opened, firm, "Grand Total"));
-  }
+    return fcaIndicators({ totalOpened: cell(S.opened, firm, "Grand Total"), within3: cell(S.w3, firm, "Grand Total"), after3within8: cell(S.w8, firm, "Grand Total"), upheld: cell(S.up, firm, "Grand Total"), per1000, opened });
+  };
+  for (const firm of FIRMS) { const x = ind(firm); assert.ok(Number.isFinite(x.rate) && Number.isFinite(x.timely), firm); }
   // Worked by hand from the FCA's published Grand Totals: Nationwide closed 52.98% within 3 days and
   // 46.47% after 3 days but within 8 weeks, so 99.45%, shown 99.5%; it upheld 55.20%.
-  const n = byName("Nationwide Building Society");
-  assert.equal(n.ind.timely, 99.5); assert.equal(n.upheld, 55.2);
+  const n = ind("Nationwide Building Society");
+  assert.equal(n.timely, 99.5); assert.equal(n.upheld, 55.2);
   // A single-product firm's rate is the FCA's own context figure: Revolut Bank UK, 0.31 per 1,000.
-  assert.equal(byName("Revolut Bank UK Ltd").ind.rate, 0.31);
+  assert.equal(ind("Revolut Bank UK Ltd").rate, 0.31);
 });
 
 // ── the method ─────────────────────────────────────────────────────────────────
@@ -115,41 +121,43 @@ test("the score: weights add to 100, readings follow the fixed ranges, worked ex
   assert.equal(scoreOf({ source: "cfpb", complaints: MIN_COMPLAINTS - 1, ind: { rate: 1, timely: 100 } }).score, null);
 });
 
-test("complaints upheld is not scored: it is shown beside the score, for information only", () => {
+test("complaints upheld is not scored: its median is shown beside the median, for information only", () => {
   assert.ok(!INDICATORS.some((d) => d.id === "upheld"));
   // A firm that upholds fewer complaints scores no higher than one that upholds more.
   const a = { source: "fca", complaints: 600, ind: { rate: 2, timely: 95 } };
   assert.equal(scoreOf({ ...a, upheld: 5 }).score, scoreOf({ ...a, upheld: 90 }).score);
-  for (const i of ops.institutions) assert.equal(i.ind.upheld, undefined, i.name);
-  assert.ok(ops.institutions.filter((i) => i.source === "fca" && Number.isFinite(i.upheld)).length > 50);
+  for (const g of Object.values(ops.groups["826"])) { assert.equal(g.ind?.upheld, undefined); if (!g.hidden) assert.ok(Number.isFinite(g.upheld)); }
   const app = readFileSync(new URL("components/Ops.tsx", root), "utf8");
   assert.match(app, /Shown for information, not scored/);
 });
 
 test("scores compare institutions within the same country only", () => {
-  assert.throws(() => opsGroup(ops.institutions, null, null), /one country only/);
+  const two = [{ country: "840", sector: "banks", source: "cfpb", complaints: 100, ind: { rate: 1, timely: 100 } }, { country: "826", sector: "banks", source: "fca", complaints: 600, ind: { rate: 1, timely: 100 } }];
+  assert.throws(() => opsGroup(two, null, null), /one country only/);
   for (const f of ["components/Ops.tsx", "app/methodology/page.tsx"]) assert.match(readFileSync(new URL(f, root), "utf8"), /Scores compare institutions within the same country only\./, f);
   // The directory's score orderings group by country before sorting by score.
   assert.match(readFileSync(new URL("components/MapApp.tsx", root), "utf8"), /byCountry\(a, b\) \|\| by\(a, b\)/);
 });
 
-test("every built score is the formula applied to the built indicators, and each institution is traceable", () => {
-  for (const i of ops.institutions) {
-    assert.ok(i.name && i.listedAs.length && i.match && i.source && i.period, i.key);
-    if (i.country === "840") assert.match(i.id, /^\d+$/, `${i.name}: an FDIC certificate or NCUA charter`);
-    const s = scoreOf(i);
-    if (s.score !== null) { assert.ok(s.score >= 0 && s.score <= 100); assert.ok(s.parts.length >= 2); }
+test("Explore's Operational Health data is anonymous groups only: medians and counts, never an institution", () => {
+  assert.deepEqual(Object.keys(ops).sort(), ["built", "cfpbLicenceInApi", "cfpbWindow", "groups", "raw", "usBanks"]);
+  assert.equal(ops.institutions, undefined);
+  for (const [c, gs] of Object.entries(ops.groups)) for (const [s, g] of Object.entries(gs)) {
+    assert.ok(["840", "826"].includes(c)); assert.ok(["banks", "credit-unions", "insurance", "all"].includes(s));
+    assert.ok(g.n <= g.listed, `${c} ${s}`);
+    assert.deepEqual(Object.keys(g).filter((k) => !["n", "listed", "hidden", "median", "ind", "upheld", "source", "both", "operatingOnly"].includes(k)), [], `${c} ${s}: only counts and medians`);
+    if (!g.hidden) assert.ok(g.median >= 0 && g.median <= 100);
   }
 });
 
 test("group medians need at least 10 scored institutions, peer comparisons at least 20 (lib/atlas/bands.ts)", () => {
   assert.equal(OPS_MIN_GROUP, 20);
-  for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks"], ["826", "insurance"], ["840", null], ["826", null]]) {
-    const g = opsGroup(ops.institutions, c, s);
-    if (g.n < 10) { assert.equal(g.hidden, true); assert.equal(g.median, undefined); } else assert.ok(Number.isFinite(g.median));
+  const all = [...Object.values(ops.groups).flatMap((gs) => Object.values(gs)), ops.usBanks.national, ...Object.values(ops.usBanks.regions)];
+  for (const g of all) {
+    if (g.n < 10) { assert.equal(g.hidden, true); assert.equal(g.median, undefined); assert.equal(g.ind, undefined); } else assert.ok(Number.isFinite(g.median));
   }
-  // US credit unions: 19 scored, so a limited sample, now with its median.
-  const cu = opsGroup(ops.institutions, "840", "credit-unions");
+  // US credit unions: 19 scored, so a limited sample, with its median.
+  const cu = ops.groups["840"]["credit-unions"];
   if (cu.n >= 10 && cu.n < 20) assert.equal(cu.hidden, false);
 });
 
@@ -206,31 +214,65 @@ test("operating signals: combined with complaints 75 : 25; alone when there are 
   assert.equal(scoreOf({ source: "cfpb", complaints: 0, ind: {}, op: { ...op, ind: { staff: 0, core: 0 } } }).score, null, "two of four signals are too few");
 });
 
-test("operating signals: each named bank's rebuild from the FDIC's raw file", () => {
+test("operating signals: the FDIC's raw file holds two quarters a year apart, and the indicators rebuild from it", () => {
   const raw = JSON.parse(readFileSync(new URL(Object.keys(ops.raw).find((f) => f.startsWith("fdic-operating-")), RAW), "utf8"));
   const rows = raw.rows.map((r) => Object.fromEntries(raw.columns.map((k, i) => [k, r[i]])));
   const day = (d) => String(d).replace(/^(\d\d)\/(\d\d)\/(\d{4})$/, "$3$1$2");
   const dates = [...new Set(rows.map((r) => day(r.REPDTE)))].sort();
   assert.equal(dates.length, 2); assert.equal(Number(dates[1].slice(0, 4)) - Number(dates[0].slice(0, 4)), 1);
-  const banks = ops.institutions.filter((i) => i.country === "840" && i.sector === "banks");
-  assert.ok(banks.filter((i) => i.op).length >= 90);
-  for (const i of banks.filter((x) => x.op)) {
-    const now = rows.find((r) => String(r.CERT) === i.id && day(r.REPDTE) === dates[1]), then = rows.find((r) => String(r.CERT) === i.id && day(r.REPDTE) === dates[0]);
-    const x = OP.opIndicators(now, then);
-    assert.deepEqual(x.ind, i.op.ind, i.name); assert.equal(x.band, i.op.band, i.name);
-  }
+  assert.ok(rows.length > 8000);
+  // One bank, worked: its four signals from its own two rows.
+  const now = rows.find((r) => day(r.REPDTE) === dates[1] && r.NUMEMP > 50 && r.OFFDOM > 2), then = rows.find((r) => r.CERT === now.CERT && day(r.REPDTE) === dates[0]);
+  const x = OP.opIndicators(now, then);
+  assert.equal(x.ind.staff, Math.round((now.NUMEMP / then.NUMEMP - 1) * 1000) / 10);
+  assert.equal(x.ind.core, Math.round((now.COREDEP / then.COREDEP - 1) * 1000) / 10);
+  assert.equal(x.band, OP.sizeBandOf(now.ASSET));
 });
 
 test("US banks by place: medians of every bank Explore reads, naming none; small groups show only the count", () => {
   const u = ops.usBanks;
   assert.ok(u && u.national.n > 4000 && u.national.n <= u.national.read);
-  assert.doesNotMatch(JSON.stringify(u), /"name"|Bank\b|N\.A\./, "no bank is named in the place medians");
   for (const g of [u.national, ...Object.values(u.regions)]) {
     if (g.n < 10) { assert.equal(g.hidden, true); assert.equal(g.median, undefined); assert.equal(g.ind, undefined); }
     else { assert.ok(Number.isFinite(g.median) && g.median >= 0 && g.median <= 100); assert.ok(g.withComplaints <= g.n); }
   }
   assert.equal(Object.values(u.regions).reduce((t, g) => t + g.read, 0), u.national.read);
-  // The named list is unchanged by the operating signals: only institutions matched to complaints data are named.
-  assert.ok(ops.institutions.every((i) => i.listedAs.length && i.match));
-  assert.ok(ops.institutions.length < 300);
+  assert.equal(ops.groups["840"].banks.n, u.national.n, "the US banks group is every bank Explore reads");
+});
+
+// ── no institution is named anywhere public Explore ships ────────────────────────
+// Names to look for: every $10bn+ bank in the FDIC's raw list, every FCA firm, and a few well-known ones.
+const NAMES = [...new Set([...fdic10.rows.map((r) => String(r[fdic10.columns.indexOf("NAME")])), ...[...S.opened.by.keys()], "Wells Fargo", "JPMorgan", "Barclays", "HSBC UK", "Hancock Whitney", "Nationwide Building Society", "Monzo"])]
+  .map((n) => n.trim()).filter((n) => n.length >= 6);
+
+test("the data files Explore ships name no institution", () => {
+  const dir = new URL("lib/atlas/data/", root);
+  for (const f of readdirSync(dir)) {
+    const src = readFileSync(new URL(f, dir), "utf8").toLowerCase();
+    for (const n of NAMES) assert.ok(!src.includes(n.toLowerCase()), `lib/atlas/data/${f} names ${n}`);
+  }
+  // The named records are written for Pulsus Platform only, never into Explore.
+  const build = readFileSync(new URL("scripts/operational/build.mjs", root), "utf8");
+  assert.match(build, /atlas-institutions", "operational\.json\.gz"/);
+  assert.doesNotMatch(build, /lib\/atlas\/data\/operational\.json"\), JSON\.stringify\(\{[^)]*institutions/);
+});
+
+test("the built output names no institution (run `npm run build` first)", (t) => {
+  const out = new URL(".next/", root).pathname;
+  const { existsSync, statSync } = require_fs;
+  if (!existsSync(out + "static")) { t.skip("no build output"); return; }
+  const walk = (d, acc = []) => { for (const f of readdirSync(d)) { const p = d + "/" + f; if (statSync(p).isDirectory()) walk(p, acc); else acc.push(p); } return acc; };
+  const files = [...walk(out + "static"), ...(existsSync(out + "server/app") ? walk(out + "server/app") : []), ...(existsSync(out + "server/chunks") ? walk(out + "server/chunks") : [])]
+    .filter((f) => /\.(js|json|html|rsc|txt|body|meta)$/.test(f));
+  assert.ok(files.length > 10, "a build to check");
+  const text = files.map((f) => readFileSync(f, "utf8")).join("\n").toLowerCase();
+  assert.ok(text.length > 100_000);
+  for (const n of ["Wells Fargo", "JPMorgan", "Barclays", ...NAMES]) assert.ok(!text.includes(n.toLowerCase()), `the build output names ${n}`);
+});
+
+test("where names used to be: one quiet line, with Sign in and See the Platform", () => {
+  const ops_ = readFileSync(new URL("components/Ops.tsx", root), "utf8");
+  assert.match(ops_, /NAMED_ON_PLATFORM\} <a href=\{`\$\{PLATFORM\}\/login`\}>Sign in<\/a> · <a href=\{`\$\{ABOUT\}\/demo\/\?from=explore`\}>See the Platform<\/a>/);
+  assert.equal(OP.NAMED_ON_PLATFORM, "Named banks, credit unions and insurers are available to Pulsus Platform members.");
+  for (const f of ["components/MapApp.tsx", "components/Ops.tsx"]) assert.doesNotMatch(readFileSync(new URL(f, root), "utf8"), /InstitutionCard|ops\.institutions|listedAs/, f);
 });

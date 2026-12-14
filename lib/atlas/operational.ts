@@ -1,5 +1,10 @@
-// Operational Health in Explore: a transparent score, out of 100, for named
-// institutions, from complaints data their regulators publish by name. Unlike
+// Operational Health in Explore: a transparent score, out of 100, for banks, credit
+// unions and insurers, from complaints data their regulators publish by name. PUBLIC
+// EXPLORE NAMES NO INSTITUTION: it shows only anonymous medians by country, sector and
+// (for US banks) state, with groups under SHOW_MIN hidden, as for Organisational Health.
+// The scores by name are built here too (scripts/operational/build.mjs) but written
+// only to Pulsus Ops (atlas-institutions/operational.json.gz), which serves them to
+// signed-in, paying Platform members. Unlike
 // Organisational Health (financial condition, read through the Pulsus engine),
 // every step here is public: the indicators, where each comes from, the fixed
 // ranges each is read against, and the weights. Scores compare institutions
@@ -280,6 +285,23 @@ const medianOf = (xs: number[]) => {
 };
 
 export interface OpsGroup { n: number; listed: number; hidden: boolean; median?: number; ind?: Partial<Record<IndicatorId, number>>; /** Median upheld rate, %, for information only (not scored). */ upheld?: number }
+
+/** What public Explore receives: anonymous groups only, never an institution. */
+export type OpsSectorKey = "banks" | "credit-unions" | "insurance" | "all";
+export interface OpsPublicGroup extends OpsGroup {
+  /** The complaints source (one per country), for the indicators' labels. */
+  source?: SourceId;
+  /** Of n, how many are scored from complaints and operating signals together, and how many from operating signals alone. */
+  both?: number; operatingOnly?: number;
+}
+export interface OpsPublic {
+  built: string; cfpbWindow: [string, string]; cfpbLicenceInApi?: string; raw: Record<string, string>;
+  /** By country (ISO numeric), then sector ("all": every sector there). Only where complaints data covers some institutions. */
+  groups: Record<string, Partial<Record<OpsSectorKey, OpsPublicGroup>>>;
+  usBanks: UsBanksOps;
+}
+/** Where the names are: Pulsus Platform, for its members. Shown wherever Explore used to name institutions. */
+export const NAMED_ON_PLATFORM = "Named banks, credit unions and insurers are available to Pulsus Platform members.";
 
 /** A group's Operational Health: the median of its scored institutions, only with at least SHOW_MIN of them
  *  (10–19: a limited sample, never compared; lib/atlas/bands.ts). */

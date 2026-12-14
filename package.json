@@ -2,7 +2,7 @@
   "name": "pulsus-explore",
   "version": "1.0.0",
   "private": true,
-  "description": "Pulsus Explore: a free window on the world's sectors, read from public data. Financial figures are aggregated, naming no institution; Operational Health names institutions from regulators' openly licensed complaints data.",
+  "description": "Pulsus Explore: a free window on the world's sectors, read from public data. Every figure is aggregated, naming no institution: Organisational Health from regulators' financial data, Operational Health from openly licensed complaints data and FDIC filings.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

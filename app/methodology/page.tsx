@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import operational from "../../lib/atlas/data/operational.json";
-import { APE_BAND_MEDIAN, GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_INDICATORS, MIN_OP_INDICATORS, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, RANGES, SIZE_BANDS, US_TIMELY_PERCENTILES, opsGroup, scoreOf, type OpsInstitution, type UsBanksOps } from "../../lib/atlas/operational";
+import { APE_BAND_MEDIAN, GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_INDICATORS, MIN_OP_INDICATORS, NAMED_ON_PLATFORM, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, RANGES, SIZE_BANDS, US_TIMELY_PERCENTILES, type OpsPublic, type OpsSectorKey } from "../../lib/atlas/operational";
 import brBanks from "../../lib/atlas/data/br-banks.json";
 import euInsurers from "../../lib/atlas/data/eu-insurers.json";
 import { BAND_LABEL, BROAD_MIN, RANK_MIN, SHOW_MIN, bandOf, sampleText } from "../../lib/atlas/bands";
 import PageLd from "../../components/PageLd";
 
 const TITLE = "Operational Health: method and sources · Pulsus Platform · Explore";
-const DESCRIPTION = "The Pulsus Operational Health Score is a reading, out of 100, of how a named bank, credit union or insurer handles complaints, from complaints data that its regulator publishes by firm, and, for US banks, of operating signals from FDIC call reports.";
+const DESCRIPTION = "The Pulsus Operational Health Score is a reading, out of 100, of how a bank, credit union or insurer handles complaints, from complaints data that its regulator publishes by firm, and, for US banks, of operating signals from FDIC call reports.";
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -17,8 +17,9 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-static";
 
-const insts = operational.institutions as OpsInstitution[];
-const usBanks = operational.usBanks as UsBanksOps;
+const pub = operational as unknown as OpsPublic;
+const usBanks = pub.usBanks;
+const PLATFORM = (process.env.NEXT_PUBLIC_PLATFORM_URL || "https://executive.pulsus.tech").replace(/\/+$/, "");
 const BR_ATTRIBUTION = brBanks.licence.attribution;
 const EIOPA = euInsurers.terms;
 const RED = { color: "var(--pz-brand-ink, #d0284a)" };
@@ -33,7 +34,7 @@ export default function Methodology() {
   const pct = (x: number) => `${Math.round((x / (w.rate + w.timely)) * 100)}%`;
   const median = (n: number) => `median of the ${n} ${n === 1 ? "institution" : "institutions"} with a score`;
   const groups: [string, string, string | null][] = [["US banks", "840", "banks"], ["US credit unions", "840", "credit-unions"], ["UK banks", "826", "banks"], ["UK insurers", "826", "insurance"]];
-  const usNamed = insts.filter((i) => i.country === "840" && i.sector === "banks").map((i) => scoreOf(i));
+  const usB = pub.groups["840"]?.banks;
   const nat = usBanks.national;
   const states = Object.entries(usBanks.regions);
   const opW = OP_INDICATORS.map((d) => d.weight).reduce((a, b) => a + b, 0);
@@ -44,7 +45,7 @@ export default function Methodology() {
       <p className="pz-muted">Data built {operational.built}. Every figure here comes from the publishers&apos; own files; nothing is estimated.</p>
 
       <h2 className="pz-h3" style={h2}>What it is</h2>
-      <p>The Pulsus Operational Health Score is a reading, out of 100, of how a named bank, credit union or insurer handles complaints, from complaints data that its regulator publishes by firm. For US banks it also reads <a className="pz-link-btn" href="#operating">operating signals from regulatory filings</a>: staff, assets per employee, offices and core deposits. It is calculated by the published formula below, the same for every institution. It is separate from Organisational Health, which reads financial condition for places from regulators&apos; financial indicators. Explore never blends the two into one number.</p>
+      <p>The Pulsus Operational Health Score is a reading, out of 100, of how a bank, credit union or insurer handles complaints, from complaints data that its regulator publishes by firm. For US banks it also reads <a className="pz-link-btn" href="#operating">operating signals from regulatory filings</a>: staff, assets per employee, offices and core deposits. It is calculated by the published formula below, the same for every institution. It is separate from Organisational Health, which reads financial condition for places from regulators&apos; financial indicators. Explore never blends the two into one number.</p>
       <p><b>Scores compare institutions within the same country only.</b> The US and UK figures come from different regulators, measure complaints differently and cover different periods, so a US score and a UK score are never ranked, sorted or compared together.</p>
       <p>Complaints received are not findings of wrongdoing, and complaints data describes one part of how an institution operates, not all of it. Scores are calculated by Pulsus from published complaints data. They are not official regulatory ratings.</p>
 
@@ -83,7 +84,7 @@ export default function Methodology() {
 
       <h2 className="pz-h3" style={h2}>How the two groups combine</h2>
       <p>A US bank with complaints data keeps its complaints indicators, in their own {INDICATORS[0].weight} : {INDICATORS[1].weight} balance, and adds the operating signals: the complaints group counts for {GROUP_WEIGHTS.complaints}% of its score and the operating group for {GROUP_WEIGHTS.operating}%. A bank with too few complaints is scored on the operating signals alone, and its card says so. UK firms and US credit unions have no operating signals in Explore yet, so their scores are complaints alone.</p>
-      <p>Today, of the {usNamed.length} named US banks, {usNamed.filter((x) => x.basis === "both").length} are read from both groups and {usNamed.filter((x) => x.basis === "operating").length} from operating signals alone. Across every US bank Explore reads, {nat.n.toLocaleString("en-US")} of {nat.read.toLocaleString("en-US")} have a score: the median is {nat.median}{nat.withComplaints ? `, and ${nat.withComplaints} of them are read from complaints as well` : ""}. Most banks hold their staff, offices and deposits over a year, so most read high: the group is built to show a bank that is shrinking, not to rank banks that are not.</p>
+      <p>Today, of the {(usB?.n ?? 0).toLocaleString("en-US")} US banks with a score, {(usB?.both ?? 0).toLocaleString("en-US")} are read from both groups and {(usB?.operatingOnly ?? 0).toLocaleString("en-US")} from operating signals alone. Across every US bank Explore reads, {nat.n.toLocaleString("en-US")} of {nat.read.toLocaleString("en-US")} have a score: the median is {nat.median}{nat.withComplaints ? `, and ${nat.withComplaints} of them are read from complaints as well` : ""}. Most banks hold their staff, offices and deposits over a year, so most read high: the group is built to show a bank that is shrinking, not to rank banks that are not.</p>
 
       <h2 className="pz-h3" style={h2}>Who gets a score</h2>
       <p>The complaints group needs at least {MIN_COMPLAINTS} complaints in the period and at least {MIN_INDICATORS} indicators; the operating group needs at least {MIN_OP_INDICATORS} of its {OP_INDICATORS.length} signals. An institution with neither shows “—” with the reason.</p>
@@ -98,13 +99,15 @@ export default function Methodology() {
       </ul>
       <p>Organisational Health&apos;s financial figures name no institution: a group&apos;s figures are medians, and no group of fewer than {SHOW_MIN} shows a figure. That lowers the risk that one institution&apos;s figures can be worked out, but it does not guarantee anonymity: many of these institutions are well known, and their regulators publish their figures by name.</p>
       <p>Where a place&apos;s Operational Health is shown, it is the median of the institutions there with a score, and is labelled with that count:</p>
-      <ul>{groups.map(([name, c, s]) => { const g = opsGroup(insts, c, s); return <li key={name}>{name}: {g.n} scored of {g.listed} named · {g.hidden ? sampleText(g.n, "scored") : `${BAND_LABEL[bandOf(g.n)]}; ${median(g.n)}: ${g.median}`}.</li>; })}</ul>
+      <ul>{groups.map(([name, c, s]) => { const g = pub.groups[c]?.[(s || "all") as OpsSectorKey]; return g ? <li key={name}>{name}: {g.n.toLocaleString("en-US")} scored of {g.listed.toLocaleString("en-US")} · {g.hidden ? sampleText(g.n, "scored") : `${BAND_LABEL[bandOf(g.n)]}; ${median(g.n)}: ${g.median}`}.</li> : null; })}</ul>
       <p>For US banks, the map&apos;s cards also show a median for the whole country and for each state, of every bank Explore reads there, naming none: nationally, {BAND_LABEL[bandOf(nat.n)].toLowerCase()}; {median(nat.n)}: {nat.median}. {states.filter(([, g]) => !g.hidden).length} of {states.length} states and territories have enough banks with a score for a median; the rest show only the count.</p>
-      <p>UK coverage is limited: the FCA publishes firm-level figures only for firms above its reporting threshold (500 or more complaints in the six months), so smaller UK firms are not included, and some groups report their firms&apos; complaints together in one return, so a named firm&apos;s figures can include others in its group.</p>
+      <p>UK coverage is limited: the FCA publishes firm-level figures only for firms above its reporting threshold (500 or more complaints in the six months), so smaller UK firms are not included, and some groups report their firms&apos; complaints together in one return, so one firm&apos;s figures can include others in its group.</p>
       <p>Colours follow the same continuous scale as Organisational Health: red at 0, amber at 50, green at 100, with no bands or categories.</p>
 
-      <h2 className="pz-h3" style={h2}>Which institutions are named</h2>
-      <p><b>United States.</b> A company in the CFPB&apos;s data is shown only when it matches, reliably, a bank or credit union that Explore reads: the same legal name as one FDIC-insured bank of $10bn or more (the CFPB publishes complaints about banks of that size), with its FDIC certificate; or a listed holding company that the FDIC records show has exactly one bank of $10bn or more, with the FDIC&apos;s holding company identifier; or the same name as one NCUA-insured credit union of $10bn or more, with its charter number. Holding companies with more than one such bank are not matched. A holding company&apos;s complaints can include its other businesses. Companies that do not match are not shown.</p>
+      <h2 className="pz-h3" style={h2} id="names">Names: on Pulsus Platform, not on Explore</h2>
+      <p><b>Explore names no institution.</b> Every Operational Health figure here is the median of a group (a country and sector, or a US state&apos;s banks), and a group of fewer than {SHOW_MIN} shows only its count. {NAMED_ON_PLATFORM} <a className="pz-link-btn" href={`${PLATFORM}/login`}>Sign in</a> · <a className="pz-link-btn" href="https://about.pulsus.tech/demo/?from=explore">See the Platform</a></p>
+      <p>Which institutions the medians are read from:</p>
+      <p><b>United States.</b> A company in the CFPB&apos;s data is counted only when it matches, reliably, a bank or credit union that Explore reads: the same legal name as one FDIC-insured bank of $10bn or more (the CFPB publishes complaints about banks of that size), with its FDIC certificate; or a listed holding company that the FDIC records show has exactly one bank of $10bn or more, with the FDIC&apos;s holding company identifier; or the same name as one NCUA-insured credit union of $10bn or more, with its charter number. Holding companies with more than one such bank are not matched. A holding company&apos;s complaints can include its other businesses. Companies that do not match are not counted. Every other FDIC-insured bank Explore reads is counted from its operating signals alone.</p>
       <p><b>United Kingdom.</b> Banks and building societies, and insurers (by name, with most of their complaints about insurance or pensions), from the FCA&apos;s firm-level data, which covers firms reporting 500 or more complaints in six months. They are UK legal entities as the FCA names them; none is merged with the European Banking Authority&apos;s list of EU banking groups. Consumer credit complaints, which the FCA publishes separately, are not included.</p>
 
       <h2 className="pz-h3" style={h2}>The publishers&apos; caveats</h2>

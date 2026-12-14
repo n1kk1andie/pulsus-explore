@@ -63,7 +63,7 @@ function Flow() {
     { h: "Indicators", p: "Ratios such as return on assets, capital and problem loans, each with a stronger direction.", d: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
     { h: "Score", p: "The Pulsus engine combines an organisation’s indicators into one score out of 100.", d: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 7v5l3 2" },
     { h: "Median by place", p: "Organisations are grouped by place; the median is kept and small groups are hidden.", d: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
-    { h: "The map", p: "Financial figures reach Explore as places and sectors only; no institution is named in them. Operational Health names institutions from complaints data their regulators publish by name under an open licence.", d: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" },
+    { h: "The map", p: "Financial figures reach Explore as places and sectors only; no institution is named in them. Operational Health reaches it the same way: medians by country, sector and US state, naming no institution. Named institutions are for Pulsus Platform members.", d: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" },
   ];
   return (
     <figure className="tk-flow">
@@ -77,7 +77,7 @@ function Flow() {
           </li>
         ))}
       </ol>
-      <p className="tk-flow-note">Steps 1 to 4 are built by Pulsus, away from this app. For financial figures, Explore receives only the finished medians and counts, with no institution named.</p>
+      <p className="tk-flow-note">Steps 1 to 4 are built by Pulsus, away from this app. Explore receives only the finished medians and counts, for financial figures and Operational Health alike, with no institution named.</p>
     </figure>
   );
 }
@@ -129,7 +129,7 @@ export default function Technology() {
       by.set(id, e);
     }
     const out: GlobePlace[] = [...by.entries()].map(([id, e]) => ({ id, label: e.label, isos: [...e.isos], sub: `${n0(e.n)} organisations · ${[...e.sectors].join(", ")}` }));
-    if (!by.has("826")) out.push({ id: "826", label: "United Kingdom", left: true, isos: ["826"], sub: "Operational Health: named banks, credit unions and insurers, from FCA complaints data" });
+    if (!by.has("826")) out.push({ id: "826", label: "United Kingdom", left: true, isos: ["826"], sub: "Operational Health: banks and insurers, as medians, from FCA complaints data" });
     return out;
   })();
 
@@ -299,7 +299,7 @@ export default function Technology() {
               ))}
               {gov && <p>For US federal agencies, the indicators are a few published operational measures rather than financial ratios: how budgets are committed, reporting accuracy and FOIA request handling. They are part of the operational picture, not all of it.</p>}
               <p>In the All sectors view, a place’s figure is not the median of all its organisations. It is each sector’s median, weighted by how many organisations that sector has there.</p>
-              <p>Explore also shows a second Pulsus measure, Operational Health, for named banks, credit unions and insurers in the United States and the United Kingdom. It is read from complaints data the CFPB and the FCA publish by firm and, for US banks, from operating signals in FDIC call reports (staff, assets per employee, offices and core deposits), which show how a bank is run, not its service quality. It is kept separate from the financial score. Pulsus <span className="tk-red">Platform</span>’s Operational Health goes further: it reads an organisation’s own operational data, which public data does not hold. <a href="/methodology">Explore’s Operational Health method, in full →</a></p>
+              <p>Explore also shows a second Pulsus measure, Operational Health, for banks, credit unions and insurers in the United States and the United Kingdom, as medians by country, sector and US state; it names no institution (named institutions are for Pulsus Platform members). It is read from complaints data the CFPB and the FCA publish by firm and, for US banks, from operating signals in FDIC call reports (staff, assets per employee, offices and core deposits), which show how a bank is run, not its service quality. It is kept separate from the financial score. Pulsus <span className="tk-red">Platform</span>’s Operational Health goes further: it reads an organisation’s own operational data, which public data does not hold. <a href="/methodology">Explore’s Operational Health method, in full →</a></p>
               <p className="tk-small">Scores are calculated by Pulsus from published regulatory data. They are not official regulatory ratings.</p>
             </section>
 

@@ -17,15 +17,15 @@ import { Heartbeat, Matrix, Shapes, TOTALS_TIP, beatSentence, type Cell, type Ma
 import { ALL, ALL_DEF, allSectors, inView, valueAt, type Measure } from "../lib/atlas/allSectors";
 import { BAND_LABEL, RANK_MIN, SHOW_MIN, bandClass, bandOf, canRank, canShow, rankCount, rankedFirst, sampleText } from "../lib/atlas/bands";
 import { CHECKED, ELSEWHERE, LAYERS, NEXT, SECTORS, type LayerDef, type SectorId } from "../lib/atlas/catalog";
-import { OPS_SOURCES, OP_SOURCE, opsGroup, scoreOf, type OpsGroup } from "../lib/atlas/operational";
-import { COUNTRY, InstitutionCard, OP_PLAIN, PlaceOpsCard, SAME_COUNTRY, UsBanksSignals, groupWord, medianLabel, shadeText, type OpsData } from "./Ops";
+import { OPS_SOURCES, OP_SOURCE, type OpsGroup, type OpsPublicGroup, type OpsSectorKey } from "../lib/atlas/operational";
+import { COUNTRY, NamedOnPlatform, OP_PLAIN, PlaceOpsCard, SAME_COUNTRY, UsBanksSignals, medianLabel, shadeText, type OpsData } from "./Ops";
 import type { UsBanksGroup } from "../lib/atlas/operational";
 import { STATE_NAME } from "../lib/atlas/place-names";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
 export interface World { w: number; h: number; countries: { id: string; name: string; d: string }[] }
 type Sel = { layerId: string; region: string | null } | null;   // region null: the layer as a whole; layerId "ops": a country in the Operational Health view
-/** Which measure the map shows: Organisational Health (financial condition, places) or Operational Health (named institutions). */
+/** Which measure the map shows: Organisational Health (financial condition) or Operational Health; both as medians, naming no institution. */
 type Lens = "ohi" | "ops";
 const OPS_SECTORS = ["banks", "credit-unions", "insurance"];
 
@@ -78,8 +78,8 @@ const limCls = (g: { n: number; hidden?: boolean } | null | undefined) => (g && 
 
 /** Both Pulsus measures, side by side: Organisational Health from the regulatory
  *  indicators, and Operational Health, which public data cannot supply. */
-/** A place's Operational Health, as the card shows it: a named group's median (OpsGroup), or, for US banks,
- *  the median of every bank there (us: operating signals, plus complaints for the named banks that have them). */
+/** A place's Operational Health, as the card shows it: a group's median (OpsGroup), or, for US banks,
+ *  the median of every bank there (us: operating signals, plus complaints for the banks that have them). No institution is named. */
 type PlaceOps = { g: Pick<OpsGroup, "n" | "listed" | "hidden" | "median">; word: string; us?: UsBanksGroup; period?: string; named?: boolean };
 function Measures({ v, ops, onOps }: { v: number | undefined; ops?: PlaceOps | null; onOps?: () => void }) {
   const og = ops?.g;
@@ -89,11 +89,11 @@ function Measures({ v, ops, onOps }: { v: number | undefined; ops?: PlaceOps | n
       <div><dt>Operational Health</dt>
         <dd>{og && !og.hidden ? <><b>{og.median}</b><span>/100</span></> : <b className="xa-dash">—</b>}</dd>
         {og && og.listed > 0 && <Sample n={og.n} many={`scored ${ops!.word}`} />}
-        <p>{og && !og.hidden && ops!.us ? <>The median of the {og.n.toLocaleString("en-US")} {ops!.word} with a score, from operating signals in FDIC call reports ({(ops!.period || "").replace(/^Y/, "y")}){ops!.us.withComplaints ? <>, with complaints data as well for the {ops!.us.withComplaints} named among them</> : null}. {OP_PLAIN} No bank is named here. Kept separate from Organisational Health.</>
-          : og && !og.hidden ? <>Named {ops!.word}, {medianLabel(og.n)} from published complaints data. {SAME_COUNTRY} Kept separate from Organisational Health.</>
-          : og && og.listed ? <>Too few of the named {ops!.word} have a score for a median.</>
+        <p>{og && !og.hidden && ops!.us ? <>The median of the {og.n.toLocaleString("en-US")} {ops!.word} with a score, from operating signals in FDIC call reports ({(ops!.period || "").replace(/^Y/, "y")}){ops!.us.withComplaints ? <>, with complaints data as well for {ops!.us.withComplaints} of them</> : null}. {OP_PLAIN} No bank is named here. Kept separate from Organisational Health.</>
+          : og && !og.hidden ? <>{ops!.word}, {medianLabel(og.n)} from published complaints data. {SAME_COUNTRY} Kept separate from Organisational Health.</>
+          : og && og.listed ? <>Too few of the {ops!.word} have a score for a median.</>
           : <>Insufficient operational data to calculate.</>}
-          {og && og.listed > 0 && onOps && ops!.named !== false && <> <button className="xa-linkbtn" onClick={onOps}>See the named institutions</button></>}</p>
+          {og && og.listed > 0 && onOps && ops!.named !== false && <> <button className="xa-linkbtn" onClick={onOps}>Operational Health by country</button></>}</p>
       </div>
     </dl>
   );
@@ -366,27 +366,28 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   // Health needs an organisation's own operational data, which only Pulsus Platform reads.
   const measure: Measure = "ohi";
   const [sel, setSel] = useState<Sel>(null);
-  // Operational Health: named institutions, from published complaints data (components/Ops.tsx).
+  // Operational Health: medians by country, sector and US state, from published complaints data and FDIC filings (components/Ops.tsx).
   const [lens, setLensRaw] = useState<Lens>("ohi");
-  const [inst, setInst] = useState<string | null>(null);
-  const insts = ops.institutions;
-  const instOf = (k: string | null) => (k ? insts.find((i) => i.key === k) || null : null);
+  // Explore names no institution: Operational Health is read from anonymous groups (country × sector; US banks by state).
+  const opsCountries = Object.keys(ops.groups);
+  const opsGroupAt = (iso: string, sec: string | null): OpsPublicGroup | null => ops.groups[iso]?.[(sec || "all") as OpsSectorKey] ?? null;
+  const opsCovered = opsCountries.flatMap((iso) => Object.keys(ops.groups[iso] || {}).filter((s) => s !== "all").map((sector) => ({ country: iso, sector })));
   const opsSector = (s: Sector) => (s === "all" ? null : OPS_SECTORS.includes(s) ? s : "none");
-  const opsAt = (iso: string, s: Sector) => { const sec = opsSector(s); if (sec === "none" || !insts.some((i) => i.country === iso && (!sec || i.sector === sec))) return null; return opsGroup(insts, iso, sec); };
-  /** A layer's Operational Health, where named institutions cover it (the US banks and credit unions, as a whole). */
+  const opsAt = (iso: string, s: Sector) => { const sec = opsSector(s); if (sec === "none") return null; return opsGroupAt(iso, sec); };
+  /** A layer's Operational Health, where the data covers it (US banks nationally and by state; US credit unions as a whole). */
   const opsForLayer = (l: AtlasLayer, region: string | null): PlaceOps | null => {
-    // US banks: every bank Explore reads, nationally and by state, from operating signals (and complaints, where a named bank has them).
+    // US banks: every bank Explore reads, nationally and by state, from operating signals (and complaints, where a bank has them).
     if (l.layer === "us-banks" && ops.usBanks) {
       const ub = region === null ? ops.usBanks.national : ops.usBanks.regions[region];
       if (!ub) return null;
       return { g: { n: ub.n, listed: ub.read, hidden: ub.hidden, median: ub.median }, word: region === null ? "US banks" : "banks here", us: ub, period: ops.usBanks.period, named: region === null };
     }
-    if (l.layer === "us-banks" && region === null) return { g: opsGroup(insts, "840", "banks"), word: "US banks" };
-    if (l.layer === "us-credit-unions" && region === null) return { g: opsGroup(insts, "840", "credit-unions"), word: "US credit unions" };
-    if (l.layer === ALL && region === "840") return { g: opsGroup(insts, "840", null), word: "US banks and credit unions" };
+    const cu = opsGroupAt("840", "credit-unions"), us = opsGroupAt("840", "all");
+    if (l.layer === "us-credit-unions" && region === null && cu) return { g: cu, word: "US credit unions" };
+    if (l.layer === ALL && region === "840" && us) return { g: us, word: "US banks and credit unions" };
     return null;
   };
-  const setLens = (k: Lens) => { setLensRaw(k); setSel(null); setInst(null); setPlaying(false); };
+  const setLens = (k: Lens) => { setLensRaw(k); setSel(null); setPlaying(false); };
   /** The US grid of states for a sector, when it is read by state: the map opens on it. */
   const usGridFor = (sec: Sector): string | null => {
     if (sec === "all") return Object.keys(layers[ALL]?.regions || {}).some((k) => k.startsWith("US-")) ? ALL : null;
@@ -486,11 +487,11 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   }, [world]);
   // Every place Explore covers, in map units: on a wide screen the map opens framed on all of them.
   const coveredBox = useMemo(() => {
-    const ids = new Set([...realDefs.flatMap((d) => real[d.id].countries), ...insts.map((i) => i.country)]);
+    const ids = new Set([...realDefs.flatMap((d) => real[d.id].countries), ...opsCountries]);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const c of world.countries) if (ids.has(c.id)) for (const m of c.d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)) { x0 = Math.min(x0, +m[1]); x1 = Math.max(x1, +m[1]); y0 = Math.min(y0, +m[2]); y1 = Math.max(y1, +m[2]); }
     return Number.isFinite(x0) ? { x0, y0, x1, y1 } : { x0: 0, y0: 0, x1: world.w, y1: world.h };
-  }, [world, realDefs, real, insts]);
+  }, [world, realDefs, real, ops]);
   const home: Cam = useMemo(() => {
     if (!portrait) {
       // Kept clear of the round buttons on the right and the key and time slider at the bottom.
@@ -505,7 +506,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     // Operational Health, the US and the UK.
     const grid = { x0: 160, y0: 88, x1: 160 + 12 * 14, y1: 88 + 8 * 14 };
     const join = (a: typeof grid, b: typeof grid | null) => (b ? { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) } : a);
-    const opsIds = [...new Set(insts.map((i) => i.country))];
+    const opsIds = Object.keys(ops.groups);
     const t = lens === "ops" ? (boxOf(opsIds) ?? grid) : join(grid, real["co-banks"] || real["co-insurers"] ? boxOf(["170"]) : null);
     // ...and clear of the round buttons on the right edge.
     const L = 12, R = 64, top = topH + 10, bottom = (keyTop > topH ? keyTop : mh - 112) - 10, freeH = Math.max(80, bottom - top), freeW = Math.max(100, size.w - L - R);
@@ -513,7 +514,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     const uu = Math.max(bw / freeW, bh / freeH), zoom = Math.min(1.6, base / uu);
     const u2 = base / zoom;
     return { cx: (t.x0 + t.x1) / 2 - (L + freeW / 2 - size.w / 2) * u2, cy: (t.y0 + t.y1) / 2 - ((top + bottom) / 2 - mh / 2) * u2, zoom };
-  }, [portrait, topH, keyTop, size.w, mh, base, coveredBox, lens, insts, boxOf, real]);
+  }, [portrait, topH, keyTop, size.w, mh, base, coveredBox, lens, ops, boxOf, real]);
   const [cam, setCam] = useState<Cam>(home);
   // re-frame only when the framing itself changes (on a wide screen it never does)
   useEffect(() => { setCam(home); }, [home.cx, home.cy, home.zoom]);
@@ -580,7 +581,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   // ── choosing ─────────────────────────────────────────────────────────────
   const tapCountry = (iso: string) => {
     if (moved.current > 8) return;
-    if (lens === "ops") { setInst(null); setSel({ layerId: "ops", region: iso }); setStates(null); setSheet(""); flyToCountry(iso); return; }
+    if (lens === "ops") { setSel({ layerId: "ops", region: iso }); setStates(null); setSheet(""); flyToCountry(iso); return; }
     const r = atCountry(iso);
     if (!r) { setSel({ layerId: "", region: iso }); flyToCountry(iso); setSheet(""); return; }
     // The US opens state by state, where every quarter visibly moves the tiles.
@@ -597,11 +598,11 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     const iso = region ?? l.countries[0];
     setTimeout(() => flyToCountry(iso), 30);
   };
-  const close = () => { setSel(null); setInst(null); if (!states) flyTo(home); };
-  /** Open the Operational Health view on a country (and, optionally, one of its named institutions). */
-  const openOps = (iso: string, key: string | null = null) => {
+  const close = () => { setSel(null); if (!states) flyTo(home); };
+  /** Open the Operational Health view on a country. */
+  const openOps = (iso: string) => {
     setLensRaw("ops"); setPlaying(false); setView("map"); setSheet(""); setStates(null); setQ("");
-    setSel({ layerId: "ops", region: iso }); setInst(key);
+    setSel({ layerId: "ops", region: iso });
     setTimeout(() => flyToCountry(iso), 30);
   };
   const pinKey = (s: NonNullable<Sel>) => `${s.layerId}|${s.region ?? ""}`;
@@ -657,21 +658,12 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     }
     return out;
   }, [realDefs, layers, place, cname]);
-  /** Named institutions a search finds. In the Operational Health view a place's name
-   *  ("UK", "United States") finds that country's institutions. */
-  const instFind = useCallback((text: string, withPlace: boolean, hay: (i: (typeof insts)[number]) => string) => {
-    const f = withPlace ? findPlaceIn(text) : null;
-    const isos = f ? isosOf(f.place) : [];
-    const words = f && isos.length ? f.rest : fold(text).split(" ").filter(Boolean);
-    return insts.filter((i) => (!isos.length || isos.includes(i.country)) && words.every((w) => fold(hay(i)).includes(w)));
-  }, [insts]);
-  const instHits = useMemo(() => (q.trim().length < 2 ? [] : instFind(q, lens === "ops", (i) => `${i.name} ${i.listedAs.join(" ")}`).slice(0, 8)), [q, lens, instFind]);
   /** In the Operational Health view, a country it reads, by name: its place card. */
   const placeHit = useMemo(() => {
     if (lens !== "ops" || q.trim().length < 2) return null;
     const f = findPlaceIn(q); if (!f || f.place.kind !== "country" || f.rest.length) return null;
-    const iso = f.place.iso; return insts.some((i) => i.country === iso) ? iso : null;
-  }, [q, lens, insts]);
+    const iso = f.place.iso; return ops.groups[iso] ? iso : null;
+  }, [q, lens, ops]);
   const hits = useMemo(() => {
     if (q.trim().length < 2) return [];
     const words = fold(q).split(" ").filter(Boolean);
@@ -681,10 +673,10 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
    *  cover, one coming next, or one with nothing in the sector (lib/atlas/places.ts). */
   const whyEmpty = (text: string, chosen: Sector, setText: (s: string) => void, plain: React.ReactNode) => {
     const named = findSector(text);
-    const ohiCov = layerCoverage(realDefs.map((d) => real[d.id])), opsCov = institutionCoverage(insts);
+    const ohiCov = layerCoverage(realDefs.map((d) => real[d.id])), opsCov = institutionCoverage(opsCovered);
     const o = explainEmpty(text, chosen !== "all" ? chosen : named, lens === "ohi" ? ohiCov : opsCov, NEXT, lens === "ohi" ? opsCov : ohiCov);
     if (!o) return plain;
-    const covers = coversText({ ohi: whereList, ops: (["840", "826"] as const).filter((c) => insts.some((i) => i.country === c)).map((c) => (c === "840" ? "the United States" : "the United Kingdom")) });
+    const covers = coversText({ ohi: whereList, ops: (["840", "826"] as const).filter((c) => !!ops.groups[c]).map((c) => (c === "840" ? "the United States" : "the United Kingdom")) });
     const s = sayEmpty(o, covers, (x) => NOUN[x as Sector] || x, lens);
     const toAll = () => { if (chosen !== "all") { setSector("all"); setSel(null); setStates(null); } if (named) setText(o.place.name.replace(/^the /, "")); };
     return (
@@ -741,7 +733,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   const opsFill = (iso: string) => { const g = opsAt(iso, sector); return !g ? (NEXT[iso] ? COLOR.next : COLOR.none) : g.hidden ? COLOR.few : shade(g.median!); };
   const opsLabels = useMemo(() => Object.keys(COUNTRY).map((iso) => ({ iso, g: opsAt(iso, sector) })).filter((x) => x.g && !x.g.hidden && centres[x.iso]).map((x) => ({ iso: x.iso, v: x.g!.median!, lim: !canRank(x.g!.n) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insts, sector, centres]);
+    [ops, sector, centres]);
   const labels = useMemo(() => {
     const out: { iso: string; v: number; lim: boolean; totals?: boolean }[] = [];
     for (const c of world.countries) {
@@ -778,18 +770,17 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
 
   // ── the card ─────────────────────────────────────────────────────────────
   const card = (() => {
-    const one = instOf(inst);
-    if (one) return <InstitutionCard i={one} all={insts} onClose={close} onPlace={() => { setInst(null); setSector(one.sector as Sector); setSel({ layerId: "ops", region: one.country }); }} />;
     if (!sel) return null;
     if (sel.layerId === "ops") {
       const iso = sel.region!; const sec = opsSector(sector);
       if (!COUNTRY[iso] || sec === "none") return (
         <div className="xa-card-in">
           <div className="xa-card-h"><h2>{cname(iso)}</h2><button className="xa-x" onClick={close} aria-label="Close">×</button></div>
-          <p className="xa-muted">Operational Health: no complaints data from a free, openly licensed source covers {sec === "none" ? `${NOUN[sector]} here` : "institutions here"} yet. Explore shows it for named banks and credit unions in the United States and banks and insurers in the United Kingdom.</p>
+          <p className="xa-muted">Operational Health: no complaints data from a free, openly licensed source covers {sec === "none" ? `${NOUN[sector]} here` : "institutions here"} yet. Explore shows it for banks and credit unions in the United States and banks and insurers in the United Kingdom, as medians.</p>
         </div>
       );
-      return <PlaceOpsCard country={iso} sector={sec} all={insts} sectorLabel={sec ? NOUN[sector as Sector] : iso === "826" ? "banks and insurers" : "banks and credit unions"} onClose={close} onInst={(k) => setInst(k)} />;
+      return <PlaceOpsCard country={iso} g={opsGroupAt(iso, sec)} sectorLabel={sec ? NOUN[sector as Sector] : iso === "826" ? "banks and insurers" : "banks and credit unions"} onClose={close}
+        usBanks={iso === "840" && sec === "banks" && ops.usBanks ? { g: ops.usBanks.national, period: ops.usBanks.period } : null} />;
     }
     if (!sel.layerId) {
       const iso = sel.region!;
@@ -797,7 +788,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <div className="xa-card-in">
           <div className="xa-card-h"><h2>{cname(iso)}</h2><button className="xa-x" onClick={close} aria-label="Close">×</button></div>
           <p className="xa-muted">{NEXT[iso] || CHECKED[iso] || ELSEWHERE}</p>
-          {insts.some((i) => i.country === iso) && <div className="xa-btns"><button className="xa-btn" onClick={() => openOps(iso)}>See Operational Health ›</button></div>}
+          {!!ops.groups[iso] && <div className="xa-btns"><button className="xa-btn" onClick={() => openOps(iso)}>See Operational Health ›</button></div>}
         </div>
       );
     }
@@ -1023,7 +1014,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
           </div>
           <div className="xa-pulse-ops" title={SAME_COUNTRY}>
             <small>Operational Health</small>
-            <span>{(["840", "826"] as const).map((c) => { const g = opsGroup(insts, c, null); return <b key={c}><i>{FLAG[c]}</i>{g.hidden ? "—" : g.median}</b>; })}</span>
+            <span>{(["840", "826"] as const).map((c) => { const g = opsGroupAt(c, null); return <b key={c}><i>{FLAG[c]}</i>{!g || g.hidden ? "—" : g.median}</b>; })}</span>
             <small>each within its own country</small>
           </div>
         </div>
@@ -1032,11 +1023,11 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
           <li title="Organisations scored for Organisational Health; none is named in the financial figures"><Ico d={I_ORGS} size={18} /><b>{n0(allL.national.n)}</b><small>organisations</small></li>
           <li title={shownWhere}><Ico d={I_GLOBE} size={18} /><b>{whereList.length}</b><small>{whereList.length === 1 ? "region" : "regions"}</small></li>
           <li title={sectorCards.map(({ x }) => x.label).join(", ")}><Ico d={I_SECTORS} size={18} /><b>{sectorCards.length}</b><small>sectors</small></li>
-          <li title="Banks, credit unions and insurers named for Operational Health, in the United States and the United Kingdom"><Ico d={I_NAMED} size={18} /><b>{n0(insts.length)}</b><small>named · US &amp; UK</small></li>
+          <li title="Banks, credit unions and insurers with an Operational Health score, in the United States and the United Kingdom (none is named in Explore)"><Ico d={I_NAMED} size={18} /><b>{n0((["840", "826"] as const).reduce((t, c) => t + (opsGroupAt(c, null)?.n ?? 0), 0))}</b><small>scored · US &amp; UK</small></li>
         </ul>
         <div className="xa-btns"><button className="xa-btn ghost" onClick={() => openSector("all")}>Open the map ›</button><button className="xa-btn ghost" onClick={() => { setLens("ops"); setSector("all"); setView("map"); flyTo(home); }}>Operational Health ›</button><button className="xa-btn ghost" onClick={() => setView("directory")}>Browse the directory</button></div>
         <details className="xa-how"><summary>How these scores work</summary>
-          <p className="xa-note">Organisational Health: each institution scored out of 100 from the figures its regulator or government publishes, each indicator against its own fixed levels; a place&apos;s score is the median of its institutions, and in All sectors, each sector&apos;s median weighted by its number of organisations. Sectors share the 0 to 100 range but not their indicators, so comparisons across sectors are indicative. European insurance is different: EIOPA publishes country totals, not each insurer&apos;s figures, so each country is a country-level reading of its totals, shown dashed and tagged, and never counted in these medians. Operational Health: calculated from complaints data regulators publish by firm and, for US banks, operating signals from FDIC filings (how a bank is run, not its service quality); each country&apos;s figure is the {(["840", "826"] as const).map((c) => `${c === "840" ? "US" : "UK"} ${medianLabel(opsGroup(insts, c, null).n)}`).join(" and the ")}. {SAME_COUNTRY} Every median shows how many organisations it describes: under {SHOW_MIN}, no median; {SHOW_MIN} to {RANK_MIN - 1}, a {BAND_LABEL.limited.toLowerCase()}, never ranked; {RANK_MIN} to 49, a {BAND_LABEL.moderate.toLowerCase()}; 50 or more, a {BAND_LABEL.broad.toLowerCase()}. The two measures are kept separate.</p>
+          <p className="xa-note">Organisational Health: each institution scored out of 100 from the figures its regulator or government publishes, each indicator against its own fixed levels; a place&apos;s score is the median of its institutions, and in All sectors, each sector&apos;s median weighted by its number of organisations. Sectors share the 0 to 100 range but not their indicators, so comparisons across sectors are indicative. European insurance is different: EIOPA publishes country totals, not each insurer&apos;s figures, so each country is a country-level reading of its totals, shown dashed and tagged, and never counted in these medians. Operational Health: calculated from complaints data regulators publish by firm and, for US banks, operating signals from FDIC filings (how a bank is run, not its service quality); each country&apos;s figure is the {(["840", "826"] as const).map((c) => `${c === "840" ? "US" : "UK"} ${medianLabel(opsGroupAt(c, null)?.n ?? 0)}`).join(" and the ")}. {SAME_COUNTRY} Every median shows how many organisations it describes: under {SHOW_MIN}, no median; {SHOW_MIN} to {RANK_MIN - 1}, a {BAND_LABEL.limited.toLowerCase()}, never ranked; {RANK_MIN} to 49, a {BAND_LABEL.moderate.toLowerCase()}; 50 or more, a {BAND_LABEL.broad.toLowerCase()}. The two measures are kept separate.</p>
         </details>
       </section>
       <Invite />
@@ -1103,18 +1094,29 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     // Country-level readings (r.g.totals) are never ranked: they follow, A to Z, with the limited samples.
     return dirSort === "az" ? out.sort(by) : rankedFirst(out, (r) => rankCount(r.g), by, (r) => r.label);
   }, [rows, dirQ, sector, measure, dirSort, dirKind]);
-  const instShown = useMemo(() => {
+  /** The Operational Health directory: anonymous groups only (each country's sectors; US banks also by state). No institution is named. */
+  const opsShown = useMemo(() => {
     const sec = opsSector(sector);
-    const out = instFind(dirQ, true, (i) => `${i.name} ${i.listedAs.join(" ")} ${i.group || ""} ${COUNTRY[i.country]} ${i.sector}`)
-      .filter((i) => (sec === null || i.sector === sec) && (!dirKind || dirKind === "country"))
-      .map((i) => ({ i, s: scoreOf(i).score }));
-    const az = (a: typeof out[0], b: typeof out[0]) => a.i.name.localeCompare(b.i.name);
+    type Row = { key: string; iso: string; sector: string; state: string | null; label: string; g: { n: number; hidden: boolean; median?: number } };
+    const out: Row[] = [];
+    for (const iso of opsCountries) for (const [k, g] of Object.entries(ops.groups[iso] || {})) {
+      if (!g || k === "all" || (sec !== null && sec !== k) || dirKind === "state") continue;
+      out.push({ key: `${iso}|${k}`, iso, sector: k, state: null, label: `${COUNTRY[iso]}: ${NOUN[k as Sector]}`, g });
+    }
+    if (ops.usBanks && (sec === null || sec === "banks") && dirKind !== "country")
+      for (const [st, g] of Object.entries(ops.usBanks.regions)) out.push({ key: `840|banks|${st}`, iso: "840", sector: "banks", state: st, label: `${stateName(st)}: banks`, g });
+    const words = fold(dirQ).split(" ").filter(Boolean);
+    const hit = out.filter((r) => words.every((w) => fold(`${r.label} ${r.sector}`).includes(w)));
+    const az = (a: Row, b: Row) => a.label.localeCompare(b.label);
     // Scores compare institutions within the same country only: a sort by score orders each
-    // country's institutions on their own, the United States first, then the United Kingdom.
-    const byCountry = (a: typeof out[0], b: typeof out[0]) => b.i.country.localeCompare(a.i.country);
-    const by = dirSort === "high" ? (a: typeof out[0], b: typeof out[0]) => (b.s ?? -1) - (a.s ?? -1) || az(a, b) : dirSort === "low" ? (a: typeof out[0], b: typeof out[0]) => (a.s ?? 999) - (b.s ?? 999) || az(a, b) : az;
-    return out.sort(dirSort === "high" || dirSort === "low" ? (a, b) => byCountry(a, b) || by(a, b) : by);
-  }, [instFind, dirQ, sector, dirKind, dirSort]);
+    // country's groups on their own, the United States first, then the United Kingdom; and only
+    // groups of RANK_MIN or more are ranked (limited samples follow, A to Z).
+    const byCountry = (a: Row, b: Row) => b.iso.localeCompare(a.iso);
+    const by = dirSort === "high" ? (a: Row, b: Row) => (b.g.median ?? -1) - (a.g.median ?? -1) || az(a, b) : dirSort === "low" ? (a: Row, b: Row) => (a.g.median ?? 999) - (b.g.median ?? 999) || az(a, b) : az;
+    if (dirSort !== "high" && dirSort !== "low") return hit.sort(az);
+    return [...hit.filter((r) => canRank(r.g.n) && !r.g.hidden).sort((a, b) => byCountry(a, b) || by(a, b)), ...hit.filter((r) => !canRank(r.g.n) || r.g.hidden).sort((a, b) => byCountry(a, b) || az(a, b))];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ops, dirQ, sector, dirKind, dirSort]);
   const directory = (
     <div className="xa-dir">
       <div className="xa-dir-tools">
@@ -1127,23 +1129,21 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         {lensSeg}
         {lens === "ohi"
           ? <p className="xa-sub">{shown.length} {shown.length === 1 ? "place" : "places"} · {WORD[measure]} · places and sectors only; no institution is named</p>
-          : <p className="xa-sub">{instShown.length} named {instShown.length === 1 ? "institution" : "institutions"} · Operational Health, from published complaints data · {SAME_COUNTRY} <a href="/methodology">How it is calculated</a></p>}
+          : <p className="xa-sub">{opsShown.length} {opsShown.length === 1 ? "group" : "groups"} · Operational Health, medians only; no institution is named · {SAME_COUNTRY} <a href="/methodology">How it is calculated</a></p>}
+        {lens === "ops" && <NamedOnPlatform />}
       </div>
       {lens === "ops" ? (
         <ul className="xa-dir-list">
-          {instShown.map(({ i, s }, k) => (
-            <React.Fragment key={i.key}>
-            {(dirSort === "high" || dirSort === "low") && (k === 0 || instShown[k - 1].i.country !== i.country) && <li className="xa-dir-h">{COUNTRY[i.country]} · {dirSort === "high" ? "highest" : "lowest"} first, among {i.country === "840" ? "US" : "UK"} institutions only</li>}
-            <li>
-              <button onClick={() => openOps(i.country, i.key)}>
-                <span className="xa-dir-dot" style={{ background: s !== null ? shade(s) : COLOR.few }} />
-                <span className="xa-dir-name"><b>{i.name}</b><small>{COUNTRY[i.country]} · {NOUN[i.sector as Sector].replace(/s$/, "")} · {n0(i.complaints)} complaints received</small></span>
-                <span className="xa-dir-v"><strong className={s === null ? "xa-dash" : undefined}>{s ?? "—"}</strong></span>
+          {opsShown.map((r) => { const v = r.g.hidden || !canShow(r.g.n) ? null : r.g.median ?? null; return (
+            <li key={r.key}>
+              <button onClick={() => { if (r.state) { setLensRaw("ohi"); setSector("banks"); setView("map"); setSel({ layerId: "us-banks", region: r.state }); setTimeout(() => flyToCountry("840"), 30); } else { setSector(r.sector as Sector); openOps(r.iso); } }}>
+                <span className="xa-dir-dot" style={{ background: v !== null ? shade(v) : COLOR.few }} />
+                <span className="xa-dir-name"><b>{r.label}</b><small>{r.g.hidden || !canShow(r.g.n) ? `${n0(r.g.n)} with a score · too few for an average` : `${band(r.g.n)} · ${n0(r.g.n)} with a score`}</small></span>
+                <span className="xa-dir-v"><strong className={v === null ? "xa-dash" : undefined}>{v ?? "—"}</strong></span>
               </button>
             </li>
-            </React.Fragment>
-          ))}
-          {!instShown.length && <li className="xa-muted xa-empty">{whyEmpty(dirQ, sector, setDirQ, "No named institution matches. Operational Health covers banks, credit unions and insurers in the US and the UK.")}</li>}
+          ); })}
+          {!opsShown.length && <li className="xa-muted xa-empty">{whyEmpty(dirQ, sector, setDirQ, "Nothing matches. Operational Health covers banks, credit unions and insurers in the US and the UK, as medians.")}</li>}
         </ul>
       ) : (
       <ul className="xa-dir-list">
@@ -1198,7 +1198,8 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
           <h3>About Explore</h3>
           <p>Explore shows how healthy whole sectors are, country by country and state by state: banks, credit unions, insurers, hospitals and government agencies today, with universities next. Anyone can use it, with no account.</p>
           <p><b>Organisational Health</b> is a score out of 100 for financial condition. Each institution is scored from the figures its regulator publishes (for banks, credit unions and insurers: capital, profitability, loan quality and costs; for government agencies, published budget, reporting and request-handling measures; UK central government on its handling of FOI requests only), each indicator measured against its own fixed levels over up to three years. A place&apos;s score is the median of its institutions. It describes financial condition, not how an organisation operates day to day; that takes an organisation&apos;s own operational data, which Pulsus <span className="xa-red">Platform</span> reads.</p>
-          <p><b>Operational Health</b> is a separate Pulsus score, out of 100, for named banks, credit unions and insurers. It is calculated by a published formula from complaints data their regulators publish by firm (the US Consumer Financial Protection Bureau and the UK Financial Conduct Authority): how many complaints are received relative to size, and how quickly they are handled. For US banks it adds operating signals from FDIC call reports (staff, assets per employee, offices and core deposits, each over the year), which show how a bank is run, not its service quality; a bank without enough complaints is scored on these alone, and every US state shows the median of its banks, naming none. The share of complaints a UK firm upheld is shown beside its score, for information only, not scored. {SAME_COUNTRY} Complaints received are not findings of wrongdoing. The two scores are never blended. <a href="/methodology">How Operational Health is calculated →</a></p>
+          <p><b>Operational Health</b> is a separate Pulsus score, out of 100, for banks, credit unions and insurers; Explore shows it as medians, naming no institution. It is calculated by a published formula from complaints data their regulators publish by firm (the US Consumer Financial Protection Bureau and the UK Financial Conduct Authority): how many complaints are received relative to size, and how quickly they are handled. For US banks it adds operating signals from FDIC call reports (staff, assets per employee, offices and core deposits, each over the year), which show how a bank is run, not its service quality; a bank without enough complaints is scored on these alone, and every US state shows the median of its banks, naming none. The median share of complaints UK firms upheld is shown beside their median, for information only, not scored. {SAME_COUNTRY} Complaints received are not findings of wrongdoing. The two scores are never blended. <a href="/methodology">How Operational Health is calculated →</a></p>
+          <NamedOnPlatform />
           <p className="xa-legend"><span className="xa-scale"><i />Organisational Health, 0 to 100</span><span><b className="xa-sw-limited" />Limited sample ({SHOW_MIN}–{RANK_MIN - 1}), not ranked</span><span><b style={{ background: COLOR.few }} />Too few for an average (under {SHOW_MIN})</span><span><b style={{ background: COLOR.next }} />Coming next</span><span><b className="xa-k-totals" />Country-level reading from country totals (European insurance), not a median</span></p>
           <p className="xa-muted">Every place is scored the same way, out of 100. Explore does not sort scores into bands or categories: the colour moves smoothly from red at 0, through amber, to green at 100.</p>
           <p><a href="/technology">How Pulsus Explore works →</a></p>
@@ -1210,7 +1211,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
             <li><b>Consistent and reproducible.</b> Identical inputs and calculation settings produce identical results.</li>
             <li><b>Traceable.</b> Every score can be traced to its underlying indicators.</li>
           </ul>
-          <p className="xa-muted">Scores are calculated by Pulsus from published regulatory and complaints data. They are not official regulatory ratings. No institution is named in the financial figures; Operational Health names institutions only from complaints data their regulators publish by name under an open licence.</p>
+          <p className="xa-muted">Scores are calculated by Pulsus from published regulatory and complaints data. They are not official regulatory ratings. Explore names no institution: every figure is a median of a group, and a group under {SHOW_MIN} shows no figure.</p>
         </div>
         <div className="xa-sub-sec">
           <h3>Data streams (sources)</h3>
@@ -1236,7 +1237,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   );
 
   return (
-    <div className={`xa${theme === "light" ? " is-light" : ""}${wide ? " is-wide" : ""}${sel || inst ? " has-card" : ""} on-${view}`} style={{ "--maptop": `${mapTop}px` } as React.CSSProperties}>
+    <div className={`xa${theme === "light" ? " is-light" : ""}${wide ? " is-wide" : ""}${sel ? " has-card" : ""} on-${view}`} style={{ "--maptop": `${mapTop}px` } as React.CSSProperties}>
     <a className="xa-skip" href="#xa-main">Skip to content</a>
     <div className="xa-stage" ref={box} id={view === "map" ? "xa-main" : undefined} tabIndex={view === "map" ? -1 : undefined}>
       {/* the map */}
@@ -1360,7 +1361,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
           <div className="xa-brand">{logo}<Invite />{you}</div>
         ) : brand}
         <div className="xa-tools">
-        <button className="xa-search" onClick={() => setSheet("search")} aria-label="Search places, sectors and institutions"><Ico d={I_SEARCH} size={18} /> <span>{lens === "ops" ? "Search places and institutions" : "Search places and sectors"}</span></button>
+        <button className="xa-search" onClick={() => setSheet("search")} aria-label="Search places and sectors"><Ico d={I_SEARCH} size={18} /> <span>Search places and sectors</span></button>
         {chips}
         {lensSeg}
         </div>
@@ -1376,7 +1377,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
       {lens === "ohi" && at && !sel && !(sheet && !wide) && (
         <p className="xa-period" aria-live="polite"><b>{when(inSector[0]?.l || {}, at)}</b><span>{WORD[measure]} then · the numbers and colours show that quarter</span></p>
       )}
-      {!at && !sel && !inst && !sheet && !pins.length && (lens === "ohi"
+      {!at && !sel && !sheet && !pins.length && (lens === "ohi"
         ? <p className="xa-key" ref={setKeyEl} aria-hidden="true"><span className="xa-scale"><i /><span className="xa-k-long">Organisational Health, 0 to 100</span><span className="xa-k-short">Org. Health 0–100</span></span><span><b className="xa-sw-limited" /><span className="xa-k-long">Limited sample</span><span className="xa-k-short">Limited</span></span><span><b style={{ background: COLOR.few }} />Too few</span><span><b style={{ background: COLOR.next }} />Next</span>{inSector.some(({ l }) => isCountryTotals(l)) && <span title={TOTALS_TIP}><b className="xa-k-totals" /><span className="xa-k-long">Dashed: country-level reading (EIOPA totals)</span><span className="xa-k-short">Country totals</span></span>}</p>
         : <p className="xa-key" ref={setKeyEl} aria-hidden="true"><span className="xa-scale"><i /><span className="xa-k-long">Operational Health, 0 to 100 · each country&apos;s median of the institutions with a score</span><span className="xa-k-short">Op. Health 0–100</span></span><span><b className="xa-sw-limited" /><span className="xa-k-long">Limited sample</span><span className="xa-k-short">Limited</span></span><span><b style={{ background: COLOR.few }} /><span className="xa-k-long">Fewer than {SHOW_MIN} scored</span><span className="xa-k-short">Under {SHOW_MIN}</span></span></p>
       )}
@@ -1391,7 +1392,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
       )}
 
       {/* the card: a bottom sheet on a phone, a side panel on a wide screen */}
-      {card && <aside className="xa-card" aria-live="polite" key={inst || (sel ? `${sel.layerId}|${sel.region}` : "")}>{card}</aside>}
+      {card && <aside className="xa-card" aria-live="polite" key={sel ? `${sel.layerId}|${sel.region}` : ""}>{card}</aside>}
 
       {/* compare */}
       {pins.length > 0 && !sheet && !(sel && !wide) && (
@@ -1441,10 +1442,9 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
           </div>
           <div className="xa-results">
             {hits.map((h) => <button key={`${h.layerId}|${h.region}`} onClick={() => choose(h.layerId, h.region)}><b>{h.label}</b><small>{h.g.totals ? <>{SHORT.ohi} {h.g.ohi ?? "—"} · {TOTALS_LABEL}</> : <>{n0(h.g.n)} · {SHORT.ohi} {h.g.ohi ?? "—"} · {band(h.g.n)}</>}</small></button>)}
-            {placeHit && <button onClick={() => openOps(placeHit)}><b>{COUNTRY[placeHit]}: Operational Health</b><small>{n0(insts.filter((i) => i.country === placeHit).length)} named institutions</small></button>}
-            {instHits.length > 0 && <p className="xa-label">Named institutions · Operational Health</p>}
-            {instHits.map((i) => { const s = scoreOf(i).score; return <button key={i.key} onClick={() => openOps(i.country, i.key)}><b>{i.name}</b><small>{COUNTRY[i.country]} · {SHORT.oh} {s ?? "—"}</small></button>; })}
-            {q.trim().length >= 2 && !hits.length && !instHits.length && !placeHit && <div className="xa-muted">{whyEmpty(q, "all", setQ, <p>Nothing matches. Try a country, a US state, a bank or insurer&apos;s name, or banks, credit unions, insurers or agencies.</p>)}</div>}
+            {placeHit && <button onClick={() => openOps(placeHit)}><b>{COUNTRY[placeHit]}: Operational Health</b><small>{n0(opsGroupAt(placeHit, null)?.n ?? 0)} institutions with a score · medians only</small></button>}
+            {q.trim().length >= 2 && lens === "ops" && <NamedOnPlatform />}
+            {q.trim().length >= 2 && !hits.length && !placeHit && <div className="xa-muted">{whyEmpty(q, "all", setQ, <p>Nothing matches. Try a country, a US state, or banks, credit unions, insurers or agencies.</p>)}</div>}
             {q.trim().length < 2 && <p className="xa-muted">For example: “credit unions Texas”, “banks Germany”, “agencies”.</p>}
           </div>
         </div>

@@ -10,7 +10,9 @@ const { explainEmpty, sayEmpty, findPlace, findPlaceIn, findSector, layerCoverag
 const { LAYERS, NEXT } = await import("../lib/atlas/catalog.ts");
 const root = new URL("../", import.meta.url);
 const layers = LAYERS.map((d) => JSON.parse(readFileSync(new URL(`lib/atlas/data/${d.id}.json`, root), "utf8")));
-const insts = JSON.parse(readFileSync(new URL("lib/atlas/data/operational.json", root), "utf8")).institutions;
+// Operational Health's coverage, from its anonymous groups (Explore names no institution).
+const opsGroups = JSON.parse(readFileSync(new URL("lib/atlas/data/operational.json", root), "utf8")).groups;
+const insts = Object.entries(opsGroups).flatMap(([country, g]) => Object.keys(g).filter((s) => s !== "all").map((sector) => ({ country, sector })));
 const ohi = layerCoverage(layers), ops = institutionCoverage(insts);
 const COVERS = "the United States, Europe and Colombia";
 const noun = (s) => ({ banks: "banks", "credit-unions": "credit unions", insurance: "insurers", government: "agencies", hospitals: "hospitals" })[s];
@@ -78,7 +80,7 @@ test("a region read only in part names what is there", () => {
 });
 
 test("the UK's banks are covered for Operational Health: with Organisational Health in view, say so and offer the switch", () => {
-  assert.ok(insts.some((i) => i.country === "826"), "UK institutions are in the Operational Health data");
+  assert.ok(insts.some((i) => i.country === "826"), "UK groups are in the Operational Health data");
   for (const q of ["UK", "United Kingdom", "england"]) {
     const s = say(q, "banks");
     assert.equal(s.text, "The United Kingdom is covered for Operational Health (complaints data). Switch to Operational Health to see it.", q);
@@ -87,7 +89,7 @@ test("the UK's banks are covered for Operational Health: with Organisational Hea
   // The UK as a whole, and its central government, have Organisational Health figures (FOI handling): no message.
   assert.equal(explainEmpty("UK", null, ohi, NEXT, ops), null);
   assert.equal(explainEmpty("UK", "government", ohi, NEXT, ops), null);
-  // In view, the UK has figures: no message (the app shows its institutions).
+  // In view, the UK has figures: no message (the app shows its medians).
   assert.equal(explainEmpty("UK", null, ops, NEXT, ohi), null);
   assert.equal(explainEmpty("United States", "credit-unions", ops, NEXT, ohi), null);
 });

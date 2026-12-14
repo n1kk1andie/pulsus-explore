@@ -1,9 +1,10 @@
 // The Explore layers: finished, anonymous aggregates built by Pulsus and
 // copied here (npm run sync-data). Only totals by region and size; no
 // institution's identity or figures, and none of the method that read them.
-// Operational Health is the one exception, by design: named institutions, from
-// complaints data their regulators publish by name under an open licence,
-// scored by a public formula (lib/atlas/operational.ts, scripts/operational).
+// Operational Health is the same: medians by country, sector and US state, from
+// complaints data and FDIC filings, scored by a public formula (lib/atlas/operational.ts,
+// scripts/operational). The scores by name are built for Pulsus Platform only and
+// never reach this app.
 
 import usBanks from "./data/us-banks.json";
 import euBanks from "./data/eu-banks.json";
@@ -18,7 +19,7 @@ import usHospitals from "./data/us-hospitals.json";
 import caInsurers from "./data/ca-insurers.json";
 import ukGovernment from "./data/uk-government.json";
 import operational from "./data/operational.json";
-import type { OpsInstitution, UsBanksOps } from "./operational";
+import type { OpsPublic } from "./operational";
 import { withLimited, type AtlasLayer } from "./layers";
 import { LAYERS } from "./catalog";
 import { exploreAt, type ExploreData } from "./explore";
@@ -35,5 +36,5 @@ export const ALL_LAYERS: AtlasLayer[] = LAYERS.map((d) => BY_ID[d.id] as AtlasLa
 /** Everyone gets everything: Explore is free and needs no account. */
 export const exploreData = (): ExploreData => exploreAt(ALL_LAYERS, "full");
 
-/** Operational Health: the named institutions and their published complaints figures, and US banks' place medians from operating signals (no bank named). */
-export const opsData = () => ({ institutions: operational.institutions as OpsInstitution[], built: operational.built, usBanks: operational.usBanks as UsBanksOps });
+/** Operational Health: anonymous medians only, by country and sector, and US banks by state. No institution is named. */
+export const opsData = () => { const o = operational as unknown as OpsPublic; return { built: o.built, groups: o.groups, usBanks: o.usBanks }; };

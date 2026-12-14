@@ -1,7 +1,13 @@
-// Operational Health for Explore: named institutions, from complaints data their
-// regulators publish by name and license for reuse (lib/atlas/operational.ts has
-// the method and the sources' licences). Built here, not in Pulsus Ops: the score
-// is a public, documented formula with no engine in it.
+// Operational Health: from complaints data regulators publish by name and license
+// for reuse, and, for US banks, operating signals from FDIC call reports
+// (lib/atlas/operational.ts has the method and the sources' licences). Built here,
+// not in Pulsus Ops: the score is a public, documented formula with no engine in it.
+//
+// Two outputs. Public Explore gets lib/atlas/data/operational.json: ANONYMOUS groups
+// only (country × sector, and US banks by state), naming no institution. The scores
+// by name go only to the Ops checkout given (<ops>/atlas-institutions/operational.json.gz),
+// beside its other named tables, which Pulsus Platform serves to signed-in, paying
+// members (/api/peers?ops=1). Nothing named is written into Explore.
 //
 //   node --experimental-strip-types scripts/operational/build.mjs ../ops [--fetch]
 //
@@ -20,7 +26,8 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readXlsx } from "./xlsx.mjs";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
-const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS } = await import("../../lib/atlas/operational.ts");
+const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS, INDICATORS, GROUP_WEIGHTS, MIN_OP_INDICATORS, OP_SOURCE, OPS_SOURCES } = await import("../../lib/atlas/operational.ts");
+import { gzipSync } from "node:zlib";
 const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
 
 const ROOT = new URL("../../", import.meta.url).pathname;
@@ -318,11 +325,66 @@ institutions.sort((a, b) => a.country.localeCompare(b.country) || a.name.localeC
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
 for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile]) raw[f] = sha(join(RAW, f));
-const out = { built: new Date().toISOString().slice(0, 10), cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, institutions, usBanks,
-  notShown: { cfpbCompanies: cfpbList.companies.length - wanted.length, note: "Companies in the CFPB data not matched to a bank or credit union Explore reads, and FCA firms that are not banks or insurers, are not shown." } };
+const built = new Date().toISOString().slice(0, 10);
+// Public: anonymous groups only. Each country's sectors, and "all", where complaints data covers some institutions.
+const groups = {};
+for (const c of ["840", "826"]) {
+  const here = institutions.filter((i) => i.country === c);
+  if (!here.length) continue;
+  groups[c] = {};
+  for (const s of [...new Set(here.map((i) => i.sector)), "all"]) {
+    const g = opsGroup(institutions, c, s);
+    const rows = here.filter((i) => s === "all" || i.sector === s).map((i) => scoreOf(i)).filter((x) => x.score !== null);
+    groups[c][s] = { ...g, source: here[0].source, ...(g.hidden ? {} : { both: rows.filter((x) => x.basis === "both").length, operatingOnly: rows.filter((x) => x.basis === "operating").length }) };
+  }
+}
+// US banks: every bank Explore reads, not only those with complaints data (most are scored on
+// operating signals alone); "all" adds the US credit unions with complaints data. The complaints
+// indicators' medians stay those of the banks scored on complaints.
+if (groups["840"]) {
+  const cuRows = institutions.filter((i) => i.country === "840" && i.sector === "credit-unions").map((i) => scoreOf(i));
+  const groupOf = (ss, read, base) => {
+    const sc = ss.filter((x) => x.score !== null);
+    if (sc.length < SHOW_MIN) return { n: sc.length, listed: read, hidden: true, source: "cfpb" };
+    return { ...base, n: sc.length, listed: read, hidden: false, median: Math.round(med(sc.map((x) => x.score))), source: "cfpb",
+      both: sc.filter((x) => x.basis === "both").length, operatingOnly: sc.filter((x) => x.basis === "operating").length };
+  };
+  const bankS = usBankRows.map((r) => r.s);
+  groups["840"].banks = groupOf(bankS, usBankRows.length, { ind: groups["840"].banks?.ind });
+  groups["840"].all = groupOf([...bankS, ...cuRows], usBankRows.length + cuRows.length, { ind: groups["840"].all?.ind });
+}
+const out = { built, cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, groups, usBanks };
 writeFileSync(join(ROOT, "lib/atlas/data/operational.json"), JSON.stringify(out));
+// Named: for Pulsus Platform members only, written into the Ops checkout (never into Explore).
+// Every institution with its published figures and its score; every other US bank Explore
+// reads with its operating signals and score ("operating data only").
+const r1n = (x) => (Number.isFinite(x) ? Math.round(x * 10) / 10 : null);
+const scoredRow = (s) => ({ score: s.score, basis: s.basis, complaintsScore: s.complaints.score, operatingScore: s.operating.score, reason: s.score === null ? (s.complaints.reason || s.operating.reason || null) : null,
+  parts: [...s.complaints.parts.map((p) => ({ group: "complaints", id: p.id, value: p.value, reads: r1n(p.sub), weight: p.weight })), ...s.operating.parts.map((p) => ({ group: "operating", id: p.id, value: p.value, reads: r1n(p.sub), weight: p.weight }))] });
+const placeOf = new Map(banks.rows.map((r) => [String(r[0]), r[3]]));
+const namedOut = {
+  kind: "operational-health", built, asOf: { complaints: [CFPB_FROM, CFPB_TO], fca: "2026 H1", operating: usBanks.asOf }, operatingPeriod: opPeriod,
+  method: {
+    groupWeights: GROUP_WEIGHTS, minComplaints: MIN_COMPLAINTS, minOperating: MIN_OP_INDICATORS,
+    complaints: INDICATORS.map((d) => ({ id: d.id, label: d.label, weight: d.weight, better: d.better })),
+    operating: OP_INDICATORS.map((d) => ({ id: d.id, label: d.label, short: d.short, weight: d.weight, better: d.better, good: d.good, bad: d.bad, unit: d.unit })),
+    url: "https://explore.pulsus.tech/methodology",
+  },
+  sources: [...OPS_SOURCES.filter((s) => s.used).map((s) => ({ id: s.id, publisher: s.publisher, dataset: s.dataset, licence: s.licence, attribution: s.attribution, caveat: s.caveat, period: s.period })),
+    { id: "fdic", publisher: OP_SOURCE.publisher, dataset: OP_SOURCE.dataset, licence: OP_SOURCE.licence, attribution: OP_SOURCE.attribution, caveat: "", period: opPeriod }],
+  institutions: institutions.map((i) => ({ key: i.key, name: i.name, country: i.country, sector: i.sector, idKind: i.idKind, id: i.id, group: i.group, place: i.country === "840" && i.sector === "banks" ? placeOf.get(i.id) ?? null : null,
+    region: i.country === "840" && i.sector === "banks" ? banks.rows.find((r) => String(r[0]) === i.id)?.[2] ?? null : null,
+    source: i.source, period: i.period, complaints: i.complaints, ind: i.ind, ...(i.upheld !== undefined ? { upheld: i.upheld } : {}), size: i.size, context: i.context, op: i.op, ...scoredRow(scoreOf(i)) })),
+  // Every other US bank Explore reads: operating data only (no complaints data matched to it).
+  usBanks: usBankRows.filter((r) => !namedByCert.has(r.cert)).map((r) => ({ key: `us-bank-${r.cert}`, name: String(r.name).replace(/\s+/g, " ").trim(), country: "840", sector: "banks", idKind: "FDIC certificate", id: r.cert,
+    region: r.region, place: placeOf.get(r.cert) ?? null, op: r.op, ...scoredRow(r.s) })),
+};
+mkdirSync(join(ops, "atlas-institutions"), { recursive: true });
+const namedGz = gzipSync(JSON.stringify(namedOut), { level: 9 });
+writeFileSync(join(ops, "atlas-institutions", "operational.json.gz"), namedGz);
+console.log(`  named, for Pulsus Platform members only: ${join(ops, "atlas-institutions", "operational.json.gz")} · ${namedOut.institutions.length} with complaints data + ${namedOut.usBanks.length} US banks, operating data only · ${(namedGz.length / 1024).toFixed(0)} KB gzipped`);
 const scored = institutions.filter((i) => scoreOf(i).score !== null);
-console.log(`operational: ${institutions.length} institutions (${scored.length} scored; fewer than ${MIN_COMPLAINTS} complaints or 2 measures leave the rest unscored) · ${(JSON.stringify(out).length / 1024).toFixed(0)} KB`);
+console.log(`operational (public, anonymous): ${institutions.length} institutions with complaints data (${scored.length} scored) · ${(JSON.stringify(out).length / 1024).toFixed(0)} KB`);
 // The yearly review of the US timeliness range (lib/atlas/operational.ts, US_TIMELY_RANGE):
 // the percentiles it is derived from, in this build's data, beside the fixed range in use.
 const pctile = (xs, p) => { const v = [...xs].sort((a, b) => a - b), h = (v.length - 1) * p, lo = Math.floor(h); return v[lo] + (v[Math.min(lo + 1, v.length - 1)] - v[lo]) * (h - lo); };
@@ -334,6 +396,7 @@ console.log(`  US timeliness range in use ${US_TIMELY_RANGE.zero}%–${US_TIMELY
   console.log(`    indicator medians ${JSON.stringify(n.ind)} · assets per employee $${n.astempm}m · branches opened ${n.opened}, closed ${n.closed}`);
   const st = Object.entries(usBanks.regions); console.log(`    states with a median: ${st.filter(([, g]) => !g.hidden).length} of ${st.length} · ${["TX", "CA", "NY", "IL", "FL", "IA"].map((k) => `${k} ${usBanks.regions[k]?.median ?? "—"} (${usBanks.regions[k]?.n})`).join(", ")}`);
 }
-for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks"], ["826", "insurance"], ["840", null], ["826", null]]) {
-  const g = opsGroup(institutions, c, s); console.log(`  ${c} ${s ?? "all"}: ${g.n} scored of ${g.listed}${g.hidden ? " (fewer than 10: no median)" : ` · median ${g.median}`}`);
+for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks"], ["826", "insurance"], ["840", "all"], ["826", "all"]]) {
+  const g = groups[c][s]; console.log(`  public ${c} ${s}: ${g.n} scored of ${g.listed}${g.hidden ? " (fewer than 10: no median)" : ` · median ${g.median}`}`);
+  if (c === "840" && s !== "credit-unions") { const h = opsGroup(institutions, c, s); console.log(`    (of them, with complaints data: ${h.n} scored of ${h.listed} · median ${h.median})`); }
 }
