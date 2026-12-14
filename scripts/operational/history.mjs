@@ -7,6 +7,7 @@
 //
 //   US banks, operating signals: every quarter Sep 2021 – Sep 2026, each read year on year
 //     from the FDIC's call report data (NUMEMP, ASTEMPM, OFFDOM, COREDEP, ASSET).
+//     Read as a four-quarter average (rolling4, from Jun 2022), with a one-point buffer (bufferedLives).
 //   US banks, complaints: the CFPB complaints received over the 12 months to each quarter's
 //     end, Jun 2021 – Jun 2026 (today's complaints figure is the window to Jun 2026), with
 //     total assets from the FDIC quarter at the window's end, as today. From the CFPB API's
@@ -107,6 +108,19 @@ export function operatingSeries(fdic, cert) {
     const s = operatingScoreOf({ ind: x.ind }).score;
     if (s !== null) out[p] = s;
   }
+  return out;
+}
+
+/** A quarterly series smoothed as the complaints are counted (12 months at each quarter): each quarter's reading is
+ *  the average of the bank's last four quarterly scores, given only where all four exist (so the first three
+ *  quarters of a run give none). */
+export function rolling4(series, periods) {
+  const out = {};
+  periods.forEach((p, i) => {
+    if (i < 3) return;
+    const xs = periods.slice(i - 3, i + 1).map((q) => series[q]);
+    if (xs.every(Number.isFinite)) out[p] = Math.round((xs.reduce((a, b) => a + b, 0) / 4) * 10) / 10;
+  });
   return out;
 }
 
@@ -212,4 +226,39 @@ export function lifeGroup(engine, rows) {
   if (withState.length < engine.MIN_GROUP) return null;
   const s = engine.statesOf(withState);
   return s.states ? { n: withState.length, ...s } : null;
+}
+
+// ── operating signals: smoothed, with a buffer around the engine's cut-offs ────────
+// The raw quarterly operating score moves a bank between states on small changes (half of one
+// quarter's Drift was Growth the next). The owner's direction (14 Dec 2026): smooth it, as complaints
+// are counted over 12 months (rolling4), and, since a meaningful number still flipped, let a bank
+// change state only when its reading clears the cut-off by OP_BUFFER points.
+export const OP_BUFFER = 1;
+/** Does the engine give the same state with the reading moved `m` points either way and its change over the
+ *  quarter moved `m` points either way? Asked of the engine itself (four more readings), so none of its rules
+ *  are copied here: a new state that holds under all four clears its cut-offs by the buffer. */
+function clearsByEngine(engine, series, ps, state, m) {
+  const p = ps.at(-1), q = ps.at(-2), v = series[p], w = q !== undefined ? series[q] : undefined;
+  for (const a of [-m, m]) for (const b of [-m, m]) {
+    const s2 = { ...series, [p]: v + a };
+    if (Number.isFinite(w)) s2[q] = w + a - b;
+    const r = engine.readInstitution({ oh: s2 }, OH_METRIC, ps);
+    if (r.state !== state) return false;
+  }
+  return true;
+}
+/** A bank's life state and outlook at each period it has one, from the engine, with the buffer: a new state
+ *  is taken only when it clears its cut-offs by `margin` points; otherwise the bank keeps its last state and
+ *  outlook. Returns { p: { state, outlook } } (the latest is the one shown). */
+export function bufferedLives(engine, series, periods, margin = OP_BUFFER) {
+  const byPeriod = {}; let prev = null;
+  for (let i = 0; i < periods.length; i++) {
+    const ps = periods.slice(0, i + 1), p = periods[i];
+    const r = Number.isFinite(series[p]) ? lifeOf(engine, series, ps) : null;
+    if (!r) { prev = null; continue; }
+    const take = !prev || r.state === prev.state || clearsByEngine(engine, series, ps, r.state, margin);
+    byPeriod[p] = take ? r : prev;
+    prev = byPeriod[p];
+  }
+  return byPeriod;
 }

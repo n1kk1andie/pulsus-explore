@@ -57,6 +57,7 @@ test("the two bases are never blended into one states block", () => {
 
 test("states only from three years or more of readings, on each basis's own run", () => {
   const months = (p) => { const [y, m] = p.split("-").map(Number); return y * 12 + m; };
+  // The operating run starts at its fourth quarter: the first three give no four-quarter average.
   for (const [k, h] of Object.entries({ complaints: ops.history.complaints, operating: ops.history.operating, uk: ops.history.uk })) {
     assert.ok(h, k);
     assert.ok(months(h.to) - months(h.from) >= 36, `${k}: ${h.from} – ${h.to}`);
@@ -70,8 +71,11 @@ test("the cards label each states block with its basis and say what it is read f
   const src = readFileSync(new URL("components/Ops.tsx", root), "utf8");
   assert.match(src, /FROM_C = "each bank's own run of complaints data", FROM_O = "each bank's own run of FDIC operating filings"/);
   assert.match(src, /<BasisStates basis=\{g\.complaints\} shown=\{BASIS_C\}/);
-  // Operating-signal states are held back (QA, 14 Dec 2026): they mostly track quarter-to-quarter wobble.
-  assert.doesNotMatch(src, /<BasisStates basis=\{[^}]*operating\}/);
+  // Operating-signal states are shown smoothed (a four-quarter average, with a buffer), on the state cards and the US banks card, with their caveat.
+  assert.match(src, /<BasisStates basis=\{g\.operating\} shown=\{BASIS_O\} many="banks" from=\{FROM_O\} caveat=\{OP_STATES_CAVEAT\} \/>/);
+  assert.match(src, /<BasisStates basis=\{usBanks\.g\.operating\} shown=\{BASIS_O\} many="banks" from=\{FROM_O\} caveat=\{OP_STATES_CAVEAT\} \/>/);
+  assert.match(src, /averaged over its last four quarters/);
+  assert.match(ops.history.operating.smoothed, /average of the bank's last four quarterly operating scores/);
   const card = readFileSync(new URL("components/States.tsx", root), "utf8");
   assert.match(card, /Read from \{from \?\? "each organisation's own run of published figures"\} over at least three years\. Counts only: no organisation is named\./);
   for (const f of ["components/Ops.tsx", "components/States.tsx", "app/methodology/page.tsx"]) {

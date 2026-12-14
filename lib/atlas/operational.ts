@@ -282,7 +282,8 @@ export interface LifeCounts { n: number; states: Record<string, number>; outlook
 export interface OpsHistory {
   engine: string;
   complaints: { from: string; to: string; cadence: "quarterly"; what: string };
-  operating: { from: string; to: string; cadence: "quarterly"; what: string };
+  /** `smoothed`: how the operating reading is smoothed before the engine reads it, in words. */
+  operating: { from: string; to: string; cadence: "quarterly"; what: string; smoothed?: string };
   uk: { from: string; to: string; cadence: "half-yearly"; what: string } | null;
 }
 export interface UsBanksOps { period: string; asOf: string; national: UsBanksGroup; regions: Record<string, UsBanksGroup> }

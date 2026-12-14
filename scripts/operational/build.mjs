@@ -345,7 +345,9 @@ for (const r of usBankRows) {
   if (r.s.operating.score !== null) {
     const ser = H.operatingSeries(fdicHist, r.cert);
     check.op[ser[H.OP_PERIODS.at(-1)] === r.s.operating.score ? 0 : 1]++;
-    r.opSer = ser; r.opRun = Object.keys(ser).length; r.opLife = H.lifeOf(engine, ser, H.OP_PERIODS);
+    // Read as each quarter's average of the last four (rolling4), through the engine, with the buffer (history.mjs).
+    const sm = H.rolling4(ser, H.OP_PERIODS), b = H.bufferedLives(engine, sm, H.OP_PERIODS);
+    r.opSer = ser; r.opRun = Object.keys(sm).length; r.opHist = b; r.opLife = b[H.OP_PERIODS.at(-1)] ?? null;
   }
   const nb = namedByCert.get(r.cert);
   if (nb && r.s.complaints.score !== null) {
@@ -374,7 +376,8 @@ for (const [k, g] of Object.entries(usBanks.regions)) { const rs = usBankRows.fi
 const history = {
   engine: "The same engine and states as Organisational Health (Pulsus Ops), reading each institution's own run of scores",
   complaints: { from: H.CFPB_PERIODS[0], to: H.CFPB_PERIODS.at(-1), cadence: "quarterly", what: "CFPB complaints received over the 12 months to each quarter's end" },
-  operating: { from: H.OP_PERIODS[0], to: H.OP_PERIODS.at(-1), cadence: "quarterly", what: "FDIC call report data, each quarter against the same quarter a year earlier" },
+  operating: { from: H.OP_PERIODS[3], to: H.OP_PERIODS.at(-1), cadence: "quarterly", what: "FDIC call report data, each quarter against the same quarter a year earlier",
+    smoothed: `each quarter's reading is the average of the bank's last four quarterly operating scores, and a bank changes state only when it clears a cut-off by more than ${H.OP_BUFFER} point${H.OP_BUFFER === 1 ? "" : "s"}` },
   uk: { from: UK_PERIODS[0], to: UK_PERIODS.at(-1), cadence: "half-yearly", what: "FCA firm-level complaints data, each half-year's file" },
 };
 
@@ -486,11 +489,13 @@ for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks
 // state one period ago, where they stand now.
 if (process.env.OH_STATES_CHECK) {
   const L = engine.LIFE_STATES;
-  for (const [name, sers, periods] of [["US complaints", usBankRows.filter((r) => r.cSer).map((r) => r.cSer), H.CFPB_PERIODS], ["US operating", usBankRows.filter((r) => r.opSer).map((r) => r.opSer), H.OP_PERIODS],
+  for (const [name, sers, periods, shown] of [["US complaints", usBankRows.filter((r) => r.cSer).map((r) => r.cSer), H.CFPB_PERIODS], ["US operating, raw (not shown)", usBankRows.filter((r) => r.opSer).map((r) => r.opSer), H.OP_PERIODS],
+    ["US operating, as shown (four-quarter average, buffer)", null, H.OP_PERIODS, usBankRows.filter((r) => r.opHist).map((r) => r.opHist)],
     ["UK all", institutions.filter((i) => i.ser).map((i) => i.ser), UK_PERIODS]]) {
     const at = [];
-    for (let k = 4; k >= 0; k--) { const ps = periods.slice(0, periods.length - k); at.push({ p: ps.at(-1), rows: sers.map((x) => H.lifeOf(engine, x, ps)) }); }
+    for (let k = 4; k >= 0; k--) { const ps = periods.slice(0, periods.length - k); at.push({ p: ps.at(-1), rows: shown ? shown.map((h) => h[ps.at(-1)] ?? null) : sers.map((x) => H.lifeOf(engine, x, ps)) }); }
     for (const a of at) { const g = engine.statesOf(a.rows.filter(Boolean)); console.log(`  check ${name} ${a.p}: ${a.rows.filter(Boolean).length} · ${L.map((k) => `${k} ${g.states?.[k] ?? 0}`).join(", ")} · outlook ${L.map((k) => `${k} ${Math.round(100 * (g.outlook?.[k] ?? 0))}%`).join(", ")}`); }
+    for (let i = 1; i < at.length; i++) { let both = 0, keep = 0; at[i - 1].rows.forEach((r, j) => { const t = at[i].rows[j]; if (r && t) { both++; if (r.state === t.state) keep++; } }); console.log(`    ${at[i - 1].p} → ${at[i].p}: ${keep} of ${both} keep their state (${Math.round((100 * keep) / (both || 1))}%)`); }
     const [prev, now] = at.slice(-2);
     for (const from of L) { const idx = prev.rows.map((r, i) => (r?.state === from ? i : -1)).filter((i) => i >= 0); if (!idx.length) continue; console.log(`    ${from} at ${prev.p} (${idx.length}) → ${now.p}: ${L.map((k) => `${k} ${idx.filter((i) => now.rows[i]?.state === k).length}`).join(", ")}`); }
   }

@@ -143,7 +143,7 @@ test("Explore's Operational Health data is anonymous groups only: medians and co
   assert.deepEqual(Object.keys(ops).sort(), ["built", "cfpbLicenceInApi", "cfpbWindow", "groups", "history", "raw", "usBanks"]);
   // The history is only the runs' first and last periods and what they are read from: no series, no institution.
   assert.deepEqual(Object.keys(ops.history).sort(), ["complaints", "engine", "operating", "uk"]);
-  for (const k of ["complaints", "operating", "uk"]) assert.deepEqual(Object.keys(ops.history[k]).sort(), ["cadence", "from", "to", "what"], k);
+  for (const k of ["complaints", "operating", "uk"]) assert.deepEqual(Object.keys(ops.history[k]).filter((x) => x !== "smoothed").sort(), ["cadence", "from", "to", "what"], k);
   assert.equal(ops.institutions, undefined);
   for (const [c, gs] of Object.entries(ops.groups)) for (const [s, g] of Object.entries(gs)) {
     assert.ok(["840", "826"].includes(c)); assert.ok(["banks", "credit-unions", "insurance", "all"].includes(s));
