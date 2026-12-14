@@ -20,12 +20,16 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readXlsx } from "./xlsx.mjs";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
-const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES } = await import("../../lib/atlas/operational.ts");
+const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS } = await import("../../lib/atlas/operational.ts");
+const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const RAW = join(ROOT, "data/operational/raw");
-const ops = process.argv.slice(2).find((a) => !a.startsWith("--")) || "../ops";
+const ops = process.argv.slice(2).find((a, k, all) => !a.startsWith("--") && all[k - 1] !== "--per-bank") || "../ops";
 const FETCH = process.argv.includes("--fetch");
+// --per-bank <file.csv>: also write every US bank's operating signals and score, by name, to a
+// file OUTSIDE Explore (for the owner's review). Explore itself publishes only place medians.
+const PER_BANK = process.argv.includes("--per-bank") ? process.argv[process.argv.indexOf("--per-bank") + 1] : null;
 mkdirSync(join(RAW, "cfpb-records"), { recursive: true });
 
 // The periods: CFPB complaints received over the twelve months to the end of
@@ -177,14 +181,19 @@ for (const [key, m] of matches) {
     c.relief += (a.company_response["Closed with monetary relief"] || 0) + (a.company_response["Closed with non-monetary relief"] || 0);
     c.inProgress += a.company_response["In progress"] || 0;
   }
-  const assets = row[5];
+  // The size measure at the end of the complaints period: for banks, the FDIC's total assets at
+  // 30 June 2026 (the raw FDIC list, as retrieved; the named table moves on each quarter); for
+  // credit unions, the NCUA's, from the named table (June 2026).
+  const fdicRow = m.kind === "bank" ? big.find((b) => String(b.CERT) === m.id) : null;
+  const assets = fdicRow ? fdicRow.ASSET / 1000 : row[5];
+  const sizeAt = fdicRow ? `FDIC, ${fdicRow.REPDTE.slice(6)}-${fdicRow.REPDTE.slice(0, 2)}` : `NCUA, ${cus.asOf}`;
   const ind = cfpbIndicators(c, assets);
   institutions.push({
     // A credit union by the full name the CFPB publishes (the NCUA tables shorten it: "PENTAGON").
     key, name: (m.kind === "cu" ? m.listedAs[0] : String(row[1])).replace(/\s+/g, " ").trim(), listedAs: m.listedAs, match: m.match, country: "840",
     sector: m.kind === "bank" ? "banks" : "credit-unions", idKind: m.kind === "bank" ? "FDIC certificate" : "NCUA charter", id: m.id,
     source: "cfpb", period, complaints: c.total,
-    size: { label: "Total assets", value: Math.round(assets), unit: "USD millions", source: `${m.kind === "bank" ? "FDIC" : "NCUA"}, ${banks.asOf}` },
+    size: { label: "Total assets", value: Math.round(assets), unit: "USD millions", source: sizeAt },
     ind: Object.fromEntries(Object.entries(ind).filter(([, v]) => v !== undefined)),
     context: [
       { label: "Complaints received", value: c.total.toLocaleString("en-US") },
@@ -192,6 +201,79 @@ for (const [key, m] of matches) {
       ...(c.inProgress ? [{ label: "Still in progress", value: c.inProgress.toLocaleString("en-US") }] : []),
     ],
   });
+}
+
+// ── US banks: operating signals, from the FDIC's call report data ──────────────
+// Every bank Explore reads (the Ops named table: FDIC-insured, a full five-year record), at
+// the table's latest quarter and the same quarter a year earlier. The figures are public by
+// name, but Explore publishes only place medians here: no bank outside the named list above
+// is named (a decision for the owner; see /methodology).
+const OP_NOW = `${banks.asOf.replace("-", "")}30`, OP_THEN = `${Number(OP_NOW.slice(0, 4)) - 1}${OP_NOW.slice(4)}`;
+const OP_FIELDS = ["CERT", "REPDTE", "NUMEMP", "ASTEMPM", "OFFDOM", "COREDEP", "ASSET"];
+const opFile = `fdic-operating-${banks.asOf}.json`, opPath = join(RAW, opFile);
+if (FETCH && !existsSync(opPath)) {
+  const rows = [];
+  for (const d of [OP_THEN, OP_NOW]) {
+    const r = getJson(`https://api.fdic.gov/banks/financials?${q({ filters: `REPDTE:${d}`, fields: OP_FIELDS.join(","), limit: "10000", format: "json" })}`);
+    if (r.data.length !== r.meta.total) throw new Error(`FDIC ${d}: ${r.data.length} of ${r.meta.total}`);
+    rows.push(...r.data.map((x) => OP_FIELDS.map((k) => x.data[k] ?? null)));
+  }
+  writeFileSync(opPath, JSON.stringify({ source: "FDIC BankFind Suite API, /banks/financials: every filer, two quarters", query: `https://api.fdic.gov/banks/financials?filters=REPDTE:${OP_THEN} | REPDTE:${OP_NOW}&fields=${OP_FIELDS.join(",")}`,
+    retrieved: new Date().toISOString().slice(0, 10), columns: OP_FIELDS, rows }));
+}
+need(opPath, "FDIC operating fields");
+const OP_FROM = `${OP_THEN.slice(0, 4)}-${String(Number(OP_THEN.slice(4, 6)) + 1).padStart(2, "0")}-01`, OP_TO = `${OP_NOW.slice(0, 4)}-${OP_NOW.slice(4, 6)}-${OP_NOW.slice(6)}`;
+const brFile = `fdic-branch-changes-${banks.asOf}.json`, brPath = join(RAW, brFile);
+if (FETCH && !existsSync(brPath)) {
+  const F2 = ["CERT", "CHANGECODE", "EFFDATE"];
+  const r = getJson(`https://api.fdic.gov/banks/history?${q({ filters: `CHANGECODE:(711 OR 721) AND EFFDATE:[${OP_FROM} TO ${OP_TO}]`, fields: F2.join(","), limit: "10000", sort_by: "EFFDATE", format: "json" })}`);
+  if (r.data.length !== r.meta.total) throw new Error(`FDIC history: ${r.data.length} of ${r.meta.total}`);
+  writeFileSync(brPath, JSON.stringify({ source: "FDIC BankFind Suite API, /banks/history: branch openings (711) and closings (721) in the year", query: `https://api.fdic.gov/banks/history?filters=CHANGECODE:(711 OR 721) AND EFFDATE:[${OP_FROM} TO ${OP_TO}]&fields=${F2.join(",")}`,
+    retrieved: new Date().toISOString().slice(0, 10), columns: F2, rows: r.data.map((x) => [x.data.CERT, x.data.CHANGECODE, String(x.data.EFFDATE).slice(0, 10)]) }));
+}
+need(brPath, "FDIC branch openings and closings");
+const opRaw = JSON.parse(readFileSync(opPath, "utf8"));
+const fdicAt = { [OP_NOW]: new Map(), [OP_THEN]: new Map() };
+for (const r of opRaw.rows) { const o = Object.fromEntries(opRaw.columns.map((k, i) => [k, r[i]])); const d = String(o.REPDTE).replace(/^(\d\d)\/(\d\d)\/(\d{4})$/, "$3$1$2"); fdicAt[d]?.set(String(o.CERT), o); }
+const brRaw = JSON.parse(readFileSync(brPath, "utf8"));
+const moves = new Map();   // cert → { opened, closed }
+for (const [cert, code] of brRaw.rows) { const m = moves.get(String(cert)) || { opened: 0, closed: 0 }; if (code === 711) m.opened++; else if (code === 721) m.closed++; moves.set(String(cert), m); }
+const longDay = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const opPeriod = `Year to ${longDay(OP_TO)}`;
+const opOf = (cert) => {
+  const now = fdicAt[OP_NOW].get(cert); if (!now) return undefined;
+  const x = opIndicators(now, fdicAt[OP_THEN].get(cert));
+  if (!x.band) return undefined;
+  const mv = moves.get(cert) || { opened: 0, closed: 0 };
+  return { period: opPeriod, band: x.band, ind: x.ind, ...(x.astempm !== undefined ? { astempm: x.astempm } : {}), opened: mv.opened, closed: mv.closed };
+};
+for (const i of institutions) if (i.sector === "banks" && i.country === "840") { const op = opOf(i.id); if (op) i.op = op; }
+// Every bank Explore reads: its Operational Health (with complaints, for the named banks that have them).
+const namedByCert = new Map(institutions.filter((i) => i.sector === "banks" && i.country === "840").map((i) => [i.id, i]));
+const usBankRows = banks.rows.map((r) => {
+  const cert = String(r[0]), named = namedByCert.get(cert);
+  const op = named ? named.op : opOf(cert);
+  const s = named ? scoreOf(named) : scoreOf({ source: "cfpb", complaints: 0, ind: {}, op });
+  return { cert, name: r[1], region: r[2], op, s };
+});
+const med = (xs) => { const v = xs.filter(Number.isFinite).sort((a, b) => a - b), n = v.length; return n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null; };
+const usGroup = (rows) => {
+  const scored = rows.filter((r) => r.s.score !== null);
+  const opened = rows.reduce((t, r) => t + (r.op?.opened || 0), 0), closed = rows.reduce((t, r) => t + (r.op?.closed || 0), 0);
+  if (scored.length < SHOW_MIN) return { n: scored.length, read: rows.length, hidden: true };
+  const ind = {};
+  for (const d of OP_INDICATORS) { const m = med(scored.map((r) => r.op?.ind[d.id])); if (m !== null) ind[d.id] = d.id === "ape" ? Math.round(m * 1000) / 1000 : Math.round(m * 10) / 10; }
+  const a = med(scored.map((r) => r.op?.astempm));
+  return { n: scored.length, read: rows.length, hidden: false, median: Math.round(med(scored.map((r) => r.s.score))), withComplaints: scored.filter((r) => r.s.basis === "both").length,
+    ind, ...(a !== null ? { astempm: Math.round(a * 100) / 100 } : {}), opened, closed };
+};
+const usBanks = { period: opPeriod, asOf: banks.asOf, national: usGroup(usBankRows), regions: {} };
+for (const k of [...new Set(usBankRows.map((r) => r.region))].sort()) usBanks.regions[k] = usGroup(usBankRows.filter((r) => r.region === k));
+if (PER_BANK) {
+  const esc = (v) => (v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  const head = ["cert", "name", "state", "basis", "score", "operating", "complaints", ...OP_INDICATORS.map((d) => d.id), "astempm", "band", "opened", "closed"];
+  writeFileSync(PER_BANK, [head.join(","), ...usBankRows.map((r) => [r.cert, r.name, r.region, r.s.basis ?? "", r.s.score ?? "", r.s.operating.score ?? "", r.s.complaints.score ?? "",
+    ...OP_INDICATORS.map((d) => r.op?.ind[d.id] ?? ""), r.op?.astempm ?? "", r.op?.band ?? "", r.op?.opened ?? "", r.op?.closed ?? ""].map(esc).join(","))].join("\n") + "\n");
 }
 
 // ── UK institutions: the FCA's firm-level file ─────────────────────────────────
@@ -235,8 +317,8 @@ institutions.sort((a, b) => a.country.localeCompare(b.country) || a.name.localeC
 
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
-for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json"]) raw[f] = sha(join(RAW, f));
-const out = { built: new Date().toISOString().slice(0, 10), cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, institutions,
+for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile]) raw[f] = sha(join(RAW, f));
+const out = { built: new Date().toISOString().slice(0, 10), cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, institutions, usBanks,
   notShown: { cfpbCompanies: cfpbList.companies.length - wanted.length, note: "Companies in the CFPB data not matched to a bank or credit union Explore reads, and FCA firms that are not banks or insurers, are not shown." } };
 writeFileSync(join(ROOT, "lib/atlas/data/operational.json"), JSON.stringify(out));
 const scored = institutions.filter((i) => scoreOf(i).score !== null);
@@ -246,6 +328,12 @@ console.log(`operational: ${institutions.length} institutions (${scored.length} 
 const pctile = (xs, p) => { const v = [...xs].sort((a, b) => a - b), h = (v.length - 1) * p, lo = Math.floor(h); return v[lo] + (v[Math.min(lo + 1, v.length - 1)] - v[lo]) * (h - lo); };
 const usTimely = institutions.filter((i) => i.source === "cfpb" && i.complaints >= MIN_COMPLAINTS && Number.isFinite(i.ind.timely)).map((i) => i.ind.timely);
 console.log(`  US timeliness range in use ${US_TIMELY_RANGE.zero}%–${US_TIMELY_RANGE.full}%; this data: ${US_TIMELY_PERCENTILES.map((p) => `${p}th percentile ${pctile(usTimely, p / 100).toFixed(1)}%`).join(", ")} (${usTimely.length} institutions)`);
+{
+  const n = usBanks.national, by = (b) => usBankRows.filter((r) => r.s.basis === b).length;
+  console.log(`  US banks, operating signals (${opPeriod}): ${n.n} of ${n.read} read have a score · median ${n.median} · both groups ${by("both")}, complaints only ${by("complaints")}, operating signals only ${by("operating")}, none ${usBankRows.filter((r) => r.s.score === null).length}`);
+  console.log(`    indicator medians ${JSON.stringify(n.ind)} · assets per employee $${n.astempm}m · branches opened ${n.opened}, closed ${n.closed}`);
+  const st = Object.entries(usBanks.regions); console.log(`    states with a median: ${st.filter(([, g]) => !g.hidden).length} of ${st.length} · ${["TX", "CA", "NY", "IL", "FL", "IA"].map((k) => `${k} ${usBanks.regions[k]?.median ?? "—"} (${usBanks.regions[k]?.n})`).join(", ")}`);
+}
 for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks"], ["826", "insurance"], ["840", null], ["826", null]]) {
   const g = opsGroup(institutions, c, s); console.log(`  ${c} ${s ?? "all"}: ${g.n} scored of ${g.listed}${g.hidden ? " (fewer than 10: no median)" : ` · median ${g.median}`}`);
 }

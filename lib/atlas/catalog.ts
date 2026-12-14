@@ -38,7 +38,7 @@ export const evidenceOf = (e: Evidence) => EVIDENCE.find((x) => x.id === e)!;
  *  institutions (lib/atlas/layers.ts, LayerKind) — EIOPA's European insurance. */
 export interface LayerDef { id: string; sector: SectorId; title: string; publisher: string; asOf: string; evidence: Evidence; kind?: "medians" | "country-totals" }
 export const LAYERS: LayerDef[] = [
-  { id: "us-banks", sector: "banks", title: "US banks", publisher: "FDIC (US bank regulator)", asOf: "2026-06", evidence: "financial" },
+  { id: "us-banks", sector: "banks", title: "US banks", publisher: "FDIC (US bank regulator)", asOf: "2026-09", evidence: "financial" },
   { id: "eu-banks", sector: "banks", title: "Europe's largest banks", publisher: "European Banking Authority", asOf: "2025-06", evidence: "financial" },
   { id: "co-banks", sector: "banks", title: "Colombian banks", publisher: "Superintendencia Financiera de Colombia", asOf: "2026-06", evidence: "financial" },
   { id: "br-banks", sector: "banks", title: "Brazilian banks", publisher: "Banco Central do Brasil (IF.data, ODbL)", asOf: "2026-06", evidence: "financial" },

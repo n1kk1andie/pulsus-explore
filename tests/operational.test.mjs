@@ -55,8 +55,10 @@ test("CFPB: worked examples (Hancock Whitney Bank, Bank OZK, Global Credit Union
   const hw = byName("HANCOCK WHITNEY BANK"); assert.equal(hw.complaints, 97); assert.equal(hw.ind.timely, 97.9); assert.equal(hw.id, "12441");
   const ozk = byName("BANK OZK"); assert.equal(ozk.complaints, 60); assert.equal(ozk.ind.timely, 100); assert.equal(ozk.idKind, "FDIC certificate");
   const gcu = byName("GLOBAL CREDIT UNION"); assert.equal(gcu.complaints, 84); assert.equal(gcu.idKind, "NCUA charter");
-  // Busey Bank: fewer than MIN_COMPLAINTS, so no score, with the reason.
-  const b = scoreOf(byName("BUSEY BANK")); assert.equal(b.score, null); assert.match(b.reason, /Fewer than 50 complaints/);
+  // Busey Bank: fewer than MIN_COMPLAINTS, so no complaints score, with the reason; it is a US bank,
+  // so it is scored on its operating signals alone, and says so.
+  const b = scoreOf(byName("BUSEY BANK")); assert.equal(b.complaints.score, null); assert.match(b.complaints.reason, /Fewer than 50 complaints/);
+  assert.equal(b.basis, "operating"); assert.equal(b.score, b.operating.score);
 });
 
 // ── United Kingdom: the FCA's file, per product, rebuilt to its Grand Totals ────
@@ -164,4 +166,71 @@ test("sources: each used one is free to reuse, with its licence and attribution;
 test("neutral wording: complaints received, never accusations", () => {
   const files = ["lib/atlas/operational.ts", "components/Ops.tsx", "app/methodology/page.tsx"];
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, root), "utf8"), /\b(worst|bad actor|failing|fraudulent|misconduct|guilty|offender)\b/i, f);
+});
+
+// ── US banks: operating signals, from regulatory filings (FDIC call reports) ─────
+const OP = await import("../lib/atlas/operational.ts");
+
+test("operating signals: fixed levels read in a straight line, assets per employee either way on a log scale", () => {
+  const { opSubScore } = OP;
+  assert.equal(opSubScore("staff", 0), 100); assert.equal(opSubScore("staff", 5), 100); assert.equal(opSubScore("staff", -5), 50); assert.equal(opSubScore("staff", -10), 0); assert.equal(opSubScore("staff", -30), 0);
+  assert.equal(opSubScore("core", -10), 0); assert.equal(opSubScore("core", 12), 100);
+  assert.equal(opSubScore("offices", -10), 50); assert.equal(opSubScore("offices", -20), 0);
+  assert.equal(opSubScore("ape", 1), 100); assert.equal(opSubScore("ape", 1.5), 100); assert.equal(opSubScore("ape", 1 / 1.5), 100);
+  assert.equal(opSubScore("ape", 3), 0); assert.equal(opSubScore("ape", 1 / 3), 0);
+  assert.ok(Math.abs(opSubScore("ape", Math.sqrt(4.5)) - 50) < 1e-9); assert.ok(Math.abs(opSubScore("ape", 1 / Math.sqrt(4.5)) - 50) < 1e-9);
+  assert.equal(OP.OP_INDICATORS.reduce((t, d) => t + d.weight, 0), 100);
+});
+
+test("operating signals: not service quality, and nothing from the financial score or past-due loans", () => {
+  assert.deepEqual(OP.OP_INDICATORS.map((d) => d.id), ["staff", "ape", "offices", "core"]);
+  const fields = OP.OP_SOURCE.fields;
+  for (const f of ["P3LNLS", "ROA", "ROE", "EEFFR", "NCLNLSR", "NTLNLSR", "RBC1AAJ", "NONIXQ", "P9LNLS", "NALNLS", "DEPUNINS"]) assert.doesNotMatch(fields, new RegExp(`\\b${f}\\b`), f);
+  const m = readFileSync(new URL("app/methodology/page.tsx", root), "utf8");
+  assert.match(m, /not<\/b> a measure of service quality/);
+  assert.match(m, /Pulsus&apos;s own calculation from the FDIC&apos;s public data/);
+  assert.match(m, /the FDIC does not endorse them/);
+  assert.match(m, /The levels are Pulsus&apos;s own/);
+  assert.match(readFileSync(new URL("components/Ops.tsx", root), "utf8"), /not the quality of its service/);
+  for (const f of ["lib/atlas/operational.ts", "components/Ops.tsx", "app/methodology/page.tsx"]) assert.doesNotMatch(readFileSync(new URL(f, root), "utf8"), /\b(certified|compliant)\b/i, f);
+});
+
+test("operating signals: combined with complaints 75 : 25; alone when there are too few complaints", () => {
+  assert.deepEqual(OP.GROUP_WEIGHTS, { complaints: 75, operating: 25 });
+  const op = { period: "x", band: "m", ind: { staff: -5, ape: 1, offices: 0, core: 0 } };   // 50, 100, 100, 100 → 87.5 → 88
+  assert.equal(OP.operatingScoreOf(op).score, 88);
+  const both = scoreOf({ source: "cfpb", complaints: 100, ind: { rate: 10, timely: 100 }, op });   // complaints 71
+  assert.equal(both.basis, "both"); assert.equal(both.score, Math.round((71 * 75 + 88 * 25) / 100));
+  const alone = scoreOf({ source: "cfpb", complaints: 10, ind: { rate: 10, timely: 100 }, op });
+  assert.equal(alone.basis, "operating"); assert.equal(alone.score, 88); assert.equal(alone.complaints.score, null);
+  assert.equal(scoreOf({ source: "cfpb", complaints: 0, ind: {}, op: { ...op, ind: { staff: 0, core: 0 } } }).score, null, "two of four signals are too few");
+});
+
+test("operating signals: each named bank's rebuild from the FDIC's raw file", () => {
+  const raw = JSON.parse(readFileSync(new URL(Object.keys(ops.raw).find((f) => f.startsWith("fdic-operating-")), RAW), "utf8"));
+  const rows = raw.rows.map((r) => Object.fromEntries(raw.columns.map((k, i) => [k, r[i]])));
+  const day = (d) => String(d).replace(/^(\d\d)\/(\d\d)\/(\d{4})$/, "$3$1$2");
+  const dates = [...new Set(rows.map((r) => day(r.REPDTE)))].sort();
+  assert.equal(dates.length, 2); assert.equal(Number(dates[1].slice(0, 4)) - Number(dates[0].slice(0, 4)), 1);
+  const banks = ops.institutions.filter((i) => i.country === "840" && i.sector === "banks");
+  assert.ok(banks.filter((i) => i.op).length >= 90);
+  for (const i of banks.filter((x) => x.op)) {
+    const now = rows.find((r) => String(r.CERT) === i.id && day(r.REPDTE) === dates[1]), then = rows.find((r) => String(r.CERT) === i.id && day(r.REPDTE) === dates[0]);
+    const x = OP.opIndicators(now, then);
+    assert.deepEqual(x.ind, i.op.ind, i.name); assert.equal(x.band, i.op.band, i.name);
+  }
+});
+
+test("US banks by place: medians of every bank Explore reads, naming none; small groups show only the count", () => {
+  const u = ops.usBanks;
+  assert.ok(u && u.national.n > 4000 && u.national.n <= u.national.read);
+  assert.doesNotMatch(JSON.stringify(u), /"name"|Bank\b|N\.A\./, "no bank is named in the place medians");
+  for (const g of [u.national, ...Object.values(u.regions)]) {
+    if (g.n < 10) { assert.equal(g.hidden, true); assert.equal(g.median, undefined); assert.equal(g.ind, undefined); }
+    else { assert.ok(Number.isFinite(g.median) && g.median >= 0 && g.median <= 100); assert.ok(g.withComplaints <= g.n); }
+  }
+  assert.equal(Object.values(u.regions).reduce((t, g) => t + g.read, 0), u.national.read);
+  // The named list is unchanged by the operating signals: only institutions matched to complaints data are named.
+  assert.ok(ops.institutions.every((i) => i.listedAs.length && i.match));
+  assert.ok(ops.institutions.length < 300);
 });

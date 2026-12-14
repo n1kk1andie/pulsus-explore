@@ -378,6 +378,7 @@
 .xa-ops-t th:first-child,.xa-ops-t td:first-child{text-align:left;padding-left:0}
 .xa-ops-t td{text-align:right;padding:6px 4px;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
 .xa-ops-t td:nth-child(2){font-weight:600}
+.xa-ops-op{margin-top:14px}
 .xa-ops-t tr.is-none td{color:var(--mute)}
 .xa-ops-t tr.is-none td:last-child{text-align:right;font-style:italic}
 .xa-ops-peer{font-size:13px;margin:10px 0 0}

@@ -6,10 +6,21 @@
 // lib/atlas/operational.ts; /methodology explains it in full.
 
 import React from "react";
-import { INDICATORS, MIN_COMPLAINTS, OPS_MIN_GROUP, OPS_SOURCES, opsGroup, scoreOf, type IndicatorId, type OpsGroup, type OpsInstitution, type SourceId } from "../lib/atlas/operational";
+import { GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_OP_INDICATORS, OPS_MIN_GROUP, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, SIZE_BANDS, opsGroup, scoreOf, type Basis, type IndicatorId, type OpIndicatorId, type OpsGroup, type OpsInstitution, type OpSignals, type SourceId, type UsBanksGroup, type UsBanksOps } from "../lib/atlas/operational";
 import { BAND_LABEL, SHOW_MIN, bandOf, canRank, sampleText } from "../lib/atlas/bands";
 
-export interface OpsData { institutions: OpsInstitution[]; built: string }
+export interface OpsData { institutions: OpsInstitution[]; built: string; usBanks?: UsBanksOps }
+
+/** What the operating signals are, in plain words: shown wherever they are. */
+export const OP_PLAIN = "Operating signals show how a bank is run (its staffing, its offices and whether its customers' deposits are staying), not the quality of its service.";
+/** An operating indicator's value, as shown: a signed change, or assets per employee against the size band. */
+export const fmtOp = (id: OpIndicatorId, v: number, astempm?: number) =>
+  id === "ape" ? `${v.toFixed(2)}× its size band's median${astempm !== undefined ? ` ($${astempm.toFixed(2)}m per employee)` : ""}` : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+const BASIS_TEXT: Record<Basis, string> = {
+  both: `From published complaints data (${GROUP_WEIGHTS.complaints}%) and operating signals from regulatory filings (${GROUP_WEIGHTS.operating}%).`,
+  complaints: "From published complaints data: how many are received relative to size, and how quickly they are handled.",
+  operating: `From operating signals in regulatory filings alone: there are too few complaints for the complaints group. ${OP_PLAIN}`,
+};
 
 /** The same continuous scale as Organisational Health: red at 0, amber at 50, green at 100. */
 export const shade = (v: number) => {
@@ -53,12 +64,12 @@ function Caveat({ src }: { src: SourceId }) {
 }
 
 /** The score, large, or a dash with its reason; the upheld rate beside it, not scored. */
-function Score({ v, reason, upheld, upheldWord }: { v: number | null; reason?: string; upheld?: number; upheldWord?: string }) {
+function Score({ v, reason, upheld, upheldWord, basis }: { v: number | null; reason?: string; upheld?: number; upheldWord?: string; basis?: Basis | null }) {
   return (
     <div className="xa-ops-score">
       <dt>Operational Health</dt>
       <dd>{v === null ? <b className="xa-dash">—</b> : <><b style={{ color: shadeText(v) }}>{v}</b><span>/100</span></>}</dd>
-      <p>{v === null ? reason : "From published complaints data: how many are received relative to size, and how quickly they are handled."} {SAME_COUNTRY}</p>
+      <p>{v === null ? reason : BASIS_TEXT[basis || "complaints"]} {SAME_COUNTRY}</p>
       {upheld !== undefined && <p className="xa-ops-upheld"><b>{UPHELD_LABEL}{upheldWord ? ` (${upheldWord})` : ""}: {upheld.toFixed(1)}%</b> · {UPHELD_NOTE}</p>}
     </div>
   );
@@ -73,11 +84,12 @@ export function InstitutionCard({ i, all, onClose, onPlace }: { i: OpsInstitutio
       <div className="xa-card-h"><h2>{i.name}</h2><button className="xa-x" onClick={onClose} aria-label="Close">×</button></div>
       <p className="xa-sub">{COUNTRY[i.country]} · {ONE[i.sector]}{i.id ? ` · ${i.idKind} ${i.id}` : ""}{i.group && i.group.toLowerCase() !== i.name.toLowerCase() ? ` · group: ${i.group}` : ""}</p>
       <dl className="xa-measures">
-        <Score v={s.score} reason={s.reason} upheld={i.upheld} />
+        <Score v={s.score} reason={s.reason} upheld={i.upheld} basis={s.basis} />
         <div><dt>Organisational Health</dt><dd><b className="xa-dash">—</b></dd><p>Financial condition is shown for places, not for single institutions, in Explore. The two measures are kept apart.</p></div>
       </dl>
       <div className="xa-ind">
-        <p className="xa-label">Operational indicators · {i.period}</p>
+        <p className="xa-label">Complaints{s.basis === "both" ? ` · ${GROUP_WEIGHTS.complaints}% of the score` : ""} · {i.period}</p>
+        {s.basis === "operating" && <p className="xa-muted small">{s.complaints.reason} Not part of this score.</p>}
         <table className="xa-ops-t">
           <thead><tr><th>Indicator</th><th>Value</th><th>Reads as</th><th>Weight</th></tr></thead>
           <tbody>
@@ -85,7 +97,8 @@ export function InstitutionCard({ i, all, onClose, onPlace }: { i: OpsInstitutio
             {INDICATORS.filter((d) => !s.parts.some((p) => p.id === d.id)).map((d) => <tr key={d.id} className="is-none"><td>{indLabel(d.id, i.source)}</td><td colSpan={3}>{d.id === "scam" ? "No free per-firm source" : "Not published for this firm"}</td></tr>)}
           </tbody>
         </table>
-        {i.size && <p className="xa-src-line">Size measure: {i.size.label}, {i.size.unit === "USD millions" ? `$${(i.size.value / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}bn` : i.size.value.toLocaleString("en-US")} ({i.size.source}).</p>}
+        {i.op && <OpTable op={i.op} weight={s.basis === "both" ? GROUP_WEIGHTS.operating : s.basis === "operating" ? 100 : null} />}
+        {i.size && <p className="xa-src-line">Size measure for complaints: {i.size.label}, {i.size.unit === "USD millions" ? `$${(i.size.value / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}bn` : i.size.value.toLocaleString("en-US")} ({i.size.source}).</p>}
         {i.context && i.context.length > 0 && (
           <>
             <p className="xa-label xa-ctx-h">Shown for context, not part of the score</p>
@@ -102,7 +115,42 @@ export function InstitutionCard({ i, all, onClose, onPlace }: { i: OpsInstitutio
         <HowOps />
       </div>
       <Caveat src={i.source} />
-      <p className="xa-note">Complaints received are not findings of wrongdoing. Scores are calculated by Pulsus from published complaints data. They are not official regulatory ratings.</p>
+      <p className="xa-note">Complaints received are not findings of wrongdoing. Scores are calculated by Pulsus from published complaints data and, for US banks, FDIC call report data. They are not official regulatory ratings. No regulator endorses them.</p>
+    </div>
+  );
+}
+
+/** The operating signals of one bank: each indicator, its reading and weight, and the FDIC's dated branch moves (context only). */
+function OpTable({ op, weight }: { op: OpSignals; weight: number | null }) {
+  const s = scoreOf({ source: "cfpb", complaints: 0, ind: {}, op }).operating;
+  const band = SIZE_BANDS.find((b) => b.id === op.band)?.label;
+  return (
+    <div className="xa-ops-op">
+      <p className="xa-label">Operating signals, from regulatory filings{weight === null ? " · not scored" : weight < 100 ? ` · ${weight}% of the score` : ""} · {op.period}</p>
+      <p className="xa-muted small">{OP_PLAIN}</p>
+      <table className="xa-ops-t">
+        <thead><tr><th>Signal</th><th>Value</th><th>Reads as</th><th>Weight</th></tr></thead>
+        <tbody>
+          {s.parts.map((p) => <tr key={p.id}><td>{OP_INDICATORS.find((d) => d.id === p.id)!.short}</td><td>{fmtOp(p.id, p.value, p.id === "ape" ? op.astempm : undefined)}</td><td>{Math.round(p.sub)}</td><td>{Math.round(p.weight)}%</td></tr>)}
+          {OP_INDICATORS.filter((d) => !s.parts.some((p) => p.id === d.id)).map((d) => <tr key={d.id} className="is-none"><td>{d.short}</td><td colSpan={3}>Not in its filings for both years</td></tr>)}
+        </tbody>
+      </table>
+      {s.score === null && <p className="xa-muted small">{s.reason}</p>}
+      <p className="xa-src-line">Size band: {band}. Branch openings and closings the FDIC recorded in the same year, for context only (not scored): {op.opened ?? 0} opened, {op.closed ?? 0} closed.</p>
+      <p className="xa-src-line">{OP_SOURCE.attribution} <a href={OP_SOURCE.licenceUrl}>{OP_SOURCE.licence}</a></p>
+    </div>
+  );
+}
+
+/** A place's operating signals for US banks: each indicator's median, with the count, and the FDIC's dated branch moves. No bank is named. */
+export function UsBanksSignals({ g, period }: { g: UsBanksGroup; period: string }) {
+  if (g.hidden || !g.ind) return null;
+  return (
+    <div className="xa-ind">
+      <p className="xa-label">Operating signals · {medianLabel(g.n)} · {BAND_LABEL[bandOf(g.n)]}</p>
+      <dl>{OP_INDICATORS.filter((d) => g.ind![d.id] !== undefined).map((d) => <div key={d.id}><dt>{d.short}</dt><dd>{fmtOp(d.id, g.ind![d.id]!, d.id === "ape" ? g.astempm : undefined)}</dd></div>)}</dl>
+      {g.opened !== undefined && <p className="xa-src-line">Branch openings and closings the FDIC recorded for these banks in the year, for context only: {g.opened.toLocaleString("en-US")} opened, {(g.closed ?? 0).toLocaleString("en-US")} closed.</p>}
+      <p className="xa-src-line">{period}. {OP_SOURCE.attribution}</p>
     </div>
   );
 }
@@ -112,9 +160,12 @@ export function HowOps() {
   return (
     <details className="xa-how">
       <summary>How this score was calculated</summary>
-      <p>The Pulsus Operational Health Score, out of 100, is calculated from complaints data that regulators publish by firm. Each indicator is read against a fixed range, the same for every institution, and the readings are averaged with these weights: {INDICATORS.map((d) => `${d.label.toLowerCase()} ${d.weight}`).join(", ")}. When an indicator is not published for an institution, its weight is shared among the others (scam reimbursement has no free per-firm source yet, so every score today is {Math.round(INDICATORS[0].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% complaint rate and {Math.round(INDICATORS[1].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% timeliness). {UPHELD_LABEL} is shown beside UK scores but is not part of them: a firm that rejects more complaints would otherwise score higher. {SAME_COUNTRY}</p>
-      <p>An institution is scored only with at least {MIN_COMPLAINTS} complaints in the period and at least two indicators. A group median needs at least {SHOW_MIN} scored institutions, and is labelled with how many it describes ({SHOW_MIN} to {OPS_MIN_GROUP - 1}: a limited sample); any comparison with peers needs at least {OPS_MIN_GROUP}. The score itself is not placed into bands or categories, and it is kept separate from Organisational Health.</p>
-      <p><a href="/methodology">The full method, its ranges and its sources →</a></p>
+      <p>The Pulsus Operational Health Score, out of 100, is calculated by Pulsus from two groups of published figures. Each indicator is read against fixed levels, the same for every institution.</p>
+      <p><b>Complaints</b>, from complaints data that regulators publish by firm, weighted {INDICATORS.map((d) => `${d.label.toLowerCase()} ${d.weight}`).join(", ")}. When an indicator is not published for an institution, its weight is shared among the others (scam reimbursement has no free per-firm source yet, so every complaints reading today is {Math.round(INDICATORS[0].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% complaint rate and {Math.round(INDICATORS[1].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% timeliness). It needs at least {MIN_COMPLAINTS} complaints in the period. {UPHELD_LABEL} is shown beside UK scores but is not part of them: a firm that rejects more complaints would otherwise score higher.</p>
+      <p><b>Operating signals, from regulatory filings</b> (US banks only, from FDIC call reports): {OP_INDICATORS.map((d) => d.label.toLowerCase()).join("; ")}, equal weights, at least {MIN_OP_INDICATORS} of the {OP_INDICATORS.length}. {OP_PLAIN}</p>
+      <p>A bank with both is read {GROUP_WEIGHTS.complaints}% on complaints and {GROUP_WEIGHTS.operating}% on operating signals; a bank with only one group is read on that group alone, and says so. {SAME_COUNTRY}</p>
+      <p>A group median needs at least {SHOW_MIN} scored institutions, and is labelled with how many it describes ({SHOW_MIN} to {OPS_MIN_GROUP - 1}: a limited sample); any comparison with peers needs at least {OPS_MIN_GROUP}. The score itself is not placed into bands or categories, and it is kept separate from Organisational Health.</p>
+      <p><a href="/methodology">The full method, its levels and its sources →</a></p>
     </details>
   );
 }
@@ -144,7 +195,7 @@ export function PlaceOpsCard({ country, sector, all, sectorLabel, onClose, onIns
           <div className="xa-by xa-ops-list">
             {rows.map((i) => { const s = scoreOf(i).score; return (
               <button key={i.key} onClick={() => onInst(i.key)}>
-                <span><b>{i.name}</b><small>{ONE[i.sector]} · {i.complaints.toLocaleString("en-US")} complaints received</small></span>
+                <span><b>{i.name}</b><small>{ONE[i.sector]} · {i.complaints.toLocaleString("en-US")} complaints received{scoreOf(i).basis === "operating" ? " · scored on operating signals alone" : ""}</small></span>
                 <em style={s !== null ? { color: shadeText(s) } : undefined} className={s === null ? "xa-dash" : undefined}>{s ?? "—"}</em>
               </button>
             ); })}
