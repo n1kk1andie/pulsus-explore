@@ -40,8 +40,9 @@ test("states only where there are 3 years or more of readings, never on country 
 });
 
 test("the states card names no organisation and makes no patent claim", () => {
-  const src = readFileSync(new URL("../components/MapApp.tsx", import.meta.url), "utf8");
-  const card = src.slice(src.indexOf("const LIFE:"), src.indexOf("/** A country-level reading"));
+  // One States component, shared by Organisational Health's cards and Operational Health's.
+  const card = readFileSync(new URL("../components/States.tsx", import.meta.url), "utf8");
+  for (const f of ["MapApp.tsx", "Ops.tsx"]) assert.match(readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8"), /import \{ States[ ,}]/, f);
   assert.ok(card.includes("no organisation is named"));
   assert.ok(!/patent|members|\.name\b/i.test(card));
 });

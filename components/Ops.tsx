@@ -8,8 +8,9 @@
 // /methodology explains it in full.
 
 import React from "react";
-import { GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_OP_INDICATORS, NAMED_ON_PLATFORM, OPS_MIN_GROUP, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, type IndicatorId, type OpIndicatorId, type BasisFigure, type OpsPublic, type OpsPublicGroup, type SourceId, type UsBanksGroup } from "../lib/atlas/operational";
+import { GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_OP_INDICATORS, NAMED_ON_PLATFORM, OPS_MIN_GROUP, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, type IndicatorId, type OpIndicatorId, type BasisFigure, type LifeCounts, type OpsPublic, type OpsPublicGroup, type SourceId, type UsBanksGroup } from "../lib/atlas/operational";
 import { BAND_LABEL, SHOW_MIN, bandOf, canRank, sampleText } from "../lib/atlas/bands";
+import { States, type Cadence } from "./States";
 
 /** What Explore's pages receive: anonymous groups only (lib/atlas/serve.ts). */
 export type OpsData = Pick<OpsPublic, "built" | "groups" | "usBanks">;
@@ -88,6 +89,20 @@ export const OP_READS_HIGH = "These flag a bank that is shrinking or stretched, 
 export const TOO_FEW_COMPLAINTS = "Too few banks with complaints data here to give a median.";
 export const BASIS_C = "From complaints data", BASIS_O = "From operating signals (FDIC filings)";
 
+/** What each basis's life states are read from, in the note under them. */
+export const FROM_C = "each bank's own run of complaints data", FROM_O = "each bank's own run of FDIC operating filings";
+/** The operating signals' states, read plainly: most banks read high, so small changes move them between states. */
+export const OP_STATES_CAVEAT = "Most banks read high on operating signals, so a small change from one quarter to the next moves a bank between Growth, Steady and Drift: here Growth means a bank back towards its usual level, not a bank expanding.";
+/** Where they stand on one basis, never blended with the other: the life states the engine reads from each
+ *  institution's own run of Operational Health scores (as Organisational Health's), counts only. With a figure
+ *  but under 20 with three years of readings, one quiet line says so; with no figure, nothing. */
+export function BasisStates({ basis, many, from, cadence = "quarterly", shown, caveat }: { basis: BasisFigure | null | undefined; many: string; from: string; cadence?: Cadence; shown?: string; caveat?: string }) {
+  const label = shown ?? "";
+  const life: LifeCounts | undefined = basis?.life;
+  if (!life) return basis && !basis.hidden && basis.median !== undefined ? <p className="xa-muted small">Where they stand{label ? ` · ${label}` : ""}: too few {many} here with three years of readings to show.</p> : null;
+  return <><States g={life} many={many} basis={label || undefined} from={from} cadence={cadence} />{caveat && <p className="xa-muted small">{caveat}</p>}</>;
+}
+
 /** US banks' Operational Health on its two bases, side by side and never blended into one figure:
  *  the banks with complaints data (CFPB) and every bank with enough operating signals (FDIC filings). */
 export function TwoBases({ complaints, operating, cWord = "banks", where = "here" }: { complaints?: BasisFigure | null; operating?: BasisFigure | null; cWord?: string; where?: string }) {
@@ -125,6 +140,8 @@ export function UsStateOpsCard({ name, g, period, onClose }: { name: string; g: 
         <>
           <p className="xa-muted small">{g.read.toLocaleString("en-US")} {g.read === 1 ? "bank" : "banks"} with a head office here, read on two separate bases, never blended into one figure.</p>
           <TwoBases complaints={g.complaints} operating={g.operating} />
+          <BasisStates basis={g.complaints} shown={BASIS_C} many="banks" from={FROM_C} />
+          <BasisStates basis={g.operating} shown={BASIS_O} many="banks" from={FROM_O} caveat={OP_STATES_CAVEAT} />
           <UsBanksSignals g={g} period={period} />
           <p className="xa-muted small">{OP_PLAIN}</p>
           <NamedOnPlatform />
@@ -165,6 +182,8 @@ export function PlaceOpsCard({ country, g, sectorLabel, usBanks, onClose }: { co
             <>
               <p className="xa-muted small">Read on two separate bases, never blended into one figure. The headline is the one from complaints data, as on the front page.</p>
               <TwoBases complaints={g.complaintsBasis} operating={usBanks.g.operating} cWord={sectorLabel === "banks" ? "banks" : "banks and credit unions"} where="in the US" />
+              {sectorLabel === "banks" && <BasisStates basis={g.complaintsBasis} shown={BASIS_C} many="banks" from={FROM_C} />}
+              <BasisStates basis={usBanks.g.operating} shown={BASIS_O} many="banks" from={FROM_O} caveat={OP_STATES_CAVEAT} />
             </>
           ) : <>
           <dl className="xa-measures">
@@ -177,6 +196,7 @@ export function PlaceOpsCard({ country, g, sectorLabel, usBanks, onClose }: { co
           </dl>
           <p className={`xa-sample is-${bandOf(g.n)}`}>{g.hidden && <b>{BAND_LABEL.insufficient} · </b>}{sampleText(g.n, "scored institutions", "scored institution")}</p>
           {!g.hidden && <p className="xa-muted small">{g.n.toLocaleString("en-US")} of {g.listed.toLocaleString("en-US")} have a score{g.operatingOnly ? `: ${g.operatingOnly.toLocaleString("en-US")} from operating signals in FDIC filings alone, ${(g.both ?? 0).toLocaleString("en-US")} from complaints and operating signals${g.n - g.operatingOnly - (g.both ?? 0) > 0 ? `, ${(g.n - g.operatingOnly - (g.both ?? 0)).toLocaleString("en-US")} from complaints alone` : ""}` : ", from published complaints data"}.{!canRank(g.n) && " A limited sample: not ranked or compared."}</p>}
+          {!g.hidden && country === "826" && <BasisStates basis={g.complaintsBasis} shown={BASIS_C} many={sectorLabel === "banks" ? "banks" : sectorLabel === "insurers" ? "insurers" : "institutions"} from={sectorLabel === "banks" ? FROM_C : "each firm's own run of complaints data"} cadence="half-yearly" />}
           </>}
           {!g.hidden && g.ind && Object.keys(g.ind).length > 0 && (
             <div className="xa-ind"><p className="xa-label">Complaints indicators · median of those scored on complaints</p>

@@ -271,8 +271,20 @@ export interface UsBanksGroup {
    *  complaints data) and the operating group's (FDIC filings). A count and a median; under SHOW_MIN, the count alone. */
   complaints?: BasisFigure; operating?: BasisFigure;
 }
-/** One basis's figure for a place: how many banks it reads, and their median (with at least SHOW_MIN). */
-export interface BasisFigure { n: number; median?: number; hidden?: true }
+/** One basis's figure for a place: how many banks it reads, and their median (with at least SHOW_MIN).
+ *  `life`: where they stand on this basis, read by the same engine as Organisational Health from each
+ *  institution's own run of scores over at least three years (OpsHistory). Only for 20 or more with states. */
+export interface BasisFigure { n: number; median?: number; hidden?: true; life?: LifeCounts }
+/** How many sit in each life state (Growth, Steady, Turnaround, Drift, Distress) and the average outlook
+ *  for the next reading. Counts and an average only, never a name; never for a group under 20. */
+export interface LifeCounts { n: number; states: Record<string, number>; outlook: Record<string, number> }
+/** The runs of readings the life states are read from, per basis: first and last period (YYYY-MM). */
+export interface OpsHistory {
+  engine: string;
+  complaints: { from: string; to: string; cadence: "quarterly"; what: string };
+  operating: { from: string; to: string; cadence: "quarterly"; what: string };
+  uk: { from: string; to: string; cadence: "half-yearly"; what: string } | null;
+}
 export interface UsBanksOps { period: string; asOf: string; national: UsBanksGroup; regions: Record<string, UsBanksGroup> }
 
 /** The FDIC, as the source of the operating signals: public domain, with its conditions. */
@@ -299,13 +311,14 @@ export interface OpsPublicGroup extends OpsGroup {
   /** Of n, how many are scored from complaints and operating signals together, and how many from operating signals alone. */
   both?: number; operatingOnly?: number;
   /** The same group read on complaints data alone (the front page headline, comparable across countries). */
-  complaintsBasis?: { n: number; median?: number; hidden?: true };
+  complaintsBasis?: BasisFigure;
 }
 export interface OpsPublic {
   built: string; cfpbWindow: [string, string]; cfpbLicenceInApi?: string; raw: Record<string, string>;
   /** By country (ISO numeric), then sector ("all": every sector there). Only where complaints data covers some institutions. */
   groups: Record<string, Partial<Record<OpsSectorKey, OpsPublicGroup>>>;
   usBanks: UsBanksOps;
+  history?: OpsHistory;
 }
 /** Where the names are: Pulsus Platform, for its members. Shown wherever Explore used to name institutions. */
 export const NAMED_ON_PLATFORM = "Named banks, credit unions and insurers are available to Pulsus Platform members.";

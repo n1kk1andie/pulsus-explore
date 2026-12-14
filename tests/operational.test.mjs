@@ -140,13 +140,16 @@ test("scores compare institutions within the same country only", () => {
 });
 
 test("Explore's Operational Health data is anonymous groups only: medians and counts, never an institution", () => {
-  assert.deepEqual(Object.keys(ops).sort(), ["built", "cfpbLicenceInApi", "cfpbWindow", "groups", "raw", "usBanks"]);
+  assert.deepEqual(Object.keys(ops).sort(), ["built", "cfpbLicenceInApi", "cfpbWindow", "groups", "history", "raw", "usBanks"]);
+  // The history is only the runs' first and last periods and what they are read from: no series, no institution.
+  assert.deepEqual(Object.keys(ops.history).sort(), ["complaints", "engine", "operating", "uk"]);
+  for (const k of ["complaints", "operating", "uk"]) assert.deepEqual(Object.keys(ops.history[k]).sort(), ["cadence", "from", "to", "what"], k);
   assert.equal(ops.institutions, undefined);
   for (const [c, gs] of Object.entries(ops.groups)) for (const [s, g] of Object.entries(gs)) {
     assert.ok(["840", "826"].includes(c)); assert.ok(["banks", "credit-unions", "insurance", "all"].includes(s));
     assert.ok(g.n <= g.listed, `${c} ${s}`);
     assert.deepEqual(Object.keys(g).filter((k) => !["n", "listed", "hidden", "median", "ind", "upheld", "source", "both", "operatingOnly", "complaintsBasis"].includes(k)), [], `${c} ${s}: only counts and medians`);
-    if (g.complaintsBasis) assert.deepEqual(Object.keys(g.complaintsBasis).filter((k) => !["n", "median", "hidden"].includes(k)), [], `${c} ${s}: complaints basis is a count and a median`);
+    if (g.complaintsBasis) assert.deepEqual(Object.keys(g.complaintsBasis).filter((k) => !["n", "median", "hidden", "life"].includes(k)), [], `${c} ${s}: complaints basis is a count, a median and the states' counts`);
     if (!g.hidden) assert.ok(g.median >= 0 && g.median <= 100);
   }
   // US banks by place: the same, and each basis (complaints data; operating signals) only a count and a median.
@@ -156,7 +159,8 @@ test("Explore's Operational Health data is anonymous groups only: medians and co
     for (const b of ["complaints", "operating"]) {
       const f = g[b];
       assert.ok(f, `${k} ${b}`);
-      assert.deepEqual(Object.keys(f).filter((x) => !["n", "median", "hidden"].includes(x)), [], `${k} ${b}: a count and a median`);
+      assert.deepEqual(Object.keys(f).filter((x) => !["n", "median", "hidden", "life"].includes(x)), [], `${k} ${b}: a count, a median and the states' counts`);
+      if (f.life) assert.deepEqual(Object.keys(f.life).sort(), ["n", "outlook", "states"], `${k} ${b}: counts per state and the average outlook only`);
       assert.ok(Number.isInteger(f.n) && f.n >= 0 && f.n <= g.read, `${k} ${b}: a count`);
       if (f.n < 10) { assert.equal(f.hidden, true, `${k} ${b}`); assert.equal(f.median, undefined, `${k} ${b}`); }
       else { assert.equal(f.hidden, undefined); assert.ok(Number.isInteger(f.median) && f.median >= 0 && f.median <= 100, `${k} ${b}: a median`); }
@@ -271,7 +275,12 @@ test("US banks by place: medians of every bank Explore reads, naming none; small
 
 // ── no institution is named anywhere public Explore ships ────────────────────────
 // Names to look for: every $10bn+ bank in the FDIC's raw list, every FCA firm, and a few well-known ones.
-const NAMES = [...new Set([...fdic10.rows.map((r) => String(r[fdic10.columns.indexOf("NAME")])), ...[...S.opened.by.keys()], "Wells Fargo", "JPMorgan", "Barclays", "HSBC UK", "Hancock Whitney", "Nationwide Building Society", "Monzo"])]
+// Every firm in each FCA half-year file the history reads (2021 H1 – 2026 H1), not only the latest.
+const FCA_PAST = readdirSync(RAW).filter((f) => /^fca-.*\.xlsx$/.test(f) && !f.endsWith("2026-h1.xlsx")).flatMap((f) => {
+  const Y = readXlsx(new URL(f, RAW).pathname); const k = Object.keys(Y).find((x) => /^opened$/i.test(x.trim()));
+  return Y[k].slice(1).filter((r) => r[0]).map((r) => String(r[0]));
+});
+const NAMES = [...new Set([...fdic10.rows.map((r) => String(r[fdic10.columns.indexOf("NAME")])), ...[...S.opened.by.keys()], ...FCA_PAST, "Wells Fargo", "JPMorgan", "Barclays", "HSBC UK", "Hancock Whitney", "Nationwide Building Society", "Monzo"])]
   .map((n) => n.trim()).filter((n) => n.length >= 6);
 
 test("the data files Explore ships name no institution", () => {

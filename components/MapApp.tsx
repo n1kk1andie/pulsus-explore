@@ -21,6 +21,7 @@ import { OPS_SOURCES, OP_SOURCE, type OpsGroup, type OpsPublicGroup, type OpsSec
 import { BASIS_O, COUNTRY, NamedOnPlatform, OP_PLAIN, PlaceOpsCard, SAME_COUNTRY, TwoBases, UsBanksSignals, UsStateOpsCard, medianLabel, shadeText, type OpsData } from "./Ops";
 import type { BasisFigure, UsBanksGroup } from "../lib/atlas/operational";
 import { STATE_NAME } from "../lib/atlas/place-names";
+import { States } from "./States";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
 export interface World { w: number; h: number; countries: { id: string; name: string; d: string }[] }
@@ -149,36 +150,6 @@ function Indicators({ l, g, publisher }: { l: AtlasLayer; g: AtlasGroup; publish
         <p>The same inputs always give the same score. The weighting is proprietary (patent pending).</p>
         <p><a href="/technology#score">Learn more about the method →</a></p>
       </details>
-    </div>
-  );
-}
-
-/** The states an organisation can be in, from its direction of travel, and what each means in plain words. */
-const LIFE: { id: string; say: string; cls: string }[] = [
-  { id: "Growth", say: "getting stronger", cls: "is-growth" },
-  { id: "Steady", say: "holding its level", cls: "is-steady" },
-  { id: "Turnaround", say: "recovering after a weak spell", cls: "is-turn" },
-  { id: "Drift", say: "slipping", cls: "is-drift" },
-  { id: "Distress", say: "under strain", cls: "is-distress" },
-];
-/** How many of a place's organisations sit in each state, and the outlook for the next reading. Counts only: no organisation is named. */
-function States({ g, many, cadence }: { g: AtlasGroup; many: string; cadence?: "quarterly" | "yearly" }) {
-  const st = g.states!, total = LIFE.reduce((a, s) => a + (st[s.id] || 0), 0);
-  if (!total) return null;
-  const pct = (x: number) => `${Math.round(x * 100)}%`;
-  return (
-    <div className="xa-life">
-      <p className="xa-label">Where they stand · {n0(total)} {many}</p>
-      <div className="xa-life-bar" aria-hidden="true">{LIFE.map((s) => (st[s.id] ? <i key={s.id} className={s.cls} style={{ flexGrow: st[s.id] }} /> : null))}</div>
-      <div className="xa-life-row xa-life-head" aria-hidden="true"><span /><em>Now</em><strong>Next reading</strong></div>
-      {LIFE.map((s) => (
-        <div key={s.id} className="xa-life-row">
-          <span><b className={s.cls} /><span>{s.id}<small>{s.say}</small></span></span>
-          <em>{n0(st[s.id] || 0)}<small>{pct((st[s.id] || 0) / total)}</small></em>
-          <strong title="Average chance of this state at the next reading">{g.outlook && g.outlook[s.id] !== undefined ? pct(g.outlook[s.id]) : "—"}</strong>
-        </div>
-      ))}
-      <p className="xa-note">Now: how many sit in each state. Next reading: the outlook, the average chance across them of each state at the next {cadence === "yearly" ? "yearly" : "quarterly"} reading. Read from each organisation&apos;s own run of published figures over at least three years. Counts only: no organisation is named.</p>
     </div>
   );
 }
@@ -489,6 +460,8 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     return () => ro.disconnect();
   }, []);
   // The colour key's top, measured like the header (kept while it is hidden): a phone's map is framed above it.
+  // Measured on Organisational Health's key only: Operational Health's wraps taller, and the map must not move
+  // when the lens is switched (both lenses share one view).
   const keyRef = useRef<HTMLParagraphElement | null>(null);
   const [keyTop, setKeyTop] = useState(0);
   const keyObs = useRef<ResizeObserver | null>(null);
@@ -520,19 +493,18 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     }
     if (!topH) return { cx: 246, cy: 212, zoom: 1.15 };
     // A phone opens on the covered Americas, clear of the header above and the colour key below:
-    // the US grid of states (12 by 8 tiles of 14 map units, from (160, 88)) and Colombia; with
-    // Operational Health, the US and the UK.
+    // the US grid of states (12 by 8 tiles of 14 map units, from (160, 88)) and Colombia. Both
+    // measures open on this same view (the owner, 14 Dec 2026: toggling the lens never moves the map).
     const grid = { x0: 160, y0: 88, x1: 160 + 12 * 14, y1: 88 + 8 * 14 };
     const join = (a: typeof grid, b: typeof grid | null) => (b ? { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) } : a);
-    const opsIds = Object.keys(ops.groups);
-    const t = lens === "ops" ? (boxOf(opsIds) ?? grid) : join(grid, real["co-banks"] || real["co-insurers"] ? boxOf(["170"]) : null);
+    const t = join(grid, real["co-banks"] || real["co-insurers"] ? boxOf(["170"]) : null);
     // ...and clear of the round buttons on the right edge.
     const L = 12, R = 64, top = topH + 10, bottom = (keyTop > topH ? keyTop : mh - 112) - 10, freeH = Math.max(80, bottom - top), freeW = Math.max(100, size.w - L - R);
     const pad = 3, bw = t.x1 - t.x0 + 2 * pad, bh = t.y1 - t.y0 + 2 * pad;
     const uu = Math.max(bw / freeW, bh / freeH), zoom = Math.min(1.6, base / uu);
     const u2 = base / zoom;
     return { cx: (t.x0 + t.x1) / 2 - (L + freeW / 2 - size.w / 2) * u2, cy: (t.y0 + t.y1) / 2 - ((top + bottom) / 2 - mh / 2) * u2, zoom };
-  }, [portrait, topH, keyTop, size.w, mh, base, coveredBox, lens, ops, boxOf, real]);
+  }, [portrait, topH, keyTop, size.w, mh, base, coveredBox, boxOf, real]);
   const [cam, setCam] = useState<Cam>(home);
   // re-frame only when the framing itself changes (on a wide screen it never does)
   useEffect(() => { setCam(home); }, [home.cx, home.cy, home.zoom]);
@@ -549,13 +521,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
     };
     anim.current = requestAnimationFrame(step);
   }, [cam]);
-  // Switching the measure flies to that measure's opening view (a phone frames the US and the UK for Operational Health).
-  const lensSeen = useRef(lens);
-  useEffect(() => {
-    if (lensSeen.current === lens) return; lensSeen.current = lens;
-    if (view === "map") flyTo(home);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lens, home.cx, home.cy, home.zoom]);
+  // Switching the measure keeps the map where it is: the same zoom and centre on either lens, so toggling never jumps.
   const paths = useRef(new Map<string, SVGPathElement>());
   /** Fly so a country fills the part of the screen the card leaves free. */
   const flyToCountry = useCallback((iso: string) => {
@@ -1409,7 +1375,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
       )}
       {!at && !sel && !sheet && !pins.length && (lens === "ohi"
         ? <p className="xa-key" ref={setKeyEl} aria-hidden="true"><span className="xa-scale"><i /><span className="xa-k-long">Organisational Health, 0 to 100</span><span className="xa-k-short">Org. Health 0–100</span></span><span><b className="xa-sw-limited" /><span className="xa-k-long">Limited sample</span><span className="xa-k-short">Limited</span></span><span><b style={{ background: COLOR.few }} />Too few</span><span><b style={{ background: COLOR.next }} />Next</span>{inSector.some(({ l }) => isCountryTotals(l)) && <span title={TOTALS_TIP}><b className="xa-k-totals" /><span className="xa-k-long">Dashed: country-level reading (EIOPA totals)</span><span className="xa-k-short">Country totals</span></span>}</p>
-        : <p className={`xa-key${opsGridOn ? " is-wrap" : ""}`} ref={setKeyEl} aria-hidden="true"><span className="xa-scale"><i /><span className="xa-k-long">Operational Health, 0 to 100 · {opsGridOn ? <>US states: Operating signals (FDIC filings) · UK: from complaints data</> : <>each country&apos;s median of the institutions with a score</>}</span><span className="xa-k-short">{opsGridOn ? <>Op. Health · US states: Operating signals (FDIC filings)</> : <>Op. Health 0–100</>}</span></span><span><b className="xa-sw-limited" /><span className="xa-k-long">Limited sample</span><span className="xa-k-short">Limited</span></span><span><b style={{ background: COLOR.few }} /><span className="xa-k-long">Fewer than {SHOW_MIN} scored</span><span className="xa-k-short">Under {SHOW_MIN}</span></span></p>
+        : <p className={`xa-key${opsGridOn ? " is-wrap" : ""}`} aria-hidden="true"><span className="xa-scale"><i /><span className="xa-k-long">Operational Health, 0 to 100 · {opsGridOn ? <>US states: Operating signals (FDIC filings) · UK: from complaints data</> : <>each country&apos;s median of the institutions with a score</>}</span><span className="xa-k-short">{opsGridOn ? <>Op. Health · US states: Operating signals (FDIC filings)</> : <>Op. Health 0–100</>}</span></span><span><b className="xa-sw-limited" /><span className="xa-k-long">Limited sample</span><span className="xa-k-short">Limited</span></span><span><b style={{ background: COLOR.few }} /><span className="xa-k-long">Fewer than {SHOW_MIN} scored</span><span className="xa-k-short">Under {SHOW_MIN}</span></span></p>
       )}
 
       {/* the time slider */}

@@ -22,13 +22,15 @@ import { register } from "node:module";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { readXlsx } from "./xlsx.mjs";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS, INDICATORS, GROUP_WEIGHTS, MIN_OP_INDICATORS, OP_SOURCE, OPS_SOURCES } = await import("../../lib/atlas/operational.ts");
 import { gzipSync } from "node:zlib";
 const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
+const H = await import("./history.mjs");
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const RAW = join(ROOT, "data/operational/raw");
@@ -327,9 +329,58 @@ for (const [firm, r] of opened.by) {
 }
 institutions.sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
 
+// ── where they stand: each institution's own run of readings, through the engine ──────
+// Each scored institution's Operational Health rebuilt period by period with today's formula
+// (history.mjs), then read by the SAME engine Organisational Health uses, from the Ops checkout
+// given (scripts/atlas/lib.mjs: readInstitution, statesOf, statesOk, MIN_GROUP): its life state now
+// and its outlook for the next reading. Only counts per state and the average outlook are kept, for
+// groups of MIN_GROUP (20) or more, each basis on its own (complaints data; operating signals).
+const engine = await import(pathToFileURL(join(resolve(ops), "scripts/atlas/lib.mjs")).href);
+const histFiles = H.fetchHistory({ RAW, FETCH, getJson, curl, q, wanted });
+for (const f of [H.FDIC_HIST_FILE, H.CFPB_HIST_FILE, ...H.FCA_HALVES.map(H.fcaFile)]) need(join(RAW, f), "Operational Health history");
+const fdicHist = H.fdicHistory(RAW);
+const cfpbHist = JSON.parse(readFileSync(join(RAW, H.CFPB_HIST_FILE), "utf8"));
+const check = { op: [0, 0], c: [0, 0], uk: [0, 0] };   // [same as today's score at the latest period, different]
+for (const r of usBankRows) {
+  if (r.s.operating.score !== null) {
+    const ser = H.operatingSeries(fdicHist, r.cert);
+    check.op[ser[H.OP_PERIODS.at(-1)] === r.s.operating.score ? 0 : 1]++;
+    r.opSer = ser; r.opRun = Object.keys(ser).length; r.opLife = H.lifeOf(engine, ser, H.OP_PERIODS);
+  }
+  const nb = namedByCert.get(r.cert);
+  if (nb && r.s.complaints.score !== null) {
+    const { series: ser } = H.complaintsSeries(cfpbHist, fdicHist, r.cert, nb.listedAs);
+    const same = ser[H.CFPB_PERIODS.at(-1)] === r.s.complaints.score;
+    check.c[same ? 0 : 1]++;
+    if (!same) console.log(`  complaints history: latest window re-read ${ser[H.CFPB_PERIODS.at(-1)] ?? "—"} against today's ${r.s.complaints.score} for one bank (the CFPB's counts move a little as complaints are added or removed); today's reading is used`);
+    // The latest period is today's published reading (from the counts the live figure was built from).
+    ser[H.CFPB_PERIODS.at(-1)] = r.s.complaints.score;
+    r.cSer = ser; r.cRun = Object.keys(ser).length; r.cLife = H.lifeOf(engine, ser, H.CFPB_PERIODS);
+  }
+}
+const ukHist = H.ukHistory(RAW);
+const UK_PERIODS = H.FCA_HALVES.map(H.halfPeriod);
+for (const i of institutions.filter((x) => x.country === "826")) {
+  const s = scoreOf(i).complaints.score; if (s === null) continue;
+  const h = ukHist.get(H.firmKey(i.name)); const ser = h ? { ...h.series } : {};
+  check.uk[ser[UK_PERIODS.at(-1)] === s ? 0 : 1]++;
+  ser[UK_PERIODS.at(-1)] = s;
+  i.ser = ser; i.run = Object.keys(ser).length; i.life = H.lifeOf(engine, ser, UK_PERIODS);
+}
+const lifeOn = (basis, rows) => { if (!basis || basis.hidden) return; const l = H.lifeGroup(engine, rows); if (l) basis.life = l; };
+lifeOn(usBanks.national.complaints, usBankRows.map((r) => r.cLife));
+lifeOn(usBanks.national.operating, usBankRows.map((r) => r.opLife));
+for (const [k, g] of Object.entries(usBanks.regions)) { const rs = usBankRows.filter((r) => r.region === k); lifeOn(g.complaints, rs.map((r) => r.cLife)); lifeOn(g.operating, rs.map((r) => r.opLife)); }
+const history = {
+  engine: "The same engine and states as Organisational Health (Pulsus Ops), reading each institution's own run of scores",
+  complaints: { from: H.CFPB_PERIODS[0], to: H.CFPB_PERIODS.at(-1), cadence: "quarterly", what: "CFPB complaints received over the 12 months to each quarter's end" },
+  operating: { from: H.OP_PERIODS[0], to: H.OP_PERIODS.at(-1), cadence: "quarterly", what: "FDIC call report data, each quarter against the same quarter a year earlier" },
+  uk: { from: UK_PERIODS[0], to: UK_PERIODS.at(-1), cadence: "half-yearly", what: "FCA firm-level complaints data, each half-year's file" },
+};
+
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
-for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile]) raw[f] = sha(join(RAW, f));
+for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE)]) raw[f] = sha(join(RAW, f));
 const built = new Date().toISOString().slice(0, 10);
 // Public: anonymous groups only. Each country's sectors, and "all", where complaints data covers some institutions.
 const groups = {};
@@ -368,7 +419,10 @@ for (const c of Object.keys(groups)) {
   }
 }
 
-const out = { built, cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, groups, usBanks };
+// Where they stand, on the country groups' complaints basis: US banks (the national block above) and the UK's groups.
+if (groups["840"]?.banks?.complaintsBasis && usBanks.national.complaints.life) groups["840"].banks.complaintsBasis.life = usBanks.national.complaints.life;
+for (const s of Object.keys(groups["826"] || {})) lifeOn(groups["826"][s].complaintsBasis, institutions.filter((i) => i.country === "826" && (s === "all" || i.sector === s)).map((i) => i.life));
+const out = { built, cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, groups, usBanks, history };
 writeFileSync(join(ROOT, "lib/atlas/data/operational.json"), JSON.stringify(out));
 // Named: for Pulsus Platform members only, written into the Ops checkout (never into Explore).
 // Every institution with its published figures and its score; every other US bank Explore
@@ -416,4 +470,28 @@ console.log(`  US timeliness range in use ${US_TIMELY_RANGE.zero}%–${US_TIMELY
 for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks"], ["826", "insurance"], ["840", "all"], ["826", "all"]]) {
   const g = groups[c][s]; console.log(`  public ${c} ${s}: ${g.n} scored of ${g.listed}${g.hidden ? " (fewer than 10: no median)" : ` · median ${g.median}`}`);
   if (c === "840" && s !== "credit-unions") { const h = opsGroup(institutions, c, s); console.log(`    (of them, with complaints data: ${h.n} scored of ${h.listed} · median ${h.median})`); }
+}
+// Where they stand, on each basis: how the states fall, for the owner's honesty check.
+{
+  const dist = (l) => (l ? `${l.n} with states · ${engine.LIFE_STATES.map((k) => `${k} ${l.states[k]} (${Math.round((100 * l.states[k]) / l.n)}%)`).join(", ")} · outlook ${engine.LIFE_STATES.map((k) => `${k} ${Math.round(100 * l.outlook[k])}%`).join(", ")}` : "no states");
+  const runs = (xs, min) => xs.filter((x) => x >= min).length;
+  console.log(`  history checks (latest period re-read the same as today's score / differently): operating ${check.op.join("/")}, complaints ${check.c.join("/")}, UK ${check.uk.join("/")}`);
+  console.log(`  where they stand, US banks from complaints data (${history.complaints.from} – ${history.complaints.to}): ${usBankRows.filter((r) => r.cRun !== undefined).length} scored, ${runs(usBankRows.map((r) => r.cRun ?? 0), 13)} with 13+ quarterly readings · ${dist(usBanks.national.complaints.life)}`);
+  console.log(`  where they stand, US banks from operating signals (${history.operating.from} – ${history.operating.to}): ${usBankRows.filter((r) => r.opRun !== undefined).length} scored, ${runs(usBankRows.map((r) => r.opRun ?? 0), 13)} with 13+ quarterly readings · ${dist(usBanks.national.operating.life)}`);
+  console.log(`    states with operating states: ${Object.values(usBanks.regions).filter((g) => g.operating?.life).length} of ${Object.keys(usBanks.regions).length} · ${["TX", "CA", "NY", "IA", "WY"].map((k) => `${k}: ${dist(usBanks.regions[k]?.operating?.life)}`).join(" | ")}`);
+  for (const s of ["banks", "insurance", "all"]) console.log(`  where they stand, UK ${s} (${history.uk.from} – ${history.uk.to}): ${dist(groups["826"]?.[s]?.complaintsBasis?.life)}`);
+}
+// OH_STATES_CHECK=1: how the states move, for the owner's honesty check (slow: the engine runs once per period).
+// For each basis, the national counts at each of the last five period ends, and, of the institutions in a
+// state one period ago, where they stand now.
+if (process.env.OH_STATES_CHECK) {
+  const L = engine.LIFE_STATES;
+  for (const [name, sers, periods] of [["US complaints", usBankRows.filter((r) => r.cSer).map((r) => r.cSer), H.CFPB_PERIODS], ["US operating", usBankRows.filter((r) => r.opSer).map((r) => r.opSer), H.OP_PERIODS],
+    ["UK all", institutions.filter((i) => i.ser).map((i) => i.ser), UK_PERIODS]]) {
+    const at = [];
+    for (let k = 4; k >= 0; k--) { const ps = periods.slice(0, periods.length - k); at.push({ p: ps.at(-1), rows: sers.map((x) => H.lifeOf(engine, x, ps)) }); }
+    for (const a of at) { const g = engine.statesOf(a.rows.filter(Boolean)); console.log(`  check ${name} ${a.p}: ${a.rows.filter(Boolean).length} · ${L.map((k) => `${k} ${g.states?.[k] ?? 0}`).join(", ")} · outlook ${L.map((k) => `${k} ${Math.round(100 * (g.outlook?.[k] ?? 0))}%`).join(", ")}`); }
+    const [prev, now] = at.slice(-2);
+    for (const from of L) { const idx = prev.rows.map((r, i) => (r?.state === from ? i : -1)).filter((i) => i >= 0); if (!idx.length) continue; console.log(`    ${from} at ${prev.p} (${idx.length}) → ${now.p}: ${L.map((k) => `${k} ${idx.filter((i) => now.rows[i]?.state === k).length}`).join(", ")}`); }
+  }
 }
