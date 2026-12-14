@@ -30,7 +30,8 @@ export function combine(gs0: AtlasGroup[], periods: string[]): AtlasGroup {
   const gs = gs0.filter((g) => !g.totals);
   const vis = gs.filter((g) => !g.hidden);
   const n = gs.reduce((t, g) => t + g.n, 0);
-  if (!vis.length) return { n, hidden: true };
+  // Every group with no published financial data (the Financial lens, government agencies): say so, not "too few".
+  if (!vis.length) return { n, hidden: true, ...(gs.length && gs.every((g) => g.nofin) ? { nofin: true as const } : {}) };
   const avg = (k: Measure, at: string | null) => {
     let w = 0, t = 0;
     for (const g of vis) { const v = valueAt(g, k, at); if (v !== undefined) { w += g.n; t += v * g.n; } }

@@ -23,3 +23,22 @@ export function withOrgHealth(l: AtlasLayer, org: OrgPublic | undefined): AtlasL
   if (l.layer !== "us-banks" || !org) return l;
   return { ...l, national: orgGroupOf(l.national, org.national as OrgGroup), regions: Object.fromEntries(Object.keys({ ...l.regions, ...org.regions }).map((k) => [k, orgGroupOf(l.regions[k], org.regions[k] as OrgGroup)])) };
 }
+
+/** The map's three lenses, in the order the switch shows them; Organisational is the default. `param`: the address's ?lens=. */
+export const LENSES = [
+  { id: "ohi", label: "Organisational", param: "" },
+  { id: "fin", label: "Financial", param: "financial" },
+  { id: "ops", label: "Operational", param: "operational" },
+] as const;
+export type LensId = (typeof LENSES)[number]["id"];
+/** The lens a link asks for (?lens=financial or ?lens=operational); otherwise Organisational. */
+export const lensFromSearch = (search: string): LensId => { const p = new URLSearchParams(search).get("lens"); return LENSES.find((x) => x.param && x.param === p)?.id ?? "ohi"; };
+/** What a group shows in the Financial lens when its source publishes no financial data (government agencies). */
+export const NO_FINANCIAL = "No published financial data.";
+/** A layer as the Financial lens reads it: its published financial score (as built, before Organisational Health); a layer
+ *  read from operational measures (evidence other than "financial") has no financial score, so every group is greyed. */
+export function financialView(l: AtlasLayer, evidence: string): AtlasLayer {
+  if (evidence === "financial") return l;
+  const grey = (g: AtlasGroup): AtlasGroup => ({ n: g.n, hidden: true, nofin: true, ...(g.area ? { area: g.area, members: g.members } : {}) });
+  return { ...l, national: grey(l.national), regions: Object.fromEntries(Object.entries(l.regions).map(([k, g]) => [k, grey(g)])), ...(l.states ? { states: Object.fromEntries(Object.entries(l.states).map(([k, g]) => [k, grey(g)])) } : {}) };
+}
