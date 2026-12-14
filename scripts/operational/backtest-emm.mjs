@@ -8,6 +8,17 @@
 //
 //   node --experimental-strip-types --no-warnings scripts/operational/backtest-emm.mjs <ops checkout> [cacheDir] [--json out.json]
 //
+// Variants of (a), each through the same engine, rolling four-quarter average and flag:
+//   emm        as shipped: momentum (growth, efficiency) minus disorder (staff change on the quarter), percentiles each quarter.
+//   A          without the staff measure. The failed banks have no complaints data, so disorder is empty: momentum only
+//              (score = 100 × momentum).
+//   B          the scaling fixed: each input read against one stable reference, a robust z-score against the pooled
+//              2015–2025 distribution of all bank-quarters (median and interquartile range), turned to 0–1 by the normal
+//              curve, instead of a percentile within each quarter (which reverts to 50 every quarter).
+//   C          A and B together.
+// With --today, also each variant's state mix for every US bank today and how many keep their state quarter to quarter
+// (the shipped rule: rolling four-quarter average, 3-point buffer; history.mjs lifeRun and persistence).
+//
 // Limits: complaints data covers only the largest banks, none of which failed in the period, so disorder here is staff
 // falling from one quarter to the next alone; the percentiles are taken among every FDIC filer each quarter; a single
 // reading's state (rolling four-quarter average, no buffer, which needs the run before it).
@@ -18,6 +29,7 @@ import { pathToFileURL } from "node:url";
 import { register } from "node:module";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { percentiles, emmScore } = await import("../../lib/atlas/orgHealth.ts");
+const H = await import("./history.mjs");
 
 const args = process.argv.slice(2);
 const OUT = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
@@ -72,10 +84,10 @@ function financialAt(cert, q) {
   return Number.isFinite(r.ohi[period(q)]) ? r.ohi[period(q)] : null;
 }
 
-// ── (a) EMM, as lib/atlas/orgHealth.ts reads it: every filer's percentiles at a quarter ──
-const emmAt = new Map();   // q → Map(cert → score)
-function emmQuarter(q) {
-  if (emmAt.has(q)) return emmAt.get(q);
+// ── (a) EMM and its variants: each bank's raw inputs at a quarter ──
+const inputsAt = new Map();   // q → { growth, efficiency, staff: Map(cert → raw value) }
+function inputs(q) {
+  if (inputsAt.has(q)) return inputsAt.get(q);
   const now = at(q), yr = at(qOf(qIdx(q) - 4)), pq = at(qOf(qIdx(q) - 1));
   const g = new Map(), e = new Map(), s = new Map();
   for (const [cert, d] of now) {
@@ -83,16 +95,48 @@ function emmQuarter(q) {
     if (Number.isFinite(d.EEFFR) && d.EEFFR > 0 && d.EEFFR < 500) e.set(cert, d.EEFFR);
     const s0 = pq.get(cert)?.NUMEMP; if (d.NUMEMP > 0 && s0 > 0) s.set(cert, (d.NUMEMP / s0 - 1) * 100);
   }
-  const pg = percentiles(g), pe = percentiles(e), ps = percentiles(s), out = new Map();
-  for (const cert of now.keys()) { const x = emmScore({ growth: pg.get(cert), efficiency: pe.has(cert) ? 1 - pe.get(cert) : undefined, staff: ps.has(cert) ? 1 - ps.get(cert) : undefined }).score; if (x !== null) out.set(cert, x); }
-  emmAt.set(q, out); return out;
+  const x = { growth: g, efficiency: e, staff: s }; inputsAt.set(q, x); return x;
+}
+// B's stable reference: each input's median and interquartile range over every bank-quarter, 2015 Q1 – 2025 Q4.
+const REF_QS = Array.from({ length: 44 }, (_, k) => qOf(qIdx("20150331") + k));
+let REF = null;
+const refOf = () => {
+  if (REF) return REF;
+  const pool = { growth: [], efficiency: [], staff: [] };
+  for (const q of REF_QS) { const x = inputs(q); for (const k of Object.keys(pool)) for (const v of x[k].values()) pool[k].push(v); }
+  REF = Object.fromEntries(Object.entries(pool).map(([k, v]) => { v.sort((a, b) => a - b); const qq = (p) => v[Math.floor((v.length - 1) * p)]; return [k, { median: qq(0.5), scale: (qq(0.75) - qq(0.25)) / 1.349 }]; }));
+  return REF;
+};
+const erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+const phi = (z) => 0.5 * (1 + erf(z / Math.SQRT2));
+const stable = (m, k) => { const r = refOf()[k]; return new Map([...m].map(([c, v]) => [c, phi(Math.max(-6, Math.min(6, (v - r.median) / r.scale)))])); };
+const VARIANTS = {
+  emm: { label: "EMM as shipped (percentiles each quarter; disorder = staff)", staff: true, scale: "pct" },
+  A: { label: "A: EMM without staff (disorder empty: momentum only)", staff: false, scale: "pct" },
+  B: { label: "B: EMM, stable reference scaling", staff: true, scale: "ref" },
+  C: { label: "C: A and B together", staff: false, scale: "ref" },
+};
+const emmAt = new Map();   // variant|q → Map(cert → score)
+function emmQuarter(q, v = "emm") {
+  const key = `${v}|${q}`; if (emmAt.has(key)) return emmAt.get(key);
+  const V = VARIANTS[v], x = inputs(q), sc = V.scale === "pct" ? (m) => percentiles(m) : null;
+  const pg = sc ? sc(x.growth) : stable(x.growth, "growth"), pe = sc ? sc(x.efficiency) : stable(x.efficiency, "efficiency"), ps = sc ? sc(x.staff) : stable(x.staff, "staff");
+  const out = new Map();
+  for (const cert of at(q).keys()) {
+    const scaled = { growth: pg.get(cert), efficiency: pe.has(cert) ? 1 - pe.get(cert) : undefined, staff: V.staff && ps.has(cert) ? 1 - ps.get(cert) : undefined };
+    let x2;
+    if (V.staff) x2 = emmScore(scaled).score;
+    else { const m = [scaled.growth, scaled.efficiency].filter(Number.isFinite); x2 = m.length ? Math.round(100 * m.reduce((a, b) => a + b, 0) / m.length) : null; }   // disorder empty: momentum only
+    if (x2 !== null) out.set(cert, x2);
+  }
+  emmAt.set(key, out); return out;
 }
 const OH_METRIC = [{ id: "oh", name: "Organisational Health", driver: "operations", good: 100, bad: 0 }];
 const RANK = { Growth: 4, Steady: 3, Turnaround: 2, Drift: 1, Distress: 0 };
-/** The EMM life state at q: the engine on the rolling four-quarter average of the bank's EMM readings over the 12 quarters to q. */
-function emmState(cert, q) {
+/** The life state at q: the engine on the rolling four-quarter average of the bank's readings over the 12 quarters to q. */
+function emmState(cert, q, v = "emm") {
   const qs = Array.from({ length: 15 }, (_, k) => qOf(qIdx(q) - 14 + k));
-  const raw = qs.map((p) => emmQuarter(p).get(cert));
+  const raw = qs.map((p) => emmQuarter(p, v).get(cert));
   const ser = {};
   for (let i = 3; i < qs.length; i++) { const xs = raw.slice(i - 3, i + 1); if (xs.every(Number.isFinite)) ser[period(qs[i])] = Math.round(xs.reduce((a, b) => a + b, 0) / 4); }
   const ps = qs.slice(3).map(period);
@@ -111,8 +155,8 @@ for (const f of failures) {
     const one = (cert, d, isFailed) => {
       const op = opOf(d, at(qa).get(cert)), fin = financialAt(cert, q), emm = emmQuarter(q).get(cert);
       if (op === null || fin === null || !Number.isFinite(emm)) return false;
-      const st = emmState(cert, q);
-      rows.push({ k, q, cert, failed: isFailed, caseOf: isFailed ? undefined : f.CERT, emm, state: st, avg: (fin + op) / 2, fin, op });
+      const v = {}; for (const id of Object.keys(VARIANTS)) { const sc = emmQuarter(q, id).get(cert); v[id] = { score: Number.isFinite(sc) ? sc : null, state: emmState(cert, q, id) }; }
+      rows.push({ k, q, cert, failed: isFailed, caseOf: isFailed ? undefined : f.CERT, emm, v, avg: (fin + op) / 2, fin, op });
       return true;
     };
     if (!one(f.CERT, now, true)) continue;
@@ -125,10 +169,10 @@ const r2 = (x) => (x === null ? null : Math.round(x * 100) / 100);
 const quant = (xs, p) => { const v = [...xs].sort((a, b) => a - b); return v[Math.floor((v.length - 1) * p)]; };
 const median = (xs) => { const v = [...xs].sort((a, b) => a - b), n = v.length; return n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null; };
 // Flagged at a quarter: the reading in the lowest fifth of that failure's surviving banks' readings; for (a), or a state of Drift or Distress.
+const bad = (st) => st === "Drift" || st === "Distress";
 const SCORES = {
-  emm: { label: "(a) EMM: momentum minus disorder, plus state", get: (r) => r.emm, flagAlso: (r) => r.state === "Drift" || r.state === "Distress" },
-  emmScoreOnly: { label: "(a) EMM score alone (no state)", get: (r) => r.emm },
-  emmState: { label: "(a) EMM state alone (Growth 4 … Distress 0)", get: (r) => (r.state ? RANK[r.state] : null) },
+  ...Object.fromEntries(Object.entries(VARIANTS).map(([id, V]) => [id, { label: `${V.label}, plus state`, get: (r) => r.v[id].score, flagAlso: (r) => bad(r.v[id].state) }])),
+  emmState: { label: "EMM state alone (Growth 4 … Decay 0)", get: (r) => (r.v.emm.state ? RANK[r.v.emm.state] : null) },
   avg: { label: "(b) equal-weight average of financial and operating scores", get: (r) => r.avg },
   fin: { label: "financial score alone (reference)", get: (r) => r.fin },
 };
@@ -154,3 +198,25 @@ console.log(`FDIC failures ${FROM} – ${TO}: ${failures.length}; up to ${CONTRO
 console.log(`| Score | AUC 1q | AUC 2q | AUC 4q | AUC 8q | Median quarters of warning | Failed banks (1q) |`);
 for (const x of Object.values(report.byScore)) console.log(`| ${x.label} | ${SHOW.map((k) => `${x.auc[k].auc} (${x.auc[k].failed}/${x.auc[k].survived})`).join(" | ")} | ${x.warning.medianQuarters} (flagged at all: ${x.warning.flaggedAtAll}) | ${x.warning.banks} |`);
 if (OUT) writeFileSync(OUT, JSON.stringify(report, null, 1));
+
+// ── --today: each variant's state mix for every US bank now, and quarter-to-quarter persistence (shipped rule) ──
+if (args.includes("--today")) {
+  const LAST = "20260930", PS = Array.from({ length: 18 }, (_, k) => qOf(qIdx(LAST) - 17 + k));   // Jun 2022 – Sep 2026 readings
+  const SHOWN = { Growth: "Growth", Steady: "Stability", Drift: "Drift", Distress: "Decay", Turnaround: "Renewal" };
+  report.today = {};
+  for (const id of Object.keys(VARIANTS)) {
+    const certs = [...at(LAST).keys()];
+    const runs = certs.map((c) => {
+      const raw = Array.from({ length: 21 }, (_, k) => qOf(qIdx(LAST) - 20 + k)).map((q) => emmQuarter(q, id).get(c));
+      const ser = {}; for (let i = 3; i < raw.length; i++) { const xs = raw.slice(i - 3, i + 1); if (xs.every(Number.isFinite)) ser[period(qOf(qIdx(LAST) - 20 + i))] = Math.round(xs.reduce((a, b) => a + b, 0) / 4); }
+      if (!Number.isFinite(ser[period(LAST)])) return null;
+      return H.lifeRun(engine, ser, PS.map(period), period(PS[0]), H.OP_BUFFER);
+    }).filter(Boolean);
+    const now = runs.map((r) => r[period(LAST)]).filter(Boolean);
+    const mix = Object.fromEntries(Object.entries(SHOWN).map(([k, lab]) => [lab, Math.round((100 * now.filter((x) => x.state === k).length) / now.length)]));
+    const pers = H.persistence(runs, PS.map(period)).slice(-4).map((x) => Math.round((1000 * x.kept) / x.n) / 10);
+    report.today[id] = { banks: now.length, mix, persistence: pers };
+    console.log(`today ${id}: ${now.length} banks with a state · ${Object.entries(mix).map(([k, v]) => `${k} ${v}%`).join(", ")} · kept their state ${pers.join(" / ")}%`);
+  }
+  if (OUT) writeFileSync(OUT, JSON.stringify(report, null, 1));
+}
