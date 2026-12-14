@@ -33,12 +33,12 @@ test("history counts every organisation that reported then, said plainly, with t
   assert.match(tech, /Each past period&apos;s median uses every organisation that reported in that period, including ones that later closed, merged or failed/);
   assert.match(tech, /Two exceptions: Colombia&apos;s and Brazil&apos;s histories still follow today&apos;s organisations/);
   assert.doesNotMatch(tech, /History follows today&apos;s organisations/);
-  assert.match(src("app/methodology/page.tsx"), /Each past period&apos;s median uses every institution that reported in that period, including ones that later closed, merged or failed/);
+  assert.match(src("components/readmore/Methodology.tsx"), /Each past period&apos;s median uses every institution that reported in that period, including ones that later closed, merged or failed/);
 });
 
 test("government: a limited operational measure, said wherever its Organisational Health is shown", () => {
   assert.equal(GOV_NOTE, "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of organisational health.");
-  for (const f of ["app/technology/page.tsx", "components/MapApp.tsx", "app/about/page.tsx", "app/methodology/page.tsx"]) assert.match(src(f), /\{GOV_NOTE\}/, f);
+  for (const f of ["app/technology/page.tsx", "components/MapApp.tsx", "components/readmore/About.tsx", "components/readmore/Methodology.tsx"]) assert.match(src(f), /\{GOV_NOTE\}/, f);
 });
 
 test("integrity testing and predictive testing are separate parts of How it's checked", () => {

@@ -1,5 +1,5 @@
 // Organisational Health: momentum minus disorder, read for each US bank from published figures, with its stage
-// (Growth, Stability, Drift, Decay, Renewal) from the same engine as every other reading in Explore. This is the one
+// (Growth, Stability, Drift, Decay, Renewal (Turnaround)) from the same engine as every other reading in Explore. This is the one
 // definition: the build (scripts/operational/org.mjs), the back-tests (scripts/operational/backtest-oos.mjs) and the app
 // all read it, so they cannot drift apart.
 //

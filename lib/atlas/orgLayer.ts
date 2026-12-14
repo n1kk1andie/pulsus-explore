@@ -67,11 +67,11 @@ export function orgMix(raw: AtlasLayer[], org: OrgPublic | undefined, at: string
 }
 /** Organisational Health quarter by quarter for the front page's line: from the first quarter US banks have a reading, to
  *  today, whose point is the headline itself (orgMix with at null). */
-export function orgSeries(raw: AtlasLayer[], org: OrgPublic | undefined): { period: string; v: number }[] {
+export function orgSeries(raw: AtlasLayer[], org: OrgPublic | undefined): { period: string; v: number; n: number }[] {
   const us = org?.national.trend?.filter((x) => x.median !== null).map((x) => x.period) ?? [];
-  const out = us.slice(0, -1).map((p) => ({ period: p, v: orgMix(raw, org, p).score })).filter((x): x is { period: string; v: number } => x.v !== null);
-  const now = orgMix(raw, org, null).score;
-  if (us.length && now !== null) out.push({ period: us[us.length - 1], v: now });
+  const out = us.slice(0, -1).map((p) => { const m = orgMix(raw, org, p); return { period: p, v: m.score, n: m.n }; }).filter((x): x is { period: string; v: number; n: number } => x.v !== null);
+  const now = orgMix(raw, org, null);
+  if (us.length && now.score !== null) out.push({ period: us[us.length - 1], v: now.score, n: now.n });
   return out;
 }
 

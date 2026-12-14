@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import MapApp, { type World } from "../components/MapApp";
 import { exploreData, opsData } from "../lib/atlas/serve";
 import world from "../lib/atlas/world.json";
+import { readMoreItems } from "../components/readmore/items";
 import "./map.css";
 
 // Built once: the same public figures for every visitor, served from the edge
@@ -43,7 +44,7 @@ export default function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LD) }} />
-      <MapApp data={exploreData()} world={world as World} ops={opsData()} />
+      <MapApp data={exploreData()} world={world as World} ops={opsData()} readMore={readMoreItems()} />
     </>
   );
 }

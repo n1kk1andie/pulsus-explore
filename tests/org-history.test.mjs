@@ -36,7 +36,7 @@ test("the front card: one score, the line under it from the series, and stages o
   assert.ok(st.n > 0 && st.n < now.n, "only some organisations have a stage, so the bar covers those and says so");
   assert.equal(Object.values(st.counts).reduce((a, b) => a + b, 0), st.n);
   assert.deepEqual(Object.keys(st.counts).filter((k) => !["Growth", "Steady", "Turnaround", "Drift", "Distress"].includes(k)), [], "no invented stage");
-  assert.match(app, /<h2 className="xa-fc-name">Organisational Health<\/h2>/);
+  assert.match(app, /<h2 className="xa-fc-name"><button type="button" className="xa-fc-go" onClick=\{\(\) => goLens\("ohi"\)\}>Organisational Health<span/);
   assert.match(app, /Organisations · stages/);
   assert.match(app, /Stages for \{n0\(stages\.n\)\} organisations/);
   assert.doesNotMatch(app, /Pulsus Index|Organisational Health Index/);

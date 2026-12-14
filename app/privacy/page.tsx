@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PageLd from "../../components/PageLd";
+import AppPage from "../../components/AppPage";
 
 const TITLE = "Privacy · Pulsus Platform · Explore";
 const DESCRIPTION = "What Explore collects: nothing about you, unless you subscribe. Explore has no accounts, no sign-in, no advertising and no tracking cookies.";
@@ -14,8 +14,7 @@ export const metadata: Metadata = {
 // Plain and short, because there is little to say: Explore collects nothing.
 export default function Privacy() {
   return (
-    <main className="pz pz-xp-page"><PageLd path="/privacy" name={TITLE} description={DESCRIPTION} /><div className="pz-main pz-xp-main" style={{ maxWidth: 720 }}>
-      <p className="pz-eyebrow"><a className="pz-link-btn" href="/">← Explore</a></p>
+    <AppPage path="/privacy" name={TITLE} description={DESCRIPTION} maxWidth={720}>
       <h1>Privacy</h1>
       <p className="pz-muted">Last updated 26 November 2026.</p>
       <h2 className="pz-h3">What Explore collects</h2>
@@ -32,6 +31,6 @@ export default function Privacy() {
       <p>Operational Health is read from complaints data that regulators publish by firm under an open licence; Explore shows it as medians of groups and names no bank, credit union or insurer (see <a className="pz-link-btn" href="/methodology">how it is calculated</a>). It contains counts and percentages only, never any complainant&apos;s details.</p>
       <h2 className="pz-h3">Contact</h2>
       <p>Tumblehill Holdings LLC · <a className="pz-link-btn" href="https://about.pulsus.tech">about.pulsus.tech</a></p>
-    </div></main>
+    </AppPage>
   );
 }

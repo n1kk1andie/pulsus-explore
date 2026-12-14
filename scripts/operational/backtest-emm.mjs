@@ -253,7 +253,7 @@ if (OUT) writeFileSync(OUT, JSON.stringify(report, null, 1));
 // ── --today: each variant's state mix for every US bank now, and quarter-to-quarter persistence (shipped rule) ──
 if (args.includes("--today")) {
   const LAST = "20260930", PS = Array.from({ length: 18 }, (_, k) => qOf(qIdx(LAST) - 17 + k));   // Jun 2022 – Sep 2026 readings
-  const SHOWN = { Growth: "Growth", Steady: "Stability", Drift: "Drift", Distress: "Decay", Turnaround: "Renewal" };
+  const SHOWN = { Growth: "Growth", Steady: "Stability", Drift: "Drift", Distress: "Decay", Turnaround: "Renewal (Turnaround)" };
   report.today = {};
   for (const id of Object.keys(VARIANTS)) {
     const certs = [...at(LAST).keys()];

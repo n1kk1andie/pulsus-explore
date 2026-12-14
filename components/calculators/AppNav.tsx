@@ -1,6 +1,8 @@
-// Explore's own frame around the calculator pages, so they read as part of the
+// Explore's own frame around the pages outside the map, so they read as part of the
 // app: the Pulsus Explore logo at the top and the app's bottom menu (Pulse,
-// Directory, Map, Calculators, Settings), with Calculators lit. The app's views
+// Directory, Map, Calculators, Settings). Calculators is lit on the calculator
+// pages; Settings on About, Methodology, Data sources, Technology and Privacy,
+// which the app's Settings view links to. The app's views
 // open from their hash (components/MapApp.tsx reads it on load).
 
 const ICONS = {
@@ -33,12 +35,12 @@ export function AppBrand() {
   );
 }
 
-/** The app's bottom menu, with Calculators as the current page. */
-export function AppTabs() {
+/** The app's bottom menu, with the part of the app this page belongs to lit. */
+export function AppTabs({ here = "calc" }: { here?: "calc" | "gear" }) {
   return (
     <nav className="pzc-tabs" aria-label="Views">
       {TABS.map(([href, label, icon]) => (
-        <a key={href} href={href} className={icon === "calc" ? "on" : undefined} aria-current={icon === "calc" ? "page" : undefined}>
+        <a key={href} href={href} className={icon === here ? "on" : undefined} aria-current={icon === here ? "page" : undefined}>
           <Ico d={ICONS[icon]} /><span>{label}</span>
         </a>
       ))}

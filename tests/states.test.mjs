@@ -1,4 +1,4 @@
-// Where a place's organisations stand (shown as Growth, Stability, Renewal, Drift, Decay; keyed by the engine's names) and the
+// Where a place's organisations stand (shown as Growth, Stability, Renewal (Turnaround), Drift, Decay; keyed by the engine's names) and the
 // outlook for the next reading: counts and averages only, never a name, never for a small group.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -47,12 +47,14 @@ test("the states card names no organisation and makes no patent claim", () => {
   assert.ok(!/patent|members|\.name\b/i.test(card));
 });
 
-test("Explore shows the states as Growth, Stability, Renewal, Drift and Decay, mapped one to one from the engine's keys", () => {
+test("Explore shows the states as Growth, Stability, Renewal (Turnaround), Drift and Decay, mapped one to one from the engine's keys", () => {
   const card = readFileSync(new URL("../components/States.tsx", import.meta.url), "utf8");
-  const pairs = [...card.matchAll(/\{ id: "(\w+)", label: "([\w ]+)"/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(pairs, [["Growth", "Growth"], ["Steady", "Stability"], ["Turnaround", "Renewal"], ["Drift", "Drift"], ["Distress", "Decay"]]);
+  const pairs = [...card.matchAll(/\{ id: "(\w+)", label: "([\w ()]+)"/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(pairs, [["Growth", "Growth"], ["Steady", "Stability"], ["Turnaround", "Renewal (Turnaround)"], ["Drift", "Drift"], ["Distress", "Decay"]]);
   assert.match(card, /<span>\{s\.label\}<small>/);
   // No old name in user-visible text: the card shows labels; the method page names the new ones.
-  const shown = ["components/MapApp.tsx", "components/Ops.tsx", "components/PulseOverview.tsx", "app/methodology/page.tsx", "app/technology/page.tsx"].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8")).join("\n");
-  assert.doesNotMatch(shown, /\b(Steady|Turnaround|Distress|High Performance|Steady State|Dysfunction)\b/);
+  const shown = ["components/MapApp.tsx", "components/Ops.tsx", "components/PulseOverview.tsx", "components/readmore/Methodology.tsx", "components/readmore/About.tsx", "app/technology/page.tsx"].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8")).join("\n");
+  assert.doesNotMatch(shown, /\b(Steady|Distress|High Performance|Steady State|Dysfunction)\b/);
+  // Turnaround is shown only beside Renewal, as "Renewal (Turnaround)"; Renewal is never shown without it.
+  assert.doesNotMatch(shown.replaceAll("Renewal (Turnaround)", ""), /\b(Turnaround|Renewal)\b/);
 });

@@ -134,7 +134,7 @@ test("complaints upheld is not scored: its median is shown beside the median, fo
 test("scores compare institutions within the same country only", () => {
   const two = [{ country: "840", sector: "banks", source: "cfpb", complaints: 100, ind: { rate: 1, timely: 100 } }, { country: "826", sector: "banks", source: "fca", complaints: 600, ind: { rate: 1, timely: 100 } }];
   assert.throws(() => opsGroup(two, null, null), /one country only/);
-  for (const f of ["components/Ops.tsx", "app/methodology/page.tsx"]) assert.match(readFileSync(new URL(f, root), "utf8"), /Scores compare institutions within the same country only\./, f);
+  for (const f of ["components/Ops.tsx", "components/readmore/Methodology.tsx"]) assert.match(readFileSync(new URL(f, root), "utf8"), /Scores compare institutions within the same country only\./, f);
   // The directory's score orderings group by country before sorting by score.
   assert.match(readFileSync(new URL("components/MapApp.tsx", root), "utf8"), /byCountry\(a, b\) \|\| by\(a, b\)/);
 });
@@ -208,7 +208,7 @@ test("sources: each used one is free to reuse, with its licence and attribution;
 });
 
 test("neutral wording: complaints received, never accusations", () => {
-  const files = ["lib/atlas/operational.ts", "components/Ops.tsx", "app/methodology/page.tsx"];
+  const files = ["lib/atlas/operational.ts", "components/Ops.tsx", "components/readmore/Methodology.tsx"];
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, root), "utf8"), /\b(worst|bad actor|failing|fraudulent|misconduct|guilty|offender)\b/i, f);
 });
 
@@ -230,13 +230,13 @@ test("operating signals: not service quality, and nothing from the financial sco
   assert.deepEqual(OP.OP_INDICATORS.map((d) => d.id), ["staff", "ape", "offices", "core"]);
   const fields = OP.OP_SOURCE.fields;
   for (const f of ["P3LNLS", "ROA", "ROE", "EEFFR", "NCLNLSR", "NTLNLSR", "RBC1AAJ", "NONIXQ", "P9LNLS", "NALNLS", "DEPUNINS"]) assert.doesNotMatch(fields, new RegExp(`\\b${f}\\b`), f);
-  const m = readFileSync(new URL("app/methodology/page.tsx", root), "utf8");
+  const m = readFileSync(new URL("components/readmore/Methodology.tsx", root), "utf8");
   assert.match(m, /not<\/b> a measure of service quality/);
   assert.match(m, /Pulsus&apos;s own calculation from the FDIC&apos;s public data/);
   assert.match(m, /the FDIC does not endorse them/);
   assert.match(m, /The levels are Pulsus&apos;s own/);
   assert.match(readFileSync(new URL("components/Ops.tsx", root), "utf8"), /not the quality of its service/);
-  for (const f of ["lib/atlas/operational.ts", "components/Ops.tsx", "app/methodology/page.tsx"]) assert.doesNotMatch(readFileSync(new URL(f, root), "utf8"), /\b(certified|compliant)\b/i, f);
+  for (const f of ["lib/atlas/operational.ts", "components/Ops.tsx", "components/readmore/Methodology.tsx"]) assert.doesNotMatch(readFileSync(new URL(f, root), "utf8"), /\b(certified|compliant)\b/i, f);
 });
 
 test("operating signals: combined with complaints 75 : 25; alone when there are too few complaints", () => {

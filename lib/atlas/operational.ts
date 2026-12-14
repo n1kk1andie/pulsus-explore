@@ -284,7 +284,7 @@ export interface UsBanksGroup {
  *  `life`: where they stand on this basis, read by the same engine as Organisational Health from each
  *  institution's own run of scores over at least three years (OpsHistory). Only for 20 or more with states. */
 export interface BasisFigure { n: number; median?: number; hidden?: true; life?: LifeCounts }
-/** How many sit in each life state (shown as Growth, Stability, Renewal, Drift, Decay; keyed by the engine's names) and the average outlook
+/** How many sit in each life state (shown as Growth, Stability, Renewal (Turnaround), Drift, Decay; keyed by the engine's names) and the average outlook
  *  for the next reading. Counts and an average only, never a name; never for a group under 20. */
 export interface LifeCounts { n: number; states: Record<string, number>; outlook: Record<string, number> }
 /** The runs of readings the life states are read from, per basis: first and last period (YYYY-MM). */

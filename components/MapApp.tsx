@@ -25,7 +25,8 @@ import { GOV_NOTE, ORG_ENGAGEMENT_NOTE, ORG_NOTE, orgHealthOf, orgTogether, type
 import { LENSES, NO_FINANCIAL, financialView, lensFromSearch, orgMix, orgSeries, stageMix, withOrgHealth, type LensId } from "../lib/atlas/orgLayer";
 import type { LifeCounts } from "../lib/atlas/operational";
 import { States, LIFE } from "./States";
-/** The front card's stages, in its own order (Growth, Stability, Drift, Decay, Renewal), with the colours used everywhere. */
+import ReadMore, { type ReadMoreItem } from "./ReadMore";
+import { ABOUT_PAGES } from "./AboutNav";
 // The front card's stages bar: the same order and colours as the stage cards.
 const FC_STAGES = LIFE;
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
@@ -349,7 +350,7 @@ function Delta({ n, bare = false }: { n: number; bare?: boolean }) {
 // ── the camera: what part of the map is in view ─────────────────────────────
 interface Cam { cx: number; cy: number; zoom: number }
 
-export default function MapApp({ data, world, ops }: { data: ExploreData; world: World; ops: OpsData }) {
+export default function MapApp({ data, world, ops, readMore }: { data: ExploreData; world: World; ops: OpsData; readMore?: ReadMoreItem[] }) {
   // US banks follow Organisational Health everywhere (map, directory, cards), the financial score kept beside it (lib/atlas/orgLayer.ts).
   const realFin = useMemo(() => Object.fromEntries(data.layers.map((l) => [l.layer, l])) as Record<string, AtlasLayer>, [data]);
   const realOrg = useMemo(() => Object.fromEntries(data.layers.map((l) => [l.layer, withOrgHealth(l, ops.org)])) as Record<string, AtlasLayer>, [data, ops]);
@@ -395,6 +396,8 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   // Organisational Health wherever a place has one side only (orgAt reads US banks' momentum minus disorder on the cards).
   const measure: Measure = "ohi";
   const [sel, setSel] = useState<Sel>(null);
+  /** The front card's stage explanation: which stage is open, if any. */
+  const [stageOn, setStageOn] = useState<string | null>(null);
   // Operational Health: medians by country, sector and US state, from published complaints data and FDIC filings (components/Ops.tsx).
   // Explore names no institution: Operational Health is read from anonymous groups (country × sector; US banks by state).
   const opsCountries = Object.keys(ops.groups);
@@ -1010,6 +1013,10 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   /** Open a place on the map, with its card. */
   const open = (layerId: string, region: string | null) => { setView("map"); choose(layerId, region); };
   const openSector = (id: Sector) => { setSector(id); setSel(null); setStates(null); setView("map"); flyTo(home); };
+  /** The front card's links into the map: one of its three views (the lens is kept in the address, ?lens=…). */
+  const goLens = (k: Lens) => { setLens(k); setSector("all"); setStates(null); setSheet(""); setView("map"); flyTo(home); };
+  /** The map with its sector choice in reach: the first chip takes the focus. */
+  const openSectorChips = () => { openSector(sector); setTimeout(() => (document.querySelector(".xa-chips .xa-chip") as HTMLElement | null)?.focus(), 120); };
   /** A sector card on the Overview: the map, on that sector, with its card open. */
   const openSectorCard = (id: Sector) => {
     const own = realDefs.filter((d) => d.sector === id && !isCountryTotals(real[d.id]));
@@ -1064,7 +1071,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   const orgNow = orgMix(data.layers, ops.org, null);
   const finL = allSectors(realDefs.filter((d) => d.evidence === "financial").map((d) => realFin[d.id]));
   // The line under the headline: Organisational Health quarter by quarter, mixed as the headline is; its last point is the headline.
-  const beats = orgSeries(data.layers, ops.org).map((x) => ({ label: quarter(x.period), v: x.v }));
+  const beats = orgSeries(data.layers, ops.org).map((x) => ({ label: quarter(x.period), v: x.v, n: x.n }));
   // The front card's parts: Financial Health's scope, the stages, and the counts.
   const finScope = (() => { const ls = SECTORS.filter((x) => realDefs.some((d) => d.sector === x.id && d.evidence === "financial" && !isCountryTotals(realOrg[d.id]))).map((x) => x.label.toLowerCase()); return ls.length > 1 ? `${ls.slice(0, -1).join(", ")} and ${ls[ls.length - 1]}`.replace(/^./, (c) => c.toUpperCase()) : ls[0] ?? ""; })();
   const stages = stageMix(data.layers, ops.org);
@@ -1100,9 +1107,9 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <p className="xa-label">The world of business at a glance · {when(allL, allL.asOf)}</p>
         <p className="xa-freebar"><span>Free to use</span> Public data from regulators · <button type="button" className="xa-linkbtn" onClick={() => setSheet("about")}>Sources</button></p>
         <div className="xa-fc-score">
-          <strong style={{ color: orgNow.score != null ? shadeText(orgNow.score) : undefined }}>{orgNow.score ?? "—"}</strong>
+          <button type="button" className="xa-fc-big" onClick={() => goLens("ohi")} aria-label={`Organisational Health ${orgNow.score ?? "not shown"}: open the map, Organisational view`}><strong style={{ color: orgNow.score != null ? shadeText(orgNow.score) : undefined }}>{orgNow.score ?? "—"}</strong></button>
           <div>
-            <h2 className="xa-fc-name">Organisational Health</h2>
+            <h2 className="xa-fc-name"><button type="button" className="xa-fc-go" onClick={() => goLens("ohi")}>Organisational Health<span className="xa-fc-chev" aria-hidden="true">›</span><span className="xa-sr">: open the map, Organisational view</span></button></h2>
             {beats.length > 1 && <p className="xa-fc-move">{moveLine(beats)}</p>}
             <small className="xa-what">Organisational health. Measured.</small>
             <small>Out of 100 · median across {n0(orgNow.n ?? allL.national.n)} organisations</small>
@@ -1110,32 +1117,34 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         </div>
         <Heartbeat points={beats} shade={shade} label="Organisational Health" />
         <div className="xa-fc-pair">
-          <div className="xa-fc-card">
-            <h3>Financial Health</h3>
+          <div className="xa-fc-card is-link">
+            <h3><button type="button" className="xa-fc-go xa-fc-stretch" onClick={() => goLens("fin")}>Financial Health<span className="xa-fc-chev" aria-hidden="true">›</span><span className="xa-sr">: open the map, Financial view</span></button></h3>
             <p className="xa-fc-fig"><b style={{ color: finL.national.ohi != null ? shadeText(finL.national.ohi) : undefined }}>{finL.national.ohi ?? "—"}</b><span>/100</span></p>
             <small>{finScope}, from published financial data</small>
           </div>
-          <div className="xa-fc-card" title={SAME_COUNTRY}>
-            <h3>Operational Health</h3>
+          <div className="xa-fc-card is-link" title={SAME_COUNTRY}>
+            <h3><button type="button" className="xa-fc-go xa-fc-stretch" onClick={() => goLens("ops")}>Operational Health<span className="xa-fc-chev" aria-hidden="true">›</span><span className="xa-sr">: open the map, Operational view</span></button></h3>
             <p className="xa-fc-fig">{(["840", "826"] as const).map((c, i) => { const g = opsGroupAt(c, null), h = g?.complaintsBasis; const v = h ? (h.hidden ? null : h.median) : !g || g.hidden ? null : g.median;
-              return <React.Fragment key={c}>{i > 0 && <span className="xa-fc-sep"> · </span>}<b><span className="xa-fc-cc">{c === "840" ? "US" : "UK"}</span> <span style={{ color: v != null ? shadeText(v) : undefined }}>{v ?? "—"}</span></b></React.Fragment>; })}</p>
+              return <React.Fragment key={c}>{i > 0 && <span className="xa-fc-sep"> · </span>}<button type="button" className="xa-fc-cty" onClick={() => openOps(c)} aria-label={`${c === "840" ? "United States" : "United Kingdom"} ${v ?? "not shown"}: open its Operational Health card on the map`}><b><span className="xa-fc-cc">{c === "840" ? "US" : "UK"}</span> <span style={{ color: v != null ? shadeText(v) : undefined }}>{v ?? "—"}</span></b></button></React.Fragment>; })}</p>
             <small>From complaints data, each within its own country; no combined figure</small>
           </div>
         </div>
         {stages.n > 0 && (
           <div className="xa-life xa-fc-stages">
             <p className="xa-label">Organisations · stages</p>
-            <div className="xa-life-bar" role="img" aria-label={`Stages: ${FC_STAGES.map((s) => `${s.label} ${pctOf(s.id)}%`).join(", ")}, of ${n0(stages.n)} organisations`}>{FC_STAGES.map((s) => (stages.counts[s.id] ? <i key={s.id} className={s.cls} style={{ flexGrow: stages.counts[s.id] }} /> : null))}</div>
-            <ul className="xa-fc-legend">{FC_STAGES.map((s) => <li key={s.id}><b className={s.cls} aria-hidden="true" />{s.label} <span>{pctOf(s.id)}%</span></li>)}</ul>
+            {/* The bar, for pointers; the legend under it is the same choice, as buttons, for everyone. */}
+            <div className="xa-life-bar xa-fc-bar" aria-hidden="true">{FC_STAGES.map((s) => (stages.counts[s.id] ? <i key={s.id} className={`${s.cls}${stageOn === s.id ? " on" : ""}`} style={{ flexGrow: stages.counts[s.id] }} onClick={() => setStageOn(stageOn === s.id ? null : s.id)} /> : null))}</div>
+            <ul className="xa-fc-legend" aria-label={`Stages of ${n0(stages.n)} organisations`}>{FC_STAGES.map((s) => <li key={s.id}><button type="button" aria-pressed={stageOn === s.id} aria-controls="xa-fc-say" onClick={() => setStageOn(stageOn === s.id ? null : s.id)}><b className={s.cls} aria-hidden="true" />{s.label} <span>{pctOf(s.id)}%</span></button></li>)}</ul>
+            <p className="xa-fc-say" id="xa-fc-say" aria-live="polite">{(() => { const st = FC_STAGES.find((x) => x.id === stageOn); return st ? <><b>{st.label}</b>: {st.say}. {n0(stages.counts[st.id] ?? 0)} organisations.</> : <span className="xa-muted">Tap a stage to see what it means.</span>; })()}</p>
             <small className="xa-muted">Stages for {n0(stages.n)} organisations{stages.n < allL.national.n ? ` of ${n0(allL.national.n)}; the others have no stage yet` : ""}.</small>
           </div>
         )}
         <ul className="xa-stats xa-fc-counts" aria-label="What Explore covers">
-          <li><Ico d={I_ORGS} size={18} /><b>{n0(allL.national.n)}</b><small>organisations</small></li>
-          <li title={shownWhere}><Ico d={I_GLOBE} size={18} /><b>{countriesN}</b><small>countries</small></li>
-          <li title={sectorCards.map(({ x }) => x.label).join(", ")}><Ico d={I_SECTORS} size={18} /><b>{sectorCards.length}</b><small>sectors</small></li>
+          <li><button type="button" onClick={() => setView("directory")} aria-label={`${n0(allL.national.n)} organisations: open the directory`}><Ico d={I_ORGS} size={18} /><b>{n0(allL.national.n)}</b><small>organisations</small></button></li>
+          <li title={shownWhere}><button type="button" onClick={() => openSector("all")} aria-label={`${countriesN} countries: open the map`}><Ico d={I_GLOBE} size={18} /><b>{countriesN}</b><small>countries</small></button></li>
+          <li title={sectorCards.map(({ x }) => x.label).join(", ")}><button type="button" onClick={openSectorChips} aria-label={`${sectorCards.length} sectors: open the map's sector choice`}><Ico d={I_SECTORS} size={18} /><b>{sectorCards.length}</b><small>sectors</small></button></li>
         </ul>
-        {totalsUndertakings > 0 && <p className="xa-muted small xa-fc-note">Individual organisations. European insurance is read from country totals covering {n0(totalsUndertakings)} more undertakings, not counted here.</p>}
+        {totalsUndertakings > 0 && <p className="xa-muted small xa-fc-note">Individual organisations. European insurance is read from <a href="/sources#eu-insurers">country totals</a> covering {n0(totalsUndertakings)} more undertakings, not counted here.</p>}
         <p className="xa-fc-links"><a href="/methodology">Methodology</a> · <a href="/sources">Data sources</a></p>
         <div className="xa-btns"><button className="xa-btn ghost" onClick={() => openSector("all")}>Open the map ›</button><button className="xa-btn ghost" onClick={() => { setLens("ops"); setSector("all"); setView("map"); flyTo(home); }}>Operational Health ›</button><button className="xa-btn ghost" onClick={() => setView("directory")}>Browse the directory</button></div>
         <details className="xa-how"><summary>How these scores work</summary>
@@ -1321,12 +1330,9 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <p className="xa-about-line"><b>Explore looks across organisations. Platform looks within yours.</b></p>
         <div className="xa-sub-sec">
           <h3>Read more</h3>
-          <ul className="xa-about-links">
-            <li><a href="/about">About Explore</a><small>What it does and why it matters.</small></li>
-            <li><a href="/about#scores">Understanding the scores</a><small>Organisational, Financial and Operational Health, the five stages and the map&apos;s three views, in plain words.</small></li>
-            <li><a href="/methodology">Methodology</a><small>How the scores are calculated and weighted, their limits, and how to rebuild them.</small></li>
-            <li><a href="/sources">Data sources &amp; licences</a><small>Each publisher, the period it covers, its licence and its caveats.</small></li>
-          </ul>
+          {readMore?.length ? <ReadMore items={readMore} /> : (
+            <ul className="xa-about-links">{ABOUT_PAGES.map((p) => <li key={p.href}><a href={p.href}>{p.label}</a></li>)}</ul>
+          )}
           <NamedOnPlatform />
           <p className="xa-legend"><span className="xa-scale"><i />Organisational Health, 0 to 100</span><span><b className="xa-sw-limited" />Limited sample ({SHOW_MIN}–{RANK_MIN - 1}), not ranked</span><span><b style={{ background: COLOR.few }} />Too few for a median (under {SHOW_MIN})</span><span><b style={{ background: COLOR.next }} />Coming next</span><span><b className="xa-k-totals" />Country-level reading from country totals (European insurance), not a median</span></p>
           <p className="xa-muted">Every place is scored out of 100. Explore does not sort scores into bands or categories: the colour moves smoothly from red at 0, through amber, to green at 100.</p>

@@ -77,18 +77,18 @@ test("one side only: that side alone, with the note", () => {
 });
 
 test("the front page and the method page: the tagline, the parts shown separately, the notes, the plain test sentence", () => {
-  const app = src("components/MapApp.tsx"), meth = src("app/methodology/page.tsx");
+  const app = src("components/MapApp.tsx"), meth = src("components/readmore/Methodology.tsx");
   assert.match(app, /<small className="xa-what">Organisational health\. Measured\.<\/small>/);
   assert.match(app, /const orgNow = orgMix\(data\.layers, ops\.org, null\);/);
-  assert.match(app, /<h3>Financial Health<\/h3>/);
+  assert.match(app, /<h3><button type="button" className="xa-fc-go xa-fc-stretch" onClick=\{\(\) => goLens\("fin"\)\}>Financial Health</);
   assert.match(app, /<dt>Financial Health<\/dt>/);
   assert.match(app, /\{ORG_ENGAGEMENT_NOTE\}/);
   assert.equal(O.ORG_ENGAGEMENT_NOTE, "Staff engagement isn't public, so momentum is built from financial throughput and soundness.");
-  assert.match(meth, /id="organisational"/);
+  assert.match(meth, /\{ id: "organisational", title: <>Organisational Health: momentum minus disorder<\/>/);
   assert.match(meth, /that were not used to set it up/);
   assert.deepEqual({ ...O.ORG_TEST }, { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.15 });
-  for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "app/methodology/page.tsx", "app/technology/page.tsx", "lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts"]) {
+  for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "components/readmore/Methodology.tsx", "app/technology/page.tsx", "lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts"]) {
     assert.doesNotMatch(src(f), /\b(certified|compliant|proven|validated)\b/i, f);
   }
-  for (const f of ["lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts", "app/methodology/page.tsx"]) assert.doesNotMatch(src(f), /patent/i, `${f}: the new method adds no patent wording`);
+  for (const f of ["lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts", "components/readmore/Methodology.tsx"]) assert.doesNotMatch(src(f), /patent/i, `${f}: the new method adds no patent wording`);
 });

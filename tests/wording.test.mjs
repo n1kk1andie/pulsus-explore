@@ -22,7 +22,7 @@ test("no user-facing text in Explore says \"assessment\"", () => {
 });
 
 test("the scores are still said not to be official regulatory ratings", () => {
-  for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "app/technology/page.tsx", "app/methodology/page.tsx"]) {
+  for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "app/technology/page.tsx", "components/readmore/Methodology.tsx"]) {
     assert.match(readFileSync(join(root, f), "utf8"), /They are not official regulatory ratings\./, f);
   }
 });

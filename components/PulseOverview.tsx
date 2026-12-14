@@ -7,6 +7,8 @@
 // built from anonymous score lists, and every tile is a median.
 import React, { useEffect, useRef, useState } from "react";
 import { shadeText } from "./Ops";
+import { beatKey, beatReading, type Beat } from "../lib/atlas/beat";
+export { beatReading, type Beat };
 
 /** A score's colour, red through amber to green (the same scale as the map). */
 export type Shade = (v: number) => string;
@@ -28,7 +30,6 @@ function useSeen<T extends Element>(): [React.RefObject<T>, boolean] {
 
 // ── Heartbeat ────────────────────────────────────────────────────────────────
 
-export interface Beat { label: string; v: number }
 
 /** One plain sentence on the line, by fixed rules. */
 export function beatSentence(points: Beat[]): string {
@@ -54,9 +55,12 @@ export function moveLine(points: Beat[]): string {
   return fromLow >= 1 && low !== last ? `${move} · ${fromLow} above the ${low.label.slice(-4)} low` : move;
 }
 
+/** The line, quarter by quarter. Hover or tap it, or focus it and use the arrow keys, to read each quarter's value and
+ *  count in the line under it (which keeps its place, so nothing moves). */
 export function Heartbeat({ points, shade, label = "Organisational Health" }: { points: Beat[]; shade: Shade; label?: string }) {
   const [ref, seen] = useSeen<SVGSVGElement>();
   const [narrow, setNarrow] = useState(false);
+  const [at, setAt] = useState<number | null>(null);
   useEffect(() => { const q = window.matchMedia("(max-width: 640px)"); const on = () => setNarrow(q.matches); on(); q.addEventListener("change", on); return () => q.removeEventListener("change", on); }, []);
   if (points.length < 2) return null;
   const w = narrow ? 400 : 720, h = narrow ? 190 : 170, pad = { l: 6, r: 44, t: 26, b: 26 };
@@ -69,22 +73,38 @@ export function Heartbeat({ points, shade, label = "Organisational Health" }: { 
   const last = points.length - 1;
   const lowI = vs.indexOf(Math.min(...vs));
   const years = points.map((p, i) => ({ i, y: p.label.slice(-4) })).filter((p, k, a) => k > 0 && p.y !== a[k - 1].y);
+  const cur = at ?? last;
+  // The nearest quarter to where the pointer is.
+  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect(); if (!r.width) return;
+    const vx = ((e.clientX - r.left) / r.width) * w;
+    setAt(Math.max(0, Math.min(last, Math.round(((vx - pad.l) / (w - pad.l - pad.r)) * last))));
+  };
+  const key = (e: React.KeyboardEvent) => { const to = beatKey(e.key, cur, last); if (to === undefined) return; e.preventDefault(); setAt(to); };
+  const summary = `Median ${label} by quarter, ${points[0].label} to ${points[last].label}: from ${points[0].v} to ${points[last].v}; lowest ${vs[lowI]} in ${points[lowI].label}.`;
   return (
-    <svg ref={ref} className={`xa-beat${seen ? " is-on" : ""}`} viewBox={`0 0 ${w} ${h}`} role="img"
-      aria-label={`Median ${label} by quarter, ${points[0].label} to ${points[last].label}: from ${points[0].v} to ${points[last].v}; lowest ${vs[lowI]} in ${points[lowI].label}.`}>
-      <defs>
-        <linearGradient id="xa-beat-g" x1="0" x2="1" y1="0" y2="0">
-          {points.map((p, i) => <stop key={i} offset={`${(x(i) / w) * 100}%`} stopColor={shade(p.v)} />)}
-        </linearGradient>
-      </defs>
-      {years.map((t) => <g key={t.y}><line x1={x(t.i)} x2={x(t.i)} y1={pad.t - 8} y2={h - pad.b} className="xa-beat-yr" /><text x={x(t.i) + 4} y={h - 8} className="xa-beat-ax">{t.y}</text></g>)}
-      <path d={`${d} L${x(points.length - 1)},${h - pad.b} L${x(0)},${h - pad.b} Z`} className="xa-beat-area" style={{ fill: "url(#xa-beat-g)" }} />
-      <path d={d} className="xa-beat-line" pathLength={1} style={{ stroke: "url(#xa-beat-g)" }} />
-      {lowI !== last && <g className="xa-beat-note"><circle cx={x(lowI)} cy={y(vs[lowI])} r="3.5" /><text x={x(lowI)} y={y(vs[lowI]) + 18} textAnchor="middle">low {vs[lowI]} · {points[lowI].label}</text></g>}
-      <circle cx={x(last)} cy={y(vs[last])} r="9" className="xa-beat-ring" style={{ fill: shade(vs[last]) }} />
-      <circle cx={x(last)} cy={y(vs[last])} r="4.5" className="xa-beat-now" style={{ fill: shade(vs[last]) }} />
-      <text x={x(last) + 13} y={y(vs[last]) + 5} className="xa-beat-val">{vs[last]}</text>
-    </svg>
+    <div className="xa-beat-wrap">
+      <div className="xa-beat-focus" role="slider" tabIndex={0} aria-label={`${summary} Use the arrow keys to read each quarter.`}
+        aria-valuemin={0} aria-valuemax={last} aria-valuenow={cur} aria-valuetext={beatReading(points, cur)} onKeyDown={key}>
+        <svg ref={ref} className={`xa-beat${seen ? " is-on" : ""}`} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"
+          onPointerMove={(e) => { if (e.pointerType === "mouse") pick(e); }} onPointerDown={pick} onPointerLeave={(e) => { if (e.pointerType === "mouse") setAt(null); }}>
+          <defs>
+            <linearGradient id="xa-beat-g" x1="0" x2="1" y1="0" y2="0">
+              {points.map((p, i) => <stop key={i} offset={`${(x(i) / w) * 100}%`} stopColor={shade(p.v)} />)}
+            </linearGradient>
+          </defs>
+          {years.map((t) => <g key={t.y}><line x1={x(t.i)} x2={x(t.i)} y1={pad.t - 8} y2={h - pad.b} className="xa-beat-yr" /><text x={x(t.i) + 4} y={h - 8} className="xa-beat-ax">{t.y}</text></g>)}
+          <path d={`${d} L${x(points.length - 1)},${h - pad.b} L${x(0)},${h - pad.b} Z`} className="xa-beat-area" style={{ fill: "url(#xa-beat-g)" }} />
+          <path d={d} className="xa-beat-line" pathLength={1} style={{ stroke: "url(#xa-beat-g)" }} />
+          {lowI !== last && <g className="xa-beat-note"><circle cx={x(lowI)} cy={y(vs[lowI])} r="3.5" /><text x={x(lowI)} y={y(vs[lowI]) + 18} textAnchor="middle">low {vs[lowI]} · {points[lowI].label}</text></g>}
+          {at !== null && at !== last && <g className="xa-beat-at"><line x1={x(at)} x2={x(at)} y1={pad.t - 8} y2={h - pad.b} /><circle cx={x(at)} cy={y(vs[at])} r="5" style={{ fill: shade(vs[at]) }} /></g>}
+          <circle cx={x(last)} cy={y(vs[last])} r="9" className="xa-beat-ring" style={{ fill: shade(vs[last]) }} />
+          <circle cx={x(last)} cy={y(vs[last])} r="4.5" className="xa-beat-now" style={{ fill: shade(vs[last]) }} />
+          <text x={x(last) + 13} y={y(vs[last]) + 5} className="xa-beat-val">{vs[last]}</text>
+        </svg>
+      </div>
+      <p className="xa-beat-read" aria-hidden="true">{beatReading(points, cur)}</p>
+    </div>
   );
 }
 

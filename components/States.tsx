@@ -1,4 +1,4 @@
-// Where a place's organisations stand (Growth, Stability, Renewal, Drift, Decay) and the outlook for
+// Where a place's organisations stand (Growth, Stability, Renewal (Turnaround), Drift, Decay) and the outlook for
 // the next reading: Organisational Health's cards and Operational Health's alike. Counts and an average
 // only: no organisation is named.
 import React from "react";
@@ -11,7 +11,7 @@ const n0 = (x: number) => x.toLocaleString("en-US");
 export const LIFE: { id: string; label: string; say: string; cls: string }[] = [
   { id: "Growth", label: "Growth", say: "getting stronger", cls: "is-growth" },
   { id: "Steady", label: "Stability", say: "holding its level", cls: "is-steady" },
-  { id: "Turnaround", label: "Renewal", say: "recovering after a weak spell", cls: "is-turn" },
+  { id: "Turnaround", label: "Renewal (Turnaround)", say: "recovering after a weak spell", cls: "is-turn" },
   { id: "Drift", label: "Drift", say: "slipping", cls: "is-drift" },
   { id: "Distress", label: "Decay", say: "under strain", cls: "is-distress" },
 ];

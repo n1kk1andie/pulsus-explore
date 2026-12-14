@@ -6,6 +6,7 @@ import { factsOf, periodLabel } from "../../lib/atlas/facts";
 import { isOdbl, licenceTitle } from "../../lib/atlas/layers";
 import { BAND_LABEL, BROAD_MIN, RANK_MIN, SHOW_MIN } from "../../lib/atlas/bands";
 import ThemeSwitch from "../../components/ThemeSwitch";
+import { AppTabs } from "../../components/calculators/AppNav";
 import Globe, { type GlobePlace } from "../../components/Globe";
 import "./technology.css";
 import PageLd from "../../components/PageLd";
@@ -370,6 +371,7 @@ export default function Technology() {
         <p>A product of Tumblehill Labs, a product studio of Tumblehill Holdings LLC.</p>
         <p className="tk-foot-links"><a href="/">Explore</a><a href="/calculators">Calculators</a><a href="/privacy">Privacy</a><a href="https://executive.pulsus.tech/legal/terms">Terms of Use</a></p>
       </footer>
+      <AppTabs here="gear" />
     </div>
   );
 }

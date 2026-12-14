@@ -1,4 +1,4 @@
-// Operational Health's life states (shown as Growth, Stability, Renewal, Drift, Decay; keyed by the engine's names) and outlook: read by the
+// Operational Health's life states (shown as Growth, Stability, Renewal (Turnaround), Drift, Decay; keyed by the engine's names) and outlook: read by the
 // same engine as Organisational Health from each institution's own run of Operational Health scores, kept
 // per basis (complaints data; operating signals), never blended, counts only, never for a group under 20.
 import { test } from "node:test";
@@ -84,10 +84,10 @@ test("the cards label each states block with its basis and say what it is read f
   assert.match(src, /<BasisStates basis=\{g\.operating\} shown=\{BASIS_O\} many="banks" from=\{FROM_O\} caveat=\{OP_STATES_CAVEAT\} \/>/);
   assert.match(src, /<BasisStates basis=\{usBanks\.g\.operating\} shown=\{BASIS_O\}/);
   assert.match(src, /OP_STATES_CAVEAT = `Operating states use a rolling four-quarter average of each signal/);
-  assert.match(readFileSync(new URL("app/methodology/page.tsx", root), "utf8"), /Operating states use a rolling four-quarter average\./);
+  assert.match(readFileSync(new URL("components/readmore/Methodology.tsx", root), "utf8"), /Operating states use a rolling four-quarter average\./);
   const card = readFileSync(new URL("components/States.tsx", root), "utf8");
   assert.match(card, /Read from \{from \?\? "each organisation's own run of published figures"\} over at least three years\. Counts only: no organisation is named\./);
-  for (const f of ["components/Ops.tsx", "components/States.tsx", "app/methodology/page.tsx"]) {
+  for (const f of ["components/Ops.tsx", "components/States.tsx", "components/readmore/Methodology.tsx"]) {
     const t = readFileSync(new URL(f, root), "utf8");
     assert.doesNotMatch(t, /certified|compliant|patent|Astrum|\bGeo\b/i, f);
   }
@@ -104,6 +104,6 @@ test("no institution is named: every bank in the FDIC's list and every firm in e
   }
   const NAMES = [...names].filter((n) => n.length >= 6);
   assert.ok(NAMES.length > 300);
-  const shipped = [readFileSync(new URL("lib/atlas/data/operational.json", root), "utf8"), readFileSync(new URL("components/Ops.tsx", root), "utf8"), readFileSync(new URL("components/States.tsx", root), "utf8"), readFileSync(new URL("app/methodology/page.tsx", root), "utf8")].join("\n").toLowerCase();
+  const shipped = [readFileSync(new URL("lib/atlas/data/operational.json", root), "utf8"), readFileSync(new URL("components/Ops.tsx", root), "utf8"), readFileSync(new URL("components/States.tsx", root), "utf8"), readFileSync(new URL("components/readmore/Methodology.tsx", root), "utf8")].join("\n").toLowerCase();
   for (const n of NAMES) assert.ok(!shipped.includes(n.toLowerCase()), `names ${n}`);
 });

@@ -221,7 +221,7 @@ for (const [id, S] of Object.entries(SCORES)) {
 // ── today: D2/D3 stage shares and persistence, with the in-sample settings ──
 {
   const LAST = "20260930", PS = Array.from({ length: 18 }, (_, k) => qOf(qIdx(LAST) - 17 + k));
-  const SHOWN = { Growth: "Growth", Steady: "Stability", Drift: "Drift", Distress: "Decay", Turnaround: "Renewal" };
+  const SHOWN = { Growth: "Growth", Steady: "Stability", Drift: "Drift", Distress: "Decay", Turnaround: "Renewal (Turnaround)" };
   report.today = {};
   for (const which of ["d2", "d3"]) {
     const runs = [...at(LAST).keys()].map((c) => {

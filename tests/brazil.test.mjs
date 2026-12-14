@@ -52,9 +52,9 @@ test("the Technology page's facts carry the licence and the states", () => {
 });
 
 test("the notice and the licence link are on every page that shows the Brazil figures; the data can be downloaded", () => {
-  const map = read("components/MapApp.tsx"), tech = read("app/technology/page.tsx"), meth = read("app/methodology/page.tsx"), route = read("app/data/brazil/route.ts");
+  const map = read("components/MapApp.tsx"), tech = read("app/technology/page.tsx"), meth = read("components/readmore/Methodology.tsx"), route = read("app/data/brazil/route.ts");
   assert.match(map, /\{l\.attribution\} The figures Explore publishes from it are made available under the <a href=\{l\.url\}>Open Database License \(ODbL\) 1\.0<\/a>/);
-  assert.match(read("app/sources/page.tsx"), /lc\.attribution/);   // the Data sources & licences page
+  assert.match(read("components/readmore/Sources.tsx"), /lc\.attribution/);   // the Data sources & licences page
   assert.match(tech, /The Brazil layer data published by Explore is made available under the <a href="https:\/\/opendatacommons\.org\/licenses\/odbl\/1-0\/">Open Database License \(ODbL\) 1\.0<\/a>/);
   assert.match(tech, /s\.licence\.attribution/);
   assert.match(meth, /href="\/sources"/);   // the method page points to the sources page, which carries the notice

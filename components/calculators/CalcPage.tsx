@@ -30,7 +30,7 @@ export default function CalcPage({ path, name, description, title, lead, back = 
   path: string; name: string; description: string; title: string; lead: ReactNode; back?: { href: string; label: string }; children: ReactNode;
 }) {
   return (
-    <main className="pz pz-xp-page pzc"><PageLd path={path} name={name} description={description} />
+    <main className="pz pz-xp-page pzc pz-app"><PageLd path={path} name={name} description={description} />
       <div className="pz-main pz-xp-main" style={{ maxWidth: 860 }}>
         <div className="pzc-top">
           <AppBrand />
