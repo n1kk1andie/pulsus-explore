@@ -34,8 +34,8 @@ export const LENSES = [
 export type LensId = (typeof LENSES)[number]["id"];
 /** The lens a link asks for (?lens=financial or ?lens=operational); otherwise Organisational. */
 export const lensFromSearch = (search: string): LensId => { const p = new URLSearchParams(search).get("lens"); return LENSES.find((x) => x.param && x.param === p)?.id ?? "ohi"; };
-/** What a group shows in the Financial lens when its source publishes no financial data (government agencies). */
-export const NO_FINANCIAL = "No published financial data.";
+/** What a group shows in the Financial lens when the current method uses no financial measures for it (government agencies). */
+export const NO_FINANCIAL = "Financial measures aren't used for government agencies yet.";
 /** A layer as the Financial lens reads it: its published financial score (as built, before Organisational Health); a layer
  *  read from operational measures (evidence other than "financial") has no financial score, so every group is greyed. */
 export function financialView(l: AtlasLayer, evidence: string): AtlasLayer {

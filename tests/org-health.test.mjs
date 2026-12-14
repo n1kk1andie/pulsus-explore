@@ -69,7 +69,8 @@ test("map and card agree for US banks: the layer the map colours carries the sam
 
 test("one side only: that side alone, with the note", () => {
   assert.deepEqual(O.orgHealthOf(null, null, 52), { score: 52, basis: "operational", note: O.ORG_NOTE.operational });
-  assert.equal(O.ORG_NOTE.operational, "Based on operational data only; no published financial data.");
+  assert.equal(O.ORG_NOTE.operational, "Based on operational data only, so not directly comparable with scores that combine both sides. Financial measures aren't used for government agencies yet.");
+  assert.equal(O.ORG_NOTE.financial, "Based on financial data only, so not directly comparable with scores that combine both sides.");
   assert.equal(O.orgHealthOf(null, 70, null).basis, "financial");
   const t = O.orgTogether([{ n: 100, org: O.orgHealthOf(50, 80, null) }, { n: 300, org: O.orgHealthOf(null, 70, null) }]);
   assert.equal(t.score, Math.round((50 * 100 + 70 * 300) / 400));
@@ -82,7 +83,7 @@ test("the front page and the method page: the tagline, the parts shown separatel
   assert.match(app, /Financial Health <b/);
   assert.match(app, /<dt>Financial Health<\/dt>/);
   assert.match(app, /\{ORG_ENGAGEMENT_NOTE\}/);
-  assert.equal(O.ORG_ENGAGEMENT_NOTE, "Staff engagement isn't public, so momentum is built from financial throughput and soundness: growth, efficiency, loan quality and capital.");
+  assert.equal(O.ORG_ENGAGEMENT_NOTE, "Staff engagement isn't public, so momentum is built from financial throughput and soundness.");
   assert.match(meth, /id="organisational"/);
   assert.match(meth, /that were not used to set it up/);
   assert.deepEqual({ ...O.ORG_TEST }, { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.15 });

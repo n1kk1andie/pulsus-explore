@@ -319,6 +319,10 @@
 .xa.is-light .xa-h2.is-up{color:var(--good)}.xa.is-light .xa-h2.is-down{color:var(--bad)}.xa.is-light .xa-h2.is-hot{color:#b47a00}
 .xa-kind{margin:0}
 .xa-principles{margin:4px 0 0;padding-left:18px}
+.xa-about-line{font:700 18px/1.35 Sora,sans-serif;margin:14px 0;padding-left:12px;border-left:4px solid var(--brand,#d0284a)}
+.xa-about-links{list-style:none;padding:0;margin:6px 0}
+.xa-about-links li{margin:0 0 8px}
+.xa-about-links small{display:block;color:var(--mute);font-size:12px}
 .xa-principles li{font-size:14.5px;margin:0 0 8px}
 /* "Pulsus Platform": the last word in Pulsus red */
 .xa .xa-red{color:var(--accent)}

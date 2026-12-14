@@ -263,7 +263,7 @@ export default function Technology() {
               <h2 id="score-h">The score</h2>
               <p className="tk-lede">Each institution is scored out of 100 from the figures its regulator publishes. Each indicator is measured against its own fixed levels, over up to three years.</p>
               <p>Each organisation is scored from regulatory indicators taken or calculated from its source’s published figures. The figure Explore shows for a place is the median of the scores of its organisations.</p>
-              <p>Each indicator is compared with its own fixed range from weak to strong, the same for every organisation. For some, higher is stronger, such as return on assets and capital; for others, lower is stronger, such as costs, problem loans, loans 30–89 days past due and charge-offs. The Pulsus engine combines them into one score, calculated the same way for every place.</p>
+              <p>Each indicator is compared with its own fixed range from weak to strong, the same for every organisation in that dataset. For some, higher is stronger, such as return on assets and capital; for others, lower is stronger, such as costs, problem loans, loans 30–89 days past due and charge-offs. The Pulsus engine combines them into one score, calculated the same way for every place in that dataset.</p>
               <ul className="tk-props">
                 <li><b>Out of 100</b><span>A common 0 to 100 range. Each sector is read against its own indicators and fixed levels, so comparisons across sectors are indicative.</span></li>
                 <li><b>Median per place</b><span>The middle organisation’s score, not an average that a few outliers can pull.</span></li>

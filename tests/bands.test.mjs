@@ -31,9 +31,9 @@ test("each band boundary: 9, 10, 19, 20, 49, 50", () => {
 
 test("the labels, with their counts", () => {
   assert.deepEqual(BAND_LABEL, { insufficient: "Insufficient data", limited: "Limited sample", moderate: "Moderate sample", broad: "Broad sample" });
-  assert.equal(sampleText(6), "6 institutions — too few for an average");
-  assert.equal(sampleText(1, "banks", "bank"), "1 bank — too few for an average");
-  assert.equal(sampleText(9), "9 institutions — too few for an average");
+  assert.equal(sampleText(6), "6 institutions — too few for a median");
+  assert.equal(sampleText(1, "banks", "bank"), "1 bank — too few for a median");
+  assert.equal(sampleText(9), "9 institutions — too few for a median");
   assert.equal(sampleText(10), "Limited sample · 10 institutions");
   assert.equal(sampleText(14), "Limited sample · 14 institutions");
   assert.equal(sampleText(19, "credit unions"), "Limited sample · 19 credit unions");

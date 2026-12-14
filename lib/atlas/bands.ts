@@ -4,7 +4,7 @@
 // Operational Health medians. Pure, so it is tested directly
 // (tests/bands.test.mjs).
 //
-//   1–9    no average: only the count ("6 banks — too few for an average")
+//   1–9    no average: only the count ("6 banks — too few for a median")
 //   10–19  the average, as a limited sample: never ranked or compared
 //   20–49  the average, a moderate sample
 //   50+    the average, a broad sample
@@ -42,9 +42,9 @@ export const bandClass = (n: number) => (n < SHOW_MIN ? "is-few" : n < RANK_MIN 
 
 const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 /** The label beside an average: "Limited sample · 14 institutions"; below SHOW_MIN,
- *  the count alone: "6 institutions — too few for an average". */
+ *  the count alone: "6 institutions — too few for a median". */
 export function sampleText(n: number, many = "institutions", one = "institution"): string {
-  return canShow(n) ? `${BAND_LABEL[bandOf(n)]} · ${count(n, one, many)}` : `${count(n, one, many)} — too few for an average`;
+  return canShow(n) ? `${BAND_LABEL[bandOf(n)]} · ${count(n, one, many)}` : `${count(n, one, many)} — too few for a median`;
 }
 
 /** An ordering that ranks: the groups with RANK_MIN or more first, by `by`;

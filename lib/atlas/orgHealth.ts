@@ -3,7 +3,7 @@
 // definition: the build (scripts/operational/org.mjs), the back-tests (scripts/operational/backtest-oos.mjs) and the app
 // all read it, so they cannot drift apart.
 //
-//   Momentum   the financial side: growth, efficiency, loan quality and capital, from the FDIC's quarterly call reports.
+//   Momentum   the financial side (ORG_INPUTS), from the FDIC's quarterly call reports.
 //   Disorder   the operational side: complaints relative to size, where the CFPB publishes them for the bank.
 //
 // Each input is scaled against ONE fixed reference (ORG_REF): its median and spread over every US bank-quarter from
@@ -58,11 +58,11 @@ export const ORG_STATES_SHOWN = true;
 export const ORG_TEST = { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.15 } as const;
 
 /** Said wherever momentum is explained. */
-export const ORG_ENGAGEMENT_NOTE = "Staff engagement isn't public, so momentum is built from financial throughput and soundness: growth, efficiency, loan quality and capital.";
+export const ORG_ENGAGEMENT_NOTE = "Staff engagement isn't public, so momentum is built from financial throughput and soundness.";
 /** Where a group has one side only: that side alone, with a short note. */
 export const ORG_NOTE = {
-  operational: "Based on operational data only; no published financial data.",
-  financial: "Based on financial data only; no published operational data by quarter for this group.",
+  operational: "Based on operational data only, so not directly comparable with scores that combine both sides. Financial measures aren't used for government agencies yet.",
+  financial: "Based on financial data only, so not directly comparable with scores that combine both sides.",
 } as const;
 
 const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };

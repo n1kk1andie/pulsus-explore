@@ -44,7 +44,7 @@ test("each carries its licence, the attribution it asks for, and the date its te
   for (const l of [ca, uk]) { assert.match(l.licence.checked, /^\d{4}-\d{2}-\d{2}$/); assert.ok(!isOdbl(l.licence)); assert.equal(licenceTitle(l.licence), l.licence.title); }
   // Shown wherever the layer's source is: the card's indicators, the sources list and the Technology page.
   assert.match(app, /Licence: <a href=\{l\.url\}>\{licenceTitle\(l\)\}<\/a>/);
-  assert.match(app, /licenceTitle\(lc\)/);
+  assert.match(src("app/sources/page.tsx"), /licenceTitle\(lc\)/);
   assert.match(src("app/technology/page.tsx"), /licenceTitle\(s\.licence\)/);
   const f = factsOf(LAYERS.map((d) => withLimited(layer(d.id))), LAYERS, SECTORS);
   for (const id of ["ca-insurers", "uk-government"]) assert.equal(f.sources.find((s) => s.id === id).licence.attribution, layer(id).licence.attribution);

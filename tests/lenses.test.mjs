@@ -40,7 +40,7 @@ test("government agencies are greyed in Financial, with the note; never given a 
     const v = financialView(data(d.id), d.evidence);
     for (const g of [v.national, ...Object.values(v.regions)]) { assert.equal(g.hidden, true, d.id); assert.equal(g.nofin, true, d.id); assert.equal(g.ohi, undefined, d.id); }
   }
-  assert.equal(NO_FINANCIAL, "No published financial data.");
+  assert.equal(NO_FINANCIAL, "Financial measures aren't used for government agencies yet.");
   // In All sectors, a place with government only is greyed as "no financial data", not "too few".
   const uk = financialView(data("uk-government"), "operational-limited");
   assert.equal(allSectors([uk]).regions["826"].nofin, true);
