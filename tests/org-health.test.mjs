@@ -78,7 +78,7 @@ test("one side only: that side alone, with the note", () => {
 test("the front page and the method page: the tagline, the parts shown separately, the notes, the plain test sentence", () => {
   const app = src("components/MapApp.tsx"), meth = src("app/methodology/page.tsx");
   assert.match(app, /<small className="xa-what">Organisational health\. Measured\.<\/small>/);
-  assert.match(app, /const orgNow = orgAt\(ALL, null, null\);/);
+  assert.match(app, /const orgNow = orgMix\(data\.layers, ops\.org, null\);/);
   assert.match(app, /Financial Health <b/);
   assert.match(app, /<dt>Financial Health<\/dt>/);
   assert.match(app, /\{ORG_ENGAGEMENT_NOTE\}/);
