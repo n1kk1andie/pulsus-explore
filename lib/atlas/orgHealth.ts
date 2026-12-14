@@ -59,6 +59,8 @@ export const ORG_TEST = { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc
 
 /** Said wherever momentum is explained. */
 export const ORG_ENGAGEMENT_NOTE = "Staff engagement isn't public, so momentum is built from financial throughput and soundness.";
+/** Government agencies' Organisational Health, said plainly wherever it is shown. */
+export const GOV_NOTE = "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of organisational health.";
 /** Where a group has one side only: that side alone, with a short note. */
 export const ORG_NOTE = {
   operational: "Based on operational data only, so not directly comparable with scores that combine both sides. Financial measures aren't used for government agencies yet.",

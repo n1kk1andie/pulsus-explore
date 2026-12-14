@@ -9,6 +9,7 @@ import ThemeSwitch from "../../components/ThemeSwitch";
 import Globe, { type GlobePlace } from "../../components/Globe";
 import "./technology.css";
 import PageLd from "../../components/PageLd";
+import { GOV_NOTE, ORG_TEST } from "../../lib/atlas/orgHealth";
 
 // How Pulsus Explore works: the public account of its data, score, checks and
 // privacy. Every figure on it is worked out from the layers at build time
@@ -152,13 +153,14 @@ export default function Technology() {
           <div className="tk-hero-globe"><Globe places={globePlaces} /></div>
           <p className="tk-eyebrow">Technology</p>
           <h1>How Pulsus Explore works</h1>
-          <p className="tk-deck">Explore is a free map of organisational health across sectors and places, read from the figures regulators and governments publish. This page sets out where the data comes from, how the score is formed, how the figures are checked, and what Explore does with your visit.</p>
+          <p className="tk-deck">Pulsus Explore measures organisational health across countries and sectors using publicly available regulatory and government data. Here we explain the data, the scoring method, how it was tested, and its limits.</p>
           <dl className="tk-stats">
             <div><dt>Organisations read</dt><dd>{n0(f.organisations)}</dd></div>
             <div><dt>Sectors</dt><dd>{f.sectorsLive}</dd></div>
             <div><dt>Public data streams (sources)</dt><dd>{f.sources.length}</dd></div>
             <div><dt>Fewest behind a median</dt><dd>{SHOW_MIN}</dd></div>
           </dl>
+          {totals.some((s) => s.totals?.undertakings) && <p className="tk-small">Organisations read: individual organisations. European insurance is read from country totals covering {n0(totals.reduce((t, s) => t + (s.totals?.undertakings ?? 0), 0))} more undertakings, not counted here.</p>}
         </section>
 
         <div className="tk-body">
@@ -171,8 +173,8 @@ export default function Technology() {
             <section id="what" aria-labelledby="what-h">
               <p className="tk-num">01</p>
               <h2 id="what-h">What Explore is</h2>
-              <p>Pulsus Explore shows the health of whole sectors: {list(liveSectors)}, country by country and, in the United States, state by state. For US banks, Organisational Health is momentum minus disorder, from financial and operational data with equal weight; every other group is read on the side it has (<a href="/methodology#organisational">how</a>). {nextSectors.length > 0 && <>Next: {list(nextSectors)}.</>}</p>
-              <p>Every figure is read from public regulatory and government data. The financial figures name no institution. They show places and sectors only, as the median of the organisations in each place, and hide any group of fewer than {SHOW_MIN}.{totals.length > 0 && <> European insurance is the one exception: its publisher releases only each country&apos;s totals, so each country is a <a href="#totals">country-level reading</a> of those totals, labelled as such.</>} Operational Health is different: in the United States and the United Kingdom it names banks, credit unions and insurers, from complaints data their regulators publish by firm.</p>
+              <p>Pulsus Explore shows the health of whole sectors: {list(liveSectors)}, country by country and, in the United States, state by state. Financial Health and Operational Health are each published on their own. Organisational Health, the headline, combines them for US banks: the financial side (momentum) with the operational side (disorder: complaints), at equal weight. The operating signals (staff, assets per employee, offices and core deposits) feed Operational Health only, not Organisational Health. Every other group is read on the side it has (<a href="/methodology#organisational">how</a>). {GOV_NOTE} {nextSectors.length > 0 && <>Next: {list(nextSectors)}.</>}</p>
+              <p>Every figure is read from public regulatory and government data. The financial figures name no institution. They show places and sectors only, as the median of the organisations in each place, and hide any group of fewer than {SHOW_MIN}.{totals.length > 0 && <> European insurance is the one exception: its publisher releases only each country&apos;s totals, so each country is a <a href="#totals">country-level reading</a> of those totals, labelled as such.</>} Operational Health is shown the same way: medians of groups, read from complaints data regulators publish by firm in the United States and the United Kingdom, naming no institution.</p>
               <p>It is free and needs no account. You can read it on the map, in the directory of places, or through the lists of improving and declining places and areas to watch.</p>
               <Flow />
             </section>
@@ -214,9 +216,10 @@ export default function Technology() {
                 {brBanks && <>Brazil’s banks (commercial, multiple, investment and development banks, each banking group read once, as its capital is supervised) and its single credit cooperatives, from the Banco Central do Brasil’s IF.data, read from {periodLabel(brBanks.cadence, brBanks.from)}, the first quarter after the accounting change of Resolução CMN nº 4.966; the card for each also gives the medians by the state of each institution’s head office; </>}
                 {totals.length > 0 && <>European insurance, as country totals: every insurance and reinsurance undertaking that reports quarterly under Solvency II, summed by EIOPA country by country; </>}
                 {src("ca-insurers") && <>Canada’s insurers, every federally regulated property and casualty and life insurer incorporated in Canada, from the returns each files with OSFI as published on the Government of Canada’s Open Government Portal, from 2023 (branches of foreign insurers, mortgage insurers and provincially regulated insurers are not included); </>}
-                {src("uk-government") && <>UK central government, the departments of state and other bodies the Cabinet Office monitors, read on how each handles Freedom of Information requests and nothing else, which is one process, not a body’s overall health; </>}
+                {src("uk-government") && <>UK central government, the departments of state and other bodies the Cabinet Office monitors, read on how each handles Freedom of Information requests and nothing else, which is one process, not a body’s overall health (a limited operational measure, not a full reading of organisational health); </>}
                 {gov && <>and US federal agencies, from their published budget, reporting and FOIA figures.</>}
               </p>
+              <p><b>History follows today&apos;s organisations.</b> Each dataset reads the organisations that report at its latest period, and US banks and credit unions must also have reported in every quarter of the window. Each past quarter&apos;s median is read from those same organisations, so banks or credit unions that closed, merged or failed during the window are not in it, and the history can read a little stronger than things were at the time. The &ldquo;History&rdquo; figure above is the window each dataset covers. For US banks&apos; Organisational Health, a bank&apos;s growth needs its figure a year earlier, and its stage needs four quarters of readings.</p>
 
               {licensed.length > 0 && (
                 <>
@@ -297,15 +300,16 @@ export default function Technology() {
               {withContext.map((s) => (
                 <p key={s.id}>For {s.title}, {list(s.indicators.filter((i) => i.context).map((i) => lower(i.label)))} are shown beside the score. They describe funding, interest-rate and liquidity risk, which the score itself does not measure. Pulsus calculates them from the same filings; they do not change the score.</p>
               ))}
-              {gov && <p>For US federal agencies, the indicators are a few published operational measures rather than financial ratios: how budgets are committed, reporting accuracy and FOIA request handling. They are part of the operational picture, not all of it.</p>}
+              {gov && <p>For US federal agencies, the indicators are a few published operational measures rather than financial ratios: how budgets are committed, reporting accuracy and FOIA request handling. They are part of the operational picture, not all of it. {GOV_NOTE}</p>}
               <p>In the All sectors view, a place’s figure is not the median of all its organisations. It is each sector’s median, weighted by how many organisations that sector has there.</p>
-              <p>Explore also shows a second Pulsus measure, Operational Health, for banks, credit unions and insurers in the United States and the United Kingdom, as medians by country, sector and US state; it names no institution (named institutions are for Pulsus Platform members). It is read from complaints data the CFPB and the FCA publish by firm and, for US banks, from operating signals in FDIC call reports (staff, assets per employee, offices and core deposits), which show how a bank is run, not its service quality. It is kept separate from the financial score. Pulsus <span className="tk-red">Platform</span>’s Operational Health goes further: it reads an organisation’s own operational data, which public data does not hold. <a href="/methodology">Explore’s Operational Health method, in full →</a></p>
+              <p>Explore also shows a second Pulsus measure, Operational Health, for banks, credit unions and insurers in the United States and the United Kingdom, as medians by country, sector and US state; it names no institution (named institutions are for Pulsus Platform members). It is read from complaints data the CFPB and the FCA publish by firm and, for US banks, from operating signals in FDIC call reports (staff, assets per employee, offices and core deposits), which show how a bank is run, not its service quality. Financial Health and Operational Health are each published on their own. For US banks, Organisational Health combines the financial side (momentum) with complaints (disorder) at equal weight; the operating signals feed Operational Health only. Pulsus <span className="tk-red">Platform</span>’s Operational Health goes further: it reads an organisation’s own operational data, which public data does not hold. <a href="/methodology">Explore’s method, in full →</a></p>
               <p className="tk-small">Scores are calculated by Pulsus from published regulatory data. They are not official regulatory ratings.</p>
             </section>
 
             <section id="checked" aria-labelledby="checked-h">
               <p className="tk-num">04</p>
               <h2 id="checked-h">How it’s checked</h2>
+              <h3>Software and data integrity</h3>
               <p>Every reading can be traced. A place’s card in Explore shows, beside its score, the median of each indicator the score was built from, with the source and the period, so a figure can be set against the regulator’s own publication.</p>
               <p>Explore’s automated tests, run before each release, check that:</p>
               <ul className="tk-checks">
@@ -315,6 +319,8 @@ export default function Technology() {
                 <li>the improving, declining and areas-to-watch lists use only places with at least {f.insightMin} organisations;</li>
                 <li>none of the Organisational Health scoring engine or its method is in Explore’s code: the app receives finished aggregates only.</li>
               </ul>
+              <h3>How well it predicts</h3>
+              <p>A separate question from whether the software works: does the score warn of trouble? Organisational Health for US banks was tested on {ORG_TEST.failures} US bank failures from {ORG_TEST.from} to {ORG_TEST.to} that were not used to set it up. One quarter before failure, a bank that later failed read lower than a similar surviving bank {Math.round(ORG_TEST.auc1 * 100)}% of the time; the score flagged them a median of {ORG_TEST.warning} quarters ahead; about {Math.round(ORG_TEST.falseAlarm * 100)}% of similar surviving banks were also flagged. A test on past failures says how the score has behaved, not how it will. <a href="/methodology#organisational">The test, in full →</a></p>
             </section>
 
             <section id="privacy" aria-labelledby="privacy-h">

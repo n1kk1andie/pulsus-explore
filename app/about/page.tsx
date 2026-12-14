@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import PageLd from "../../components/PageLd";
 import AboutNav from "../../components/AboutNav";
-import { ORG_INPUTS, ORG_ENGAGEMENT_NOTE } from "../../lib/atlas/orgHealth";
+import { GOV_NOTE, ORG_INPUTS, ORG_ENGAGEMENT_NOTE } from "../../lib/atlas/orgHealth";
 import { LENSES } from "../../lib/atlas/orgLayer";
 import { LIFE } from "../../components/States";
 
@@ -43,7 +43,7 @@ export default function About() {
       <h2 className="pz-h3" style={h2} id="scores">Understanding the scores</h2>
       <p>Every score is out of 100, with colours running from red at 0, through amber, to green at 100. A place&apos;s figure is the median of its organisations: the middle one, not an average a few outliers can pull.</p>
       <p><b>Organisational Health</b> is the headline. For US banks it is <b>momentum minus disorder</b>. Momentum is the financial side, built from {momentum.length} published measures: {momentum.map((d) => d.label.split(":")[0].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}. Disorder is the operational side: complaints, where the US consumer finance regulator publishes them for the bank. Where a bank has both, they count equally. {ORG_ENGAGEMENT_NOTE}</p>
-      <p>Other groups have one side only today, so their Organisational Health is that side: financial data for banks elsewhere, credit unions, insurers and hospitals; operational measures for government agencies, where financial measures aren&apos;t used yet. A score from one side is not directly comparable with one that combines both.</p>
+      <p>Other groups have one side only today, so their Organisational Health is that side: financial data for banks elsewhere, credit unions, insurers and hospitals; operational measures for government agencies, where financial measures aren&apos;t used yet. A score from one side is not directly comparable with one that combines both. {GOV_NOTE}</p>
       <p><b>Financial Health</b> is the score from the financial figures regulators publish, shown on its own beside the headline. <b>Operational Health</b> is a separate score for banks, credit unions and insurers, from complaints data and, for US banks, operating signals (staff, offices and deposits). Each is read within comparable groups (for example, all US banks); sectors have their own measures, so comparisons across sectors are indicative.</p>
       <h3 className="pz-h3" style={{ marginTop: 18 }}>The five stages</h3>
       <p>Where an organisation stands, read from its own run of scores over at least three years. Cards show how many in a place sit in each, never which ones.</p>

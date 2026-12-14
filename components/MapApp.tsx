@@ -21,7 +21,7 @@ import { OPS_SOURCES, OP_SOURCE, type OpsGroup, type OpsPublicGroup, type OpsSec
 import { BASIS_O, COUNTRY, NamedOnPlatform, OP_PLAIN, PlaceOpsCard, SAME_COUNTRY, TwoBases, UsBanksSignals, UsStateOpsCard, medianLabel, shadeText, type OpsData } from "./Ops";
 import type { BasisFigure, UsBanksGroup } from "../lib/atlas/operational";
 import { STATE_NAME } from "../lib/atlas/place-names";
-import { ORG_ENGAGEMENT_NOTE, ORG_NOTE, orgHealthOf, orgTogether, type OrgHealth } from "../lib/atlas/orgHealth";
+import { GOV_NOTE, ORG_ENGAGEMENT_NOTE, ORG_NOTE, orgHealthOf, orgTogether, type OrgHealth } from "../lib/atlas/orgHealth";
 import { LENSES, NO_FINANCIAL, financialView, lensFromSearch, orgMix, orgSeries, withOrgHealth, type LensId } from "../lib/atlas/orgLayer";
 import type { LifeCounts } from "../lib/atlas/operational";
 import { States, LIFE } from "./States";
@@ -103,7 +103,7 @@ function OrgRows({ v, org, fin, finFirst }: { v: number | undefined; org: OrgVie
       {finFirst && fRow}
       <div><dt>Organisational Health</dt><dd><b>{org.score ?? "—"}</b>{org.score !== null && <span>/100</span>}</dd>
         <p>{org.basis === "emm" ? <>{org.single ? "The median bank here: " : ""}{EMM_PLAIN} {ORG_ENGAGEMENT_NOTE}</>
-          : org.single && !fin ? <>Each organisation scored out of 100 from the operational measures its government publishes; a place&apos;s score is the median of its organisations.</>
+          : org.single && !fin ? <>Each organisation scored out of 100 from the operational measures its government publishes; a place&apos;s score is the median of its organisations. {GOV_NOTE}</>
           : null} {org.note}</p></div>
       {!finFirst && fRow}
     </>
