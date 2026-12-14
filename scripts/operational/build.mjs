@@ -30,7 +30,7 @@ register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS, INDICATORS, GROUP_WEIGHTS, MIN_OP_INDICATORS, OP_SOURCE, OPS_SOURCES } = await import("../../lib/atlas/operational.ts");
 import { gzipSync } from "node:zlib";
 const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
-const { ORG_STATES_SHOWN } = await import("../../lib/atlas/orgHealth.ts");
+const { ORG_STATES_SHOWN, ORG_ROLL, ORG_REF, stageMap } = await import("../../lib/atlas/orgHealth.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
 
@@ -377,36 +377,48 @@ const lifeOn = (basis, rows) => { if (!basis || basis.hidden) return; const l = 
 lifeOn(usBanks.national.complaints, usBankRows.map((r) => r.cLife));
 lifeOn(usBanks.national.operating, usBankRows.map((r) => r.opLife));
 for (const [k, g] of Object.entries(usBanks.regions)) { const rs = usBankRows.filter((r) => r.region === k); lifeOn(g.complaints, rs.map((r) => r.cLife)); lifeOn(g.operating, rs.map((r) => r.opLife)); }
-// ── Organisational Health (US banks): momentum minus disorder, each bank every quarter, and its life state ──────
-// lib/atlas/orgHealth.ts has the method. Inputs scaled to percentiles within US banks each quarter; states from the
-// rolling four-quarter average of each bank's score, with the same buffer as the operating states (history.mjs).
+// ── Organisational Health (US banks): momentum minus disorder, each bank every quarter, and its stage ──────────
+// lib/atlas/orgHealth.ts has the method (the one definition, shared with scripts/operational/backtest-oos.mjs): inputs
+// read against a fixed reference, stages from the rolling four-quarter average of each bank's readings mapped onto the
+// engine's levels (stageMap), with the same buffer as the operating states (history.mjs).
 const effHist = O.fetchEfficiency({ RAW, FETCH, getJson, q });
-need(join(RAW, O.EFF_FILE), "FDIC efficiency ratio history");
+need(join(RAW, O.EFF_FILE), "FDIC efficiency, loan quality and capital history");
 const orgRaw = O.rawInputs(fdicHist, effHist, cfpbHist, usBankRows.map((r) => ({ cert: r.cert, listedAs: namedByCert.get(r.cert)?.listedAs })));
 const orgSeries = O.scoreSeries(orgRaw);
 const ORG_NOW = O.ORG_PERIODS.at(-1);
 for (const r of usBankRows) {
   const ser = orgSeries.get(r.cert); if (!ser || !Number.isFinite(ser[ORG_NOW])) continue;
-  r.org = ser[ORG_NOW];
+  r.org = ser[ORG_NOW]; r.orgSer = ser;
   const sm = O.rolling(ser, O.ORG_PERIODS);
-  r.orgLives = H.lifeRun(engine, sm, O.ORG_PERIODS, O.ORG_PERIODS[H.OP_ROLL - 1], H.OP_BUFFER);
+  const mapped = Object.fromEntries(Object.entries(sm).map(([p, v]) => [p, Math.round(stageMap(v))]));
+  r.orgLives = H.lifeRun(engine, mapped, O.ORG_PERIODS, O.ORG_PERIODS[ORG_ROLL - 1], H.OP_BUFFER);
   r.orgLife = r.orgLives[ORG_NOW] ?? null;
-  if (process.env.ORG_EXPERIMENT) { r.orgRawLives = H.lifeRun(engine, ser, O.ORG_PERIODS, O.ORG_PERIODS[0], 0); r.orgSmLives = H.lifeRun(engine, sm, O.ORG_PERIODS, O.ORG_PERIODS[H.OP_ROLL - 1], 0); }
 }
 const orgPersist = H.persistence(usBankRows.map((r) => r.orgLives), O.ORG_PERIODS).slice(-4);
 const orgGroup = (rows) => {
   const v = rows.map((r) => r.org).filter(Number.isFinite);
   const g = v.length < SHOW_MIN ? { n: v.length, hidden: true } : { n: v.length, median: Math.round(med(v)) };
-  // The states are measured always (the console shows them), published only when ORG_STATES_SHOWN.
-  if (!g.hidden) { const l = H.lifeGroup(engine, rows.map((r) => r.orgLife)); if (l) Object.defineProperty(g, "life", { value: l, enumerable: ORG_STATES_SHOWN }); }
+  if (!g.hidden) {
+    // Each quarter's median reading, for the map's timeline and the cards' line (same banks' readings, each quarter).
+    g.trend = O.ORG_PERIODS.map((p) => { const xs = rows.map((r) => r.orgSer?.[p]).filter(Number.isFinite); return { period: p, median: xs.length >= SHOW_MIN ? Math.round(med(xs)) : null }; });
+    // The stages are measured always (the console shows them), published when ORG_STATES_SHOWN.
+    const l = H.lifeGroup(engine, rows.map((r) => r.orgLife)); if (l) Object.defineProperty(g, "life", { value: l, enumerable: ORG_STATES_SHOWN });
+  }
   return g;
 };
 const orgUs = { asOf: ORG_NOW, national: orgGroup(usBankRows), regions: {} };
 for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBankRows.filter((r) => r.region === k));
-// How each input's percentile is read, nationally (medians of the raw inputs, for the methodology).
-orgUs.inputs = Object.fromEntries(Object.entries(orgRaw.get(ORG_NOW)).map(([id, m]) => { const x = med([...m.values()]); return [id, { n: m.size, median: x === null ? null : Math.round(x * 100) / 100 }]; }));
+// Each input's national median today, and how many banks have it (for the methodology).
+{
+  const m = [...orgRaw.get(ORG_NOW).values()];
+  orgUs.inputs = Object.fromEntries(["growth", "efficiency", "loanQuality", "capital", "complaints"].map((id) => { const xs = m.map((x) => x[id]).filter(Number.isFinite); const x = med(xs); return [id, { n: xs.length, median: x === null ? null : Math.round(x * 100) / 100 }]; }));
+  // The complaints reference (lib/atlas/orgHealth.ts, ORG_REF.complaints): the CFPB-covered banks' own spread, every quarter, log scale.
+  const lc = [...orgRaw.values()].flatMap((mm) => [...mm.values()].map((x) => x.complaints)).filter((x) => x > 0).map(Math.log10).sort((a, b) => a - b);
+  const qq = (p) => lc[Math.floor((lc.length - 1) * p)];
+  console.log(`  complaints reference (log10 per $1bn), ${lc.length} bank-quarters: median ${qq(0.5)?.toFixed(5)}, spread ${((qq(0.75) - qq(0.25)) / 1.349).toFixed(5)} (in use: ${JSON.stringify(ORG_REF.complaints)})`);
+}
 orgUs.persistence = orgPersist;
-orgUs.history = { from: O.ORG_PERIODS[H.OP_ROLL - 1], to: ORG_NOW, rolling: H.OP_ROLL, buffer: H.OP_BUFFER };
+orgUs.history = { from: O.ORG_PERIODS[ORG_ROLL - 1], to: ORG_NOW, rolling: ORG_ROLL, buffer: H.OP_BUFFER };
 
 // How steady the operating states are: of the banks with a state at both of two consecutive quarter ends, how many kept it
 // (the last four quarters). Published as counts, beside the method.
@@ -544,8 +556,4 @@ if (process.env.OH_STATES_CHECK) {
   console.log(`  Organisational Health, US banks (${ORG_NOW}): median ${orgUs.national.median} of ${orgUs.national.n} · inputs ${JSON.stringify(orgUs.inputs)} · ${dist(orgUs.national.life)}`);
   console.log(`    states with a median: ${Object.values(orgUs.regions).filter((g) => !g.hidden).length} of ${Object.keys(orgUs.regions).length}, with states: ${Object.values(orgUs.regions).filter((g) => g.life).length} · ${["TX", "CA", "NY", "IL", "FL", "IA"].map((k) => `${k} ${orgUs.regions[k]?.median ?? "—"} (${orgUs.regions[k]?.n})`).join(", ")}`);
   console.log(`    kept their state quarter to quarter (rolling, buffer ${H.OP_BUFFER}): ${pr(orgPersist)}`);
-  if (process.env.ORG_EXPERIMENT) {
-    console.log(`    raw quarterly states: ${pr(H.persistence(usBankRows.map((r) => r.orgRawLives), O.ORG_PERIODS).slice(-4))}`);
-    console.log(`    rolling, no buffer: ${pr(H.persistence(usBankRows.map((r) => r.orgSmLives), O.ORG_PERIODS).slice(-4))}`);
-  }
 }

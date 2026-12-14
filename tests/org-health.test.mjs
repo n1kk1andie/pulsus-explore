@@ -1,72 +1,93 @@
-// Organisational Health: momentum (financial: growth, efficiency) minus disorder (operational: complaints, staff
-// falling quarter to quarter), each input scaled to percentiles within the group, the sides with equal weight, and
-// each bank's life state from the engine. Built for US banks; every other group shows the side it has, with a note.
-// Public Explore names no institution: only medians and state counts by place.
+// Organisational Health (D2): momentum (growth, efficiency, loan quality, capital) minus disorder (complaints, where
+// present), each input read against one fixed 2006–2014 reference, the two sides with equal weight; stages from the
+// rolling four-quarter average with weak below 31 and healthy from 50. One definition, shared with the back-test.
+// Public Explore names no institution: only medians, lines and stage counts by place.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 register("./helpers/resolve-ts.mjs", import.meta.url);
 
-const { ORG_STATES_SHOWN, ORG_SIDE_WEIGHTS, ORG_INPUTS, ORG_NOTE, ORG_ENGAGEMENT_NOTE, percentiles, emmScore, orgHealthOf, orgTogether } = await import("../lib/atlas/orgHealth.ts");
+const O = await import("../lib/atlas/orgHealth.ts");
+const { withOrgHealth } = await import("../lib/atlas/orgLayer.ts");
 const root = new URL("../", import.meta.url);
 const src = (f) => readFileSync(new URL(f, root), "utf8");
 const ops = JSON.parse(src("lib/atlas/data/operational.json"));
+const usBanks = JSON.parse(src("lib/atlas/data/us-banks.json"));
 
-test("the weights and scaling are named constants: financial and operational, equal", () => {
-  assert.deepEqual({ ...ORG_SIDE_WEIGHTS }, { financial: 50, operational: 50 });
-  assert.deepEqual(ORG_INPUTS.map((d) => [d.id, d.side]), [["growth", "financial"], ["efficiency", "financial"], ["complaints", "operational"], ["staff", "operational"]]);
+test("D2's inputs: growth, efficiency, loan quality and capital as momentum; complaints as disorder; no staff measure", () => {
+  assert.deepEqual(O.ORG_INPUTS.map((d) => [d.id, d.side]), [["growth", "financial"], ["efficiency", "financial"], ["loanQuality", "financial"], ["capital", "financial"], ["complaints", "operational"]]);
+  assert.ok(!O.ORG_INPUTS.some((d) => /staff|NUMEMP|headcount/i.test(`${d.id} ${d.label} ${d.source}`)), "no staff measure");
+  assert.deepEqual({ ...O.ORG_SIDE_WEIGHTS }, { financial: 50, operational: 50 });
+  for (const id of ["growth", "efficiency", "loanQuality", "capital", "complaints"]) assert.ok(O.ORG_REF[id].scale > 0, id);
 });
 
-test("percentiles: mid-rank, ties shared, 0–1", () => {
-  const p = percentiles(new Map([["a", 1], ["b", 2], ["c", 2], ["d", 9]]));
-  assert.deepEqual([...p.values()], [0.125, 0.5, 0.5, 0.875]);
+test("the score: a fixed reference; momentum alone without complaints; equal halves with them", () => {
+  const mid = { growth: O.ORG_REF.growth.median, efficiency: O.ORG_REF.efficiency.median, loanQuality: O.ORG_REF.loanQuality.median, capital: O.ORG_REF.capital.median };
+  assert.equal(O.orgScore(mid).score, 50, "a bank at every median reads 50");
+  assert.equal(O.orgScore({ ...mid, complaints: 10 ** O.ORG_REF.complaints.median }).score, 50);
+  assert.ok(O.orgScore({ ...mid, loanQuality: 8 }).score < 50 && O.orgScore({ ...mid, capital: 20 }).score > 50);
+  assert.ok(O.orgScore({ ...mid, complaints: 1000 }).score < O.orgScore(mid).score, "more complaints, more disorder");
+  assert.equal(O.orgScore({ growth: 5, efficiency: 60 }).score, null, `at least ${O.ORG_MIN_FINANCIAL} financial inputs`);
 });
 
-test("momentum minus disorder: 50 + 50 × (momentum − disorder); both sides needed", () => {
-  assert.equal(emmScore({ growth: 1, efficiency: 1, staff: 0 }).score, 100);
-  assert.equal(emmScore({ growth: 0, efficiency: 0, staff: 1, complaints: 1 }).score, 0);
-  assert.equal(emmScore({ growth: 0.5, efficiency: 0.5, staff: 0.5 }).score, 50);
-  assert.equal(emmScore({ growth: 0.8, efficiency: 0.6, staff: 0.2 }).score, Math.round(50 + 50 * (0.7 - 0.2)));
-  assert.equal(emmScore({ growth: 0.8 }).score, null, "one side alone is not this score");
+test("stages: weak below 31, healthy from 50, shown, mapped onto the engine's own levels", () => {
+  assert.deepEqual({ ...O.ORG_CUTS }, { weak: 31, healthy: 50 });
+  assert.equal(O.ORG_STATES_SHOWN, true);
+  assert.equal(O.stageMap(31), 65); assert.equal(O.stageMap(50), 82); assert.equal(O.stageMap(100), 100); assert.equal(O.stageMap(0), 0);
+  const o = ops.org;
+  assert.ok(o.national.life && o.national.life.n >= 20, "the US banks' stages are published");
+  for (const [k, g] of Object.entries(o.regions)) {
+    if (g.n < 10) { assert.equal(g.hidden, true, k); assert.equal(g.median, undefined, k); assert.equal(g.life, undefined, k); }
+    if (g.life) assert.ok(g.life.n >= 20 && !g.hidden, k);
+  }
+  assert.equal(o.persistence.length, 4);
+});
+
+test("one definition: the back-test reads the shipped module", () => {
+  const bt = src("scripts/operational/backtest-oos.mjs");
+  assert.match(bt, /import\("\.\.\/\.\.\/lib\/atlas\/orgHealth\.ts"\)/);
+  assert.match(bt, /ORG\.orgScore\(/); assert.match(bt, /ORG\.stageMap\(/);
+  assert.match(src("scripts/operational/org.mjs"), /orgScore/);
+});
+
+test("map and card agree for US banks: the layer the map colours carries the same medians the cards show", () => {
+  const l = withOrgHealth(usBanks, ops.org);
+  assert.equal(l.national.ohi, ops.org.national.median);
+  for (const [k, g] of Object.entries(ops.org.regions)) {
+    if (g.hidden) { assert.equal(l.regions[k].hidden, true, k); continue; }
+    assert.equal(l.regions[k].ohi, g.median, k);
+    assert.equal(l.regions[k].n, g.n, k);
+    assert.equal(l.regions[k].fin, usBanks.regions[k]?.hidden ? undefined : usBanks.regions[k]?.ohi, `${k}: the financial score kept beside it`);
+  }
+  // Other layers are unchanged.
+  const cu = JSON.parse(src("lib/atlas/data/us-credit-unions.json"));
+  assert.equal(withOrgHealth(cu, ops.org), cu);
+  // The card reads the same figure: orgAt takes US banks' medians from ops.org (emmAt).
+  assert.match(src("components/MapApp.tsx"), /const emmAt = \(layerId: string, region: string \| null\) => \(layerId !== "us-banks" \|\| !ops\.org \? undefined : region === null \? ops\.org\.national : ops\.org\.regions\[region\]\);/);
 });
 
 test("one side only: that side alone, with the note", () => {
-  assert.deepEqual(orgHealthOf(null, null, 52), { score: 52, basis: "operational", note: ORG_NOTE.operational });
-  assert.equal(ORG_NOTE.operational, "Based on operational data only; no published financial data.");
-  assert.equal(orgHealthOf(null, 70, null).basis, "financial");
-  assert.equal(orgHealthOf(48, 70, null).score, 48);
-  const t = orgTogether([{ n: 100, org: orgHealthOf(50, 80, null) }, { n: 300, org: orgHealthOf(null, 70, null) }]);
+  assert.deepEqual(O.orgHealthOf(null, null, 52), { score: 52, basis: "operational", note: O.ORG_NOTE.operational });
+  assert.equal(O.ORG_NOTE.operational, "Based on operational data only; no published financial data.");
+  assert.equal(O.orgHealthOf(null, 70, null).basis, "financial");
+  const t = O.orgTogether([{ n: 100, org: O.orgHealthOf(50, 80, null) }, { n: 300, org: O.orgHealthOf(null, 70, null) }]);
   assert.equal(t.score, Math.round((50 * 100 + 70 * 300) / 400));
 });
 
-test("the published figures: medians and counts by place, never a name; states only for 20 or more", () => {
-  const o = ops.org;
-  assert.ok(o && o.national.n > 3000 && Number.isInteger(o.national.median));
-  for (const [k, g] of Object.entries(o.regions)) {
-    if (g.n < 10) { assert.equal(g.hidden, true, k); assert.equal(g.median, undefined, k); }
-    if (g.life) assert.ok(g.life.n >= 20 && !g.hidden, k);
-    assert.deepEqual(Object.keys(g).filter((x) => !["n", "median", "hidden", "life"].includes(x)), [], k);
-  }
-  // The states are measured but not published yet (ORG_STATES_SHOWN): under three in four banks keep their state.
-  assert.equal(ORG_STATES_SHOWN, false);
-  assert.equal(o.national.life, undefined);
-  assert.equal(o.persistence.length, 4);
-  for (const x of o.persistence) assert.ok(x.n > 3000 && x.kept <= x.n);
-});
-
-test("the front page: the line under the score; the headline; Financial and Operational shown separately; the engagement note", () => {
-  const app = src("components/MapApp.tsx");
+test("the front page and the method page: the tagline, the parts shown separately, the notes, the plain test sentence", () => {
+  const app = src("components/MapApp.tsx"), meth = src("app/methodology/page.tsx");
   assert.match(app, /<small className="xa-what">Organisational health\. Measured\.<\/small>/);
-  assert.doesNotMatch(app, /How financially sound organisations are/);
   assert.match(app, /const orgNow = orgAt\(ALL, null, null\);/);
   assert.match(app, /Financial Health <b/);
   assert.match(app, /<dt>Financial Health<\/dt>/);
   assert.match(app, /\{ORG_ENGAGEMENT_NOTE\}/);
-  assert.equal(ORG_ENGAGEMENT_NOTE, "Staff engagement isn't publicly available, so momentum is built from financial throughput: growth and efficiency.");
-  for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "app/methodology/page.tsx", "app/technology/page.tsx", "lib/atlas/orgHealth.ts"]) {
-    assert.doesNotMatch(src(f), /\b(certified|compliant|proven)\b/i, f);
+  assert.equal(O.ORG_ENGAGEMENT_NOTE, "Staff engagement isn't public, so momentum is built from financial throughput and soundness: growth, efficiency, loan quality and capital.");
+  assert.match(meth, /id="organisational"/);
+  assert.match(meth, /that were not used to set it up/);
+  assert.deepEqual({ ...O.ORG_TEST }, { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.15 });
+  for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "app/methodology/page.tsx", "app/technology/page.tsx", "lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts"]) {
+    assert.doesNotMatch(src(f), /\b(certified|compliant|proven|validated)\b/i, f);
   }
-  assert.doesNotMatch(src("lib/atlas/orgHealth.ts"), /patent/i, "the new method adds no patent wording");
-  assert.match(src("app/methodology/page.tsx"), /id="organisational"/);
+  for (const f of ["lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts", "app/methodology/page.tsx"]) assert.doesNotMatch(src(f), /patent/i, `${f}: the new method adds no patent wording`);
 });

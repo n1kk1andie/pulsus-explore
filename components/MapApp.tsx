@@ -22,6 +22,7 @@ import { BASIS_O, COUNTRY, NamedOnPlatform, OP_PLAIN, PlaceOpsCard, SAME_COUNTRY
 import type { BasisFigure, UsBanksGroup } from "../lib/atlas/operational";
 import { STATE_NAME } from "../lib/atlas/place-names";
 import { ORG_ENGAGEMENT_NOTE, ORG_NOTE, orgHealthOf, orgTogether, type OrgHealth } from "../lib/atlas/orgHealth";
+import { withOrgHealth } from "../lib/atlas/orgLayer";
 import type { LifeCounts } from "../lib/atlas/operational";
 import { States, LIFE } from "./States";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
@@ -90,7 +91,7 @@ type PlaceOps = { g: Pick<OpsGroup, "n" | "listed" | "hidden" | "median">; word:
  *  one side only, or "mixed" across sectors. `financial`: the Financial Health shown beside it. */
 type OrgView = Omit<OrgHealth, "basis"> & { basis: OrgHealth["basis"] | "mixed"; single: boolean; n?: number; financial?: number | null; life?: LifeCounts };
 /** What the momentum-minus-disorder reading is, in plain words. */
-const EMM_PLAIN = "Momentum (growth and efficiency, from FDIC filings) minus disorder (complaints, and staff falling from one quarter to the next), each scaled among US banks, financial and operational with equal weight: 50 is the middle of US banks.";
+const EMM_PLAIN = "Momentum (growth, efficiency, loan quality and capital, from FDIC filings) minus disorder (complaints, where the CFPB publishes them for the bank), each read against one fixed reference, the two sides with equal weight.";
 /** Organisational Health first, then, published separately, the Financial Health score (and Operational Health, below). */
 function OrgRows({ v, org, fin }: { v: number | undefined; org: OrgView; fin: boolean }) {
   const f = org.single ? (fin ? v : undefined) : org.financial ?? undefined;
@@ -111,7 +112,6 @@ function Measures({ v, org, fin, ops, onOps }: { v: number | undefined; org: Org
       <dl className="xa-measures">
         <OrgRows v={v} org={org} fin={fin} />
       </dl>
-      {org.life && <States g={org.life} many="banks" basis="Organisational Health" from="each bank's own run of Organisational Health readings (a rolling four-quarter average)" />}
       <p className="xa-label">Operational Health · two separate bases, never blended with each other</p>
       <TwoBases complaints={ops.bases.complaints} operating={ops.bases.operating} cWord={ops.bases.cWord} where={ops.bases.where} />
       {ops.named !== false && onOps && <p className="xa-muted small"><button className="xa-linkbtn" onClick={onOps}>Operational Health by country and state</button></p>}
@@ -131,7 +131,6 @@ function Measures({ v, org, fin, ops, onOps }: { v: number | undefined; org: Org
           {og && og.listed > 0 && onOps && ops!.named !== false && <> <button className="xa-linkbtn" onClick={onOps}>Operational Health by country</button></>}</p>
       </div>
     </dl>
-    {org.life && <States g={org.life} many="banks" basis="Organisational Health" from="each bank's own run of Organisational Health readings (a rolling four-quarter average)" />}
     </>
   );
 }
@@ -344,7 +343,9 @@ function Delta({ n, bare = false }: { n: number; bare?: boolean }) {
 interface Cam { cx: number; cy: number; zoom: number }
 
 export default function MapApp({ data, world, ops }: { data: ExploreData; world: World; ops: OpsData }) {
-  const real = useMemo(() => Object.fromEntries(data.layers.map((l) => [l.layer, l])) as Record<string, AtlasLayer>, [data]);
+  // US banks follow Organisational Health everywhere (map, directory, cards), the financial score kept beside it (lib/atlas/orgLayer.ts).
+  const realFin = useMemo(() => Object.fromEntries(data.layers.map((l) => [l.layer, l])) as Record<string, AtlasLayer>, [data]);
+  const real = useMemo(() => Object.fromEntries(data.layers.map((l) => [l.layer, withOrgHealth(l, ops.org)])) as Record<string, AtlasLayer>, [data, ops]);
   const realDefs = useMemo(() => LAYERS.filter((d) => real[d.id]), [real]);
   // "All sectors": every country's sectors read together (lib below), as one more layer.
   // A sector read from several sources (banks: US, Europe, Colombia) also has a
@@ -408,10 +409,12 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   const orgAt = (layerId: string, region: string | null, atP: string | null): OrgView => {
     const def = defs.find((d) => d.id === layerId);
     const one = (d: LayerDef, l: AtlasLayer, g: AtlasGroup | null | undefined, r: string | null) => {
-      const v = valueAt(g ?? undefined, "ohi", atP), fin = d.evidence === "financial";
+      const v = g?.fin !== undefined && atP === null ? g.fin : valueAt(g ?? undefined, "ohi", atP), fin = d.evidence === "financial";
       const e = atP === null ? emmAt(l.layer, r) : undefined;
-      const emm = e && !e.hidden ? e.median : null;
-      return { n: emm !== null && emm !== undefined ? e!.n : v === undefined ? 0 : g!.n, org: orgHealthOf(emm, fin ? v : null, fin ? null : v), fin: fin ? v ?? null : null, life: e?.life };
+      // An earlier quarter of US banks: the layer's own line is already Organisational Health's (lib/atlas/orgLayer.ts).
+      const past = atP !== null && l.layer === "us-banks" ? valueAt(g ?? undefined, "ohi", atP) : undefined;
+      const emm = past !== undefined ? past : e && !e.hidden ? e.median : null;
+      return { n: emm !== null && emm !== undefined ? (e?.n ?? g!.n) : v === undefined ? 0 : g!.n, org: orgHealthOf(emm, fin ? v : null, fin ? null : v), fin: fin ? v ?? null : null, life: e?.life };
     };
     if (layerId !== ALL && !layerId.startsWith("sector-")) {
       const l = layers[layerId]; if (!def || !l) return { score: null, basis: null, single: true };
@@ -904,7 +907,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
               <div><small>{NOUN[def.sector]}</small><b>{n0(g.n)}</b></div>
             </div>
             <Sample n={g.n} many={NOUN[def.sector]} />
-            <Measures v={valueAt(g, "ohi", at)} org={orgAt(l.layer, sel.region, at)} fin={def.evidence === "financial"} ops={opsForLayer(l, sel.region)} onOps={() => openOps("840")} />
+            <Measures v={g.fin !== undefined ? (at === null ? g.fin : undefined) : valueAt(g, "ohi", at)} org={orgAt(l.layer, sel.region, at)} fin={def.evidence === "financial"} ops={opsForLayer(l, sel.region)} onOps={() => openOps("840")} />
             {(() => { const tr = (g.trend || []).filter((t) => t[measure] !== null);   // from its first reading: Brazil's starts in 2025
               return tr.length > 1 && (
               <>
@@ -1037,7 +1040,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   // The headline: Organisational Health, each group's Financial Health and Operational Health combined where both exist
   // (lib/atlas/orgHealth.ts). Its parts beside it: Financial Health (the financial sources only) and Operational Health by country.
   const orgNow = orgAt(ALL, null, null);
-  const finL = allSectors(realDefs.filter((d) => d.evidence === "financial").map((d) => real[d.id]));
+  const finL = allSectors(realDefs.filter((d) => d.evidence === "financial").map((d) => realFin[d.id]));
   // The line under the headline follows Financial Health, the side with a public history.
   const beats = (finL.national.trend || []).filter((t) => t.ohi !== null).map((t) => ({ label: when(finL, t.period), v: t.ohi as number }));
   const pickCell = (sector: string, region: string) => {
@@ -1088,7 +1091,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         </ul>
         <div className="xa-btns"><button className="xa-btn ghost" onClick={() => openSector("all")}>Open the map ›</button><button className="xa-btn ghost" onClick={() => { setLens("ops"); setSector("all"); setView("map"); flyTo(home); }}>Operational Health ›</button><button className="xa-btn ghost" onClick={() => setView("directory")}>Browse the directory</button></div>
         <details className="xa-how"><summary>How these scores work</summary>
-          <p className="xa-note">Organisational Health, for US banks, is momentum minus disorder: momentum from the financial side (growth and efficiency, from FDIC quarterly filings), disorder from the operational side (complaints, and staff falling from one quarter to the next), each scaled among US banks so no single signal swamps the others, the two sides with equal weight, and each bank&apos;s life state read by the same engine as every state in Explore. {ORG_ENGAGEMENT_NOTE} Every other group is read on the side it has, alone: government agencies on operational data only (no published financial data), the rest on financial data only. The headline weights each group by its number of organisations. Financial Health: each institution scored out of 100 from the financial figures its regulator publishes, each indicator against its own fixed levels; a place&apos;s score is the median of its institutions, and across sectors, each sector&apos;s median weighted by its number of organisations; the line above follows it quarter by quarter. Sectors share the 0 to 100 range but not their indicators, so comparisons across sectors are indicative. European insurance is different: EIOPA publishes country totals, not each insurer&apos;s figures, so each country is a country-level reading of its totals, shown dashed and tagged, and never counted in these medians. Operational Health: calculated from complaints data regulators publish by firm and, for US banks, operating signals from FDIC filings (how a bank is run, not its service quality); each country&apos;s figure here is from complaints data alone, the {(["840", "826"] as const).map((c) => `${c === "840" ? "US" : "UK"} median of the ${n0(opsGroupAt(c, null)?.complaintsBasis?.n ?? 0)} institutions with complaints data`).join(" and the ")}; US banks&apos; operating signals are shown on their own, state by state, on the map. {SAME_COUNTRY} Every median shows how many organisations it describes: under {SHOW_MIN}, no median; {SHOW_MIN} to {RANK_MIN - 1}, a {BAND_LABEL.limited.toLowerCase()}, never ranked; {RANK_MIN} to 49, a {BAND_LABEL.moderate.toLowerCase()}; 50 or more, a {BAND_LABEL.broad.toLowerCase()}. </p>
+          <p className="xa-note">Organisational Health, for US banks, is momentum minus disorder: momentum from the financial side (growth, efficiency, loan quality and capital, from FDIC quarterly filings), disorder from the operational side (complaints, where the CFPB publishes them for the bank), each read against one fixed reference so no single figure swamps the others, the two sides with equal weight, and each bank&apos;s stage read by the same engine as every stage in Explore. {ORG_ENGAGEMENT_NOTE} Every other group is read on the side it has, alone: government agencies on operational data only (no published financial data), the rest on financial data only. The headline weights each group by its number of organisations. Financial Health: each institution scored out of 100 from the financial figures its regulator publishes, each indicator against its own fixed levels; a place&apos;s score is the median of its institutions, and across sectors, each sector&apos;s median weighted by its number of organisations; the line above follows it quarter by quarter. Sectors share the 0 to 100 range but not their indicators, so comparisons across sectors are indicative. European insurance is different: EIOPA publishes country totals, not each insurer&apos;s figures, so each country is a country-level reading of its totals, shown dashed and tagged, and never counted in these medians. Operational Health: calculated from complaints data regulators publish by firm and, for US banks, operating signals from FDIC filings (how a bank is run, not its service quality); each country&apos;s figure here is from complaints data alone, the {(["840", "826"] as const).map((c) => `${c === "840" ? "US" : "UK"} median of the ${n0(opsGroupAt(c, null)?.complaintsBasis?.n ?? 0)} institutions with complaints data`).join(" and the ")}; US banks&apos; operating signals are shown on their own, state by state, on the map. {SAME_COUNTRY} Every median shows how many organisations it describes: under {SHOW_MIN}, no median; {SHOW_MIN} to {RANK_MIN - 1}, a {BAND_LABEL.limited.toLowerCase()}, never ranked; {RANK_MIN} to 49, a {BAND_LABEL.moderate.toLowerCase()}; 50 or more, a {BAND_LABEL.broad.toLowerCase()}. </p>
         </details>
       </section>
       <Invite />
@@ -1265,7 +1268,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <div className="xa-sub-sec">
           <h3>About Explore</h3>
           <p>Explore shows how healthy whole sectors are, country by country and state by state: banks, credit unions, insurers, hospitals and government agencies today, with universities next. Anyone can use it, with no account.</p>
-          <p><b>Organisational Health</b> is a score out of 100. For US banks it is momentum minus disorder: momentum from the financial side (growth and efficiency, from FDIC quarterly filings), disorder from the operational side (complaints, and staff falling from one quarter to the next), each scaled among US banks, the two sides with equal weight, with each bank&apos;s life state. {ORG_ENGAGEMENT_NOTE} Where a group has one side only, its Organisational Health is that side, and its card says so. The <b>Financial Health</b> and <b>Operational Health</b> scores are also shown separately, as published. Financial Health: each institution is scored from the financial figures its regulator publishes (for banks, credit unions, insurers and hospitals: capital, profitability, loan quality and costs), each indicator measured against its own fixed levels over up to three years; a place&apos;s score is the median of its institutions. Government agencies have no published financial data: they are read on published operational measures only (budget, reporting and request-handling measures; UK central government on its handling of FOI requests only). Public data shows only part of how an organisation operates day to day; the full picture takes an organisation&apos;s own operational data, which Pulsus <span className="xa-red">Platform</span> reads.</p>
+          <p><b>Organisational Health</b> is a score out of 100. For US banks it is momentum minus disorder: momentum from the financial side (growth, efficiency, loan quality and capital, from FDIC quarterly filings), disorder from the operational side (complaints, where the CFPB publishes them for the bank), each read against one fixed reference, the two sides with equal weight, with each bank&apos;s stage. {ORG_ENGAGEMENT_NOTE} Where a group has one side only, its Organisational Health is that side, and its card says so. The <b>Financial Health</b> and <b>Operational Health</b> scores are also shown separately, as published. Financial Health: each institution is scored from the financial figures its regulator publishes (for banks, credit unions, insurers and hospitals: capital, profitability, loan quality and costs), each indicator measured against its own fixed levels over up to three years; a place&apos;s score is the median of its institutions. Government agencies have no published financial data: they are read on published operational measures only (budget, reporting and request-handling measures; UK central government on its handling of FOI requests only). Public data shows only part of how an organisation operates day to day; the full picture takes an organisation&apos;s own operational data, which Pulsus <span className="xa-red">Platform</span> reads.</p>
           <p><b>Operational Health</b> is a separate Pulsus score, out of 100, for banks, credit unions and insurers; Explore shows it as medians, naming no institution. It is calculated by a published formula from complaints data their regulators publish by firm (the US Consumer Financial Protection Bureau and the UK Financial Conduct Authority): how many complaints are received relative to size, and how quickly they are handled. For US banks it adds operating signals from FDIC call reports (staff, assets per employee, offices and core deposits, each over the year), which show how a bank is run, not its service quality; a bank without enough complaints is scored on these alone, and every US state shows the median of its banks, naming none. The median share of complaints UK firms upheld is shown beside their median, for information only, not scored. {SAME_COUNTRY} Complaints received are not findings of wrongdoing. Complaints also feed the disorder side of US banks&apos; Organisational Health. <a href="/methodology">How Operational Health is calculated →</a></p>
           <NamedOnPlatform />
           <p className="xa-legend"><span className="xa-scale"><i />Organisational Health, 0 to 100</span><span><b className="xa-sw-limited" />Limited sample ({SHOW_MIN}–{RANK_MIN - 1}), not ranked</span><span><b style={{ background: COLOR.few }} />Too few for an average (under {SHOW_MIN})</span><span><b style={{ background: COLOR.next }} />Coming next</span><span><b className="xa-k-totals" />Country-level reading from country totals (European insurance), not a median</span></p>

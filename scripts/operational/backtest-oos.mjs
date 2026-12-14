@@ -20,6 +20,9 @@ import { register } from "node:module";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const H = await import("./history.mjs");
 const SRC = await import("./backtest-sources.mjs");
+// The definitions shipped in Explore (lib/atlas/orgHealth.ts): the same inputs, scaling, score and stage mapping. This run
+// derives the reference, cut points and thresholds from 2006–2014 / 2008–2014, and checks they match the shipped constants.
+const ORG = await import("../../lib/atlas/orgHealth.ts");
 
 const args = process.argv.slice(2);
 const OUT = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
@@ -99,9 +102,8 @@ const refOf = () => {
   REF = Object.fromEntries(Object.entries(pool).map(([k, v]) => { v.sort((a, b) => a - b); const qq = (p) => v[Math.floor((v.length - 1) * p)]; return [k, { median: qq(0.5), scale: (qq(0.75) - qq(0.25)) / 1.349 }]; }));
   return REF;
 };
-const erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
-const phi = (z) => 0.5 * (1 + erf(z / Math.SQRT2));
-const sc = (k, v) => { const r = refOf()[k]; return phi(Math.max(-6, Math.min(6, (v - r.median) / r.scale))); };
+// The in-sample reference, in the shipped module's shape (its keys: growth, efficiency, loanQuality, capital).
+const refShaped = () => { const r = refOf(); return { growth: r.growth, efficiency: r.efficiency, loanQuality: r.ncl, capital: r.lev, complaints: ORG.ORG_REF.complaints }; };
 let ENF = null;
 const enf = () => (ENF ||= SRC.enforcement(CACHE, SRC.fdicInstitutions(CACHE)));
 const dCache = new Map();
@@ -109,18 +111,16 @@ const dCache = new Map();
 function dScores(cert, q) {
   const key = `${cert}|${q}`; if (dCache.has(key)) return dCache.get(key);
   const x = inputs(q);
-  const m = [x.growth.has(cert) ? sc("growth", x.growth.get(cert)) : undefined, x.efficiency.has(cert) ? 1 - sc("efficiency", x.efficiency.get(cert)) : undefined,
-    x.ncl.has(cert) ? 1 - sc("ncl", x.ncl.get(cert)) : undefined, x.lev.has(cert) ? sc("lev", x.lev.get(cert)) : undefined].filter(Number.isFinite);
+  const r = ORG.orgScore({ growth: x.growth.get(cert), efficiency: x.efficiency.get(cert), loanQuality: x.ncl.get(cert), capital: x.lev.get(cert) }, refShaped());
   let out = null;
-  if (m.length >= 3) {
-    const mom = m.reduce((a, b) => a + b, 0) / m.length;
+  if (r.score !== null) {
     const a = SRC.countBefore(enf().byCert.get(cert), q, 24);
-    out = { d2: Math.round(100 * mom), d3: Math.round(clamp(100 * mom - 50 * Math.min(1, Math.min(a, 2) / 2))), actions: a };
+    out = { d2: r.score, d3: Math.round(clamp(100 * r.momentum - 50 * Math.min(1, Math.min(a, 2) / 2))), actions: a };
   }
   dCache.set(key, out); return out;
 }
 let CUTS = null;   // [weak below, healthy from], fixed in sample
-const cutMap = (v) => { const [w, hh] = CUTS; return v < w ? (v * 65) / w : v < hh ? 65 + ((v - w) * 17) / (hh - w) : 82 + ((v - hh) * 18) / (100 - hh); };
+const cutMap = (v) => ORG.stageMap(v, { weak: CUTS[0], healthy: CUTS[1] });
 const OH_METRIC = [{ id: "oh", name: "Organisational Health", driver: "operations", good: 100, bad: 0 }];
 const stCache = new Map();
 function stateOf(cert, q, which) {
@@ -168,7 +168,8 @@ log(`rows ${rows.length}`);
 const quant = (xs, p) => { const v = xs.filter(Number.isFinite).sort((a, b) => a - b); return v[Math.floor((v.length - 1) * p)]; };
 const inCtl = rows.filter((r) => r.period === "in" && !r.failed);
 CUTS = [quant(inCtl.map((r) => r.d2), 0.15), quant(inCtl.map((r) => r.d2), 0.5)];
-log(`cut points (in sample): weak below ${CUTS[0]}, healthy from ${CUTS[1]}`);
+log(`cut points (in sample): weak below ${CUTS[0]}, healthy from ${CUTS[1]} · shipped ${JSON.stringify(ORG.ORG_CUTS)}`);
+log(`reference (in sample): ${JSON.stringify(refShaped())} · shipped ${JSON.stringify(ORG.ORG_REF)}`);
 const SCORES = {
   avg: { label: "Plain average (financial + operating)", get: (r) => r.avg },
   fin: { label: "Financial alone", get: (r) => r.fin },
