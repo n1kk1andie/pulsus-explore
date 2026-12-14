@@ -412,10 +412,10 @@ for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBank
 {
   const m = [...orgRaw.get(ORG_NOW).values()];
   orgUs.inputs = Object.fromEntries(["growth", "efficiency", "loanQuality", "capital", "complaints"].map((id) => { const xs = m.map((x) => x[id]).filter(Number.isFinite); const x = med(xs); return [id, { n: xs.length, median: x === null ? null : Math.round(x * 100) / 100 }]; }));
-  // The complaints reference (lib/atlas/orgHealth.ts, ORG_REF.complaints): the CFPB-covered banks' own spread, every quarter, log scale.
-  const lc = [...orgRaw.values()].flatMap((mm) => [...mm.values()].map((x) => x.complaints)).filter((x) => x > 0).map(Math.log10).sort((a, b) => a - b);
-  const qq = (p) => lc[Math.floor((lc.length - 1) * p)];
-  console.log(`  complaints reference (log10 per $1bn), ${lc.length} bank-quarters: median ${qq(0.5)?.toFixed(5)}, spread ${((qq(0.75) - qq(0.25)) / 1.349).toFixed(5)} (in use: ${JSON.stringify(ORG_REF.complaints)})`);
+  // The complaints reference (lib/atlas/orgHealth.ts, ORG_REF.complaints): the matched banks' complaints, Q4 2012 – Q4 2014, log scale.
+  const ref = O.complaintsReference({ RAW, FETCH, getJson, q, banks: usBankRows.map((r) => ({ cert: r.cert, listedAs: namedByCert.get(r.cert)?.listedAs })) });
+  for (const f of [O.REF_CFPB_FILE, O.REF_FDIC_FILE]) need(join(RAW, f), "the complaints reference, 2012–2014");
+  console.log(`  complaints reference (log10 per $1bn, Q4 2012 – Q4 2014): ${ref.bankQuarters} bank-quarters, ${ref.banks} banks · median ${ref.median.toFixed(5)}, spread ${ref.scale.toFixed(5)} (in use: ${JSON.stringify(ORG_REF.complaints)})`);
 }
 orgUs.persistence = orgPersist;
 orgUs.history = { from: O.ORG_PERIODS[ORG_ROLL - 1], to: ORG_NOW, rolling: ORG_ROLL, buffer: H.OP_BUFFER };
@@ -433,7 +433,7 @@ const history = {
 
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
-for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE]) raw[f] = sha(join(RAW, f));
+for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE, O.REF_CFPB_FILE, O.REF_FDIC_FILE]) raw[f] = sha(join(RAW, f));
 const built = new Date().toISOString().slice(0, 10);
 // Public: anonymous groups only. Each country's sectors, and "all", where complaints data covers some institutions.
 const groups = {};

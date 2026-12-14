@@ -30,15 +30,16 @@ export const ORG_INPUTS: OrgInput[] = [
   { id: "complaints", side: "operational", label: "Complaints received over 12 months, per $1bn of total assets (log scale)", better: "lower", source: "CFPB Consumer Complaint Database (the banks it publishes complaints for)", log: true },
 ];
 /** The fixed reference each input is read against: median and spread (interquartile range ÷ 1.349) over every US
- *  bank-quarter 2006 Q1 – 2014 Q4 (FDIC call reports). Complaints have no such history (the CFPB's database starts in
- *  December 2011, and banks' complaints by quarter are kept here from 2020), so theirs is the CFPB-covered banks' own
- *  spread, Sep 2021 – Sep 2026, on a log scale. */
+ *  bank-quarter 2006 Q1 – 2014 Q4 (FDIC call reports). Complaints start later (the CFPB's database begins in December
+ *  2011), so theirs is the matched banks' complaints over the 12 months to each quarter end from Q4 2012 to Q4 2014, per
+ *  $1bn of total assets, on a log scale (243 bank-quarters, 30 banks; scripts/operational/org.mjs, complaintsReference):
+ *  the earliest years the CFPB published, ending with the same 2014 as the other measures. */
 export const ORG_REF: Record<OrgInputId, { median: number; scale: number }> = {
   growth: { median: 4.17325, scale: 7.89339 },
   efficiency: { median: 70.46696, scale: 16.34270 },
   loanQuality: { median: 1.03087, scale: 1.61674 },
   capital: { median: 9.76532, scale: 2.56700 },
-  complaints: { median: 0.66081, scale: 0.42373 },
+  complaints: { median: 0.76009, scale: 0.27229 },
 };
 /** The fewest financial inputs a bank needs for a reading. */
 export const ORG_MIN_FINANCIAL = 3;

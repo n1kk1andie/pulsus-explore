@@ -77,3 +77,56 @@ export function rolling(series, periods, k = ORG_ROLL) {
   periods.forEach((p, i) => { if (i < k - 1) return; const xs = periods.slice(i - k + 1, i + 1).map((q) => series[q]); if (xs.every(Number.isFinite)) out[p] = xs.reduce((a, b) => a + b, 0) / k; });
   return out;
 }
+
+// ── the complaints reference (lib/atlas/orgHealth.ts, ORG_REF.complaints) ──────────────────────────────────────────
+// The CFPB's database starts in December 2011. The reference is the matched banks' complaints over the 12 months to each
+// quarter end from Q4 2012 to Q4 2014 (the first full year, through the end of the 2006–2014 window the other inputs are
+// read against), per $1bn of total assets at that quarter end (FDIC), on a log scale, for banks with 50 or more complaints.
+export const REF_CFPB_FILE = "cfpb-quarters-by-company-2011-10_2014-12.json";
+export const REF_FDIC_FILE = "fdic-assets-2012-03_2014-12.json";
+const REF_WINDOWS = H.quarterEnds("2012-12", "2014-12");
+export function complaintsReference({ RAW, FETCH, getJson, q, banks }) {
+  const API = "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/";
+  const cf = join(RAW, REF_CFPB_FILE), ff = join(RAW, REF_FDIC_FILE);
+  const keep = new Set(banks.flatMap((b) => b.listedAs ?? []));
+  const lastDay = (p) => new Date(Date.UTC(Number(p.slice(0, 4)), Number(p.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  if (FETCH && !existsSync(cf)) {
+    const quarters = []; let meta = null;
+    for (const p of H.quarterEnds("2011-12", "2014-12")) {
+      const w = { date_received_min: `${pOf(mIdx(p) - 2)}-01`, date_received_max: lastDay(p) };
+      const d = getJson(`${API}?${q({ ...w, size: "0" })}`);
+      meta = { license: d._meta.license, last_updated: d._meta.last_updated };
+      const c = d.aggregations.company.company;
+      if (c.sum_other_doc_count) throw new Error(`CFPB ${p}: ${c.sum_other_doc_count} complaints outside the company buckets`);
+      quarters.push({ quarter: p, ...w, companies: Object.fromEntries(c.buckets.filter((b) => keep.has(b.key)).map((b) => [b.key, b.doc_count])) });
+    }
+    writeFileSync(cf, JSON.stringify({ source: "CFPB Consumer Complaint Database API: complaints received in each calendar quarter, Oct 2011 – Dec 2014, counted by the publisher by company, for the matched companies only",
+      query: `${API}?date_received_min=<quarter start>&date_received_max=<quarter end>&size=0`, retrieved: new Date().toISOString().slice(0, 10), meta, quarters }));
+  }
+  if (FETCH && !existsSync(ff)) {
+    const F = ["CERT", "REPDTE", "ASSET"], rows = [];
+    for (const p of H.quarterEnds("2012-03", "2014-12")) {
+      const r = getJson(`https://api.fdic.gov/banks/financials?${q({ filters: `REPDTE:${repdte(p)}`, fields: F.join(","), limit: "10000", format: "json" })}`);
+      if (r.data.length !== r.meta.total) throw new Error(`FDIC ${p}: ${r.data.length} of ${r.meta.total}`);
+      rows.push(...r.data.map((x) => F.map((k) => x.data[k] ?? null)));
+    }
+    writeFileSync(ff, JSON.stringify({ source: "FDIC BankFind Suite API, /banks/financials: every filer's total assets, each quarter Mar 2012 – Dec 2014", retrieved: new Date().toISOString().slice(0, 10), columns: F, rows }));
+  }
+  if (!existsSync(cf) || !existsSync(ff)) return null;
+  const c = JSON.parse(readFileSync(cf, "utf8")), byQ = new Map(c.quarters.map((x) => [x.quarter, x.companies]));
+  const fd = JSON.parse(readFileSync(ff, "utf8")), asset = new Map();
+  for (const [cert, rep, a] of fd.rows) asset.set(`${cert}|${String(rep).replace(/^(\d{4})(\d\d)\d\d$/, "$1-$2").replace(/^(\d\d)\/(\d\d)\/(\d{4})$/, "$3-$1")}`, a);
+  const vals = [], bankSet = new Set();
+  for (const p of REF_WINDOWS) {
+    const qs = [0, 3, 6, 9].map((k) => pOf(mIdx(p) - k)); if (!qs.every((x) => byQ.has(x))) continue;
+    for (const b of banks) {
+      if (!b.listedAs?.length) continue;
+      let n = 0; for (const x of qs) for (const name of b.listedAs) n += byQ.get(x)[name] ?? 0;
+      const a = asset.get(`${b.cert}|${p}`);
+      if (n >= 50 && a > 0) { vals.push(Math.log10(n / (a / 1e6))); bankSet.add(b.cert); }
+    }
+  }
+  vals.sort((x, y) => x - y);
+  const qq = (pp) => vals[Math.floor((vals.length - 1) * pp)];
+  return { median: qq(0.5), scale: (qq(0.75) - qq(0.25)) / 1.349, bankQuarters: vals.length, banks: bankSet.size, files: [REF_CFPB_FILE, REF_FDIC_FILE] };
+}
