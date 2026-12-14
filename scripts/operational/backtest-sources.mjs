@@ -34,7 +34,7 @@ const day = (s) => String(s).slice(0, 10);
 /** Enforcement actions against institutions, OCC and Federal Reserve: Map cert → sorted list of action dates (YYYY-MM-DD).
  *  OCC: institution actions, matched by OCC charter number. Fed: actions naming a banking organisation, matched by the
  *  bank's name and state, or by its holding company's name (then counted for each of its banks). */
-export function enforcement(cache, inst) {
+export function enforcement(cache, inst, withFdic = false) {
   const byCert = new Map(); const add = (cert, d) => { if (!byCert.has(cert)) byCert.set(cert, []); byCert.get(cert).push(d); };
   const stats = { occ: 0, occMatched: 0, fed: 0, fedMatched: 0 };
   const occ = JSON.parse(cachedText(cache, "occ-enforcement.json", "https://apps.occ.gov/EASearch/api/WebSearch/Actions?Search=&StartDateMin=01/01/2014&Skip=0&Take=200"));
@@ -60,6 +60,12 @@ export function enforcement(cache, inst) {
     const hit = byNameState.get(`${norm(name)}|${norm(state)}`) || byHc.get(norm(name)) || null;
     if (!hit) continue;
     stats.fedMatched++; for (const c of hit) add(c, d);
+  }
+  // FDIC: its enforcement orders (scripts/operational/data/fdic-enforcement-orders.csv, derived by fdic-orders-derive.mjs
+  // from an export of orders.fdic.gov): actions taken only, by FDIC certificate and issue date.
+  const fdicFile = new URL("./data/fdic-enforcement-orders.csv", import.meta.url);
+  if (withFdic && existsSync(fdicFile)) {
+    for (const line of readFileSync(fdicFile, "utf8").trim().split("\n").slice(1)) { const [cert, d] = line.split(","); stats.fdic = (stats.fdic || 0) + 1; if (inst.has(Number(cert))) { stats.fdicMatched = (stats.fdicMatched || 0) + 1; add(Number(cert), d); } }
   }
   for (const v of byCert.values()) v.sort();
   return { byCert, stats };

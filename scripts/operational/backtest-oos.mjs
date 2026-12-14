@@ -105,7 +105,9 @@ const refOf = () => {
 // The in-sample reference, in the shipped module's shape (its keys: growth, efficiency, loanQuality, capital).
 const refShaped = () => { const r = refOf(); return { growth: r.growth, efficiency: r.efficiency, loanQuality: r.ncl, capital: r.lev, complaints: ORG.ORG_REF.complaints }; };
 let ENF = null;
-const enf = () => (ENF ||= SRC.enforcement(CACHE, SRC.fdicInstitutions(CACHE)));
+// --fdic: D3 also counts the FDIC's own enforcement orders (scripts/operational/data/fdic-enforcement-orders.csv).
+const WITH_FDIC = args.includes("--fdic");
+const enf = () => (ENF ||= SRC.enforcement(CACHE, SRC.fdicInstitutions(CACHE), WITH_FDIC));
 const dCache = new Map();
 /** D2's reading (momentum only) and D3's (momentum minus enforcement), for a bank at a quarter. */
 function dScores(cert, q) {
@@ -174,7 +176,7 @@ const SCORES = {
   avg: { label: "Plain average (financial + operating)", get: (r) => r.avg },
   fin: { label: "Financial alone", get: (r) => r.fin },
   d2: { label: "D2: momentum (growth, efficiency, loan quality, capital), stages", get: (r) => r.d2, state: "d2" },
-  d3: { label: "D3: D2 minus enforcement (OCC, Fed), stages", get: (r) => r.d3, state: "d3" },
+  d3: { label: `D3: D2 minus enforcement (${WITH_FDIC ? "FDIC, " : ""}OCC, Fed), stages`, get: (r) => r.d3, state: "d3" },
 };
 const TH = Object.fromEntries(Object.entries(SCORES).map(([id, S]) => [id, quant(inCtl.map(S.get), 0.2)]));
 log(`flag thresholds (in sample, 20th percentile of surviving banks): ${JSON.stringify(TH)}`);
