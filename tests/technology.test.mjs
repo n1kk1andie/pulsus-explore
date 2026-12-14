@@ -28,9 +28,12 @@ test("the organisations count says what it counts; European insurance's undertak
   assert.equal(JSON.parse(src("lib/atlas/data/eu-insurers.json")).national.undertakings, 1790);
 });
 
-test("history follows today's organisations: said plainly, with what it means", () => {
-  assert.match(tech, /History follows today&apos;s organisations\./);
-  assert.match(tech, /closed, merged or failed during the window are not in it/);
+test("history counts every organisation that reported then, said plainly, with the exceptions named", () => {
+  assert.match(tech, /History counts every organisation that reported\./);
+  assert.match(tech, /Each past period&apos;s median uses every organisation that reported in that period, including ones that later closed, merged or failed/);
+  assert.match(tech, /Two exceptions: Colombia&apos;s and Brazil&apos;s histories still follow today&apos;s organisations/);
+  assert.doesNotMatch(tech, /History follows today&apos;s organisations/);
+  assert.match(src("app/methodology/page.tsx"), /Each past period&apos;s median uses every institution that reported in that period, including ones that later closed, merged or failed/);
 });
 
 test("government: a limited operational measure, said wherever its Organisational Health is shown", () => {

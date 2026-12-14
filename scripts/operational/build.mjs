@@ -395,19 +395,29 @@ for (const r of usBankRows) {
   r.orgLife = r.orgLives[ORG_NOW] ?? null;
 }
 const orgPersist = H.persistence(usBankRows.map((r) => r.orgLives), O.ORG_PERIODS).slice(-4);
-const orgGroup = (rows) => {
+// History: every FDIC-insured bank that reported, including ones that later closed, merged or failed, each read the same way
+// (momentum alone: complaints are matched for today's banks only), and placed where it was at its last insured report.
+const places = O.fetchPlaces({ RAW, FETCH, getJson, q });
+need(join(RAW, O.PLACES_FILE), "FDIC filers' states and insurance, by quarter");
+const todayCerts = new Set(usBankRows.map((r) => r.cert));
+const pastBanks = [...places].filter(([cert]) => !todayCerts.has(cert)).map(([cert, x]) => ({ cert, region: x.state }));
+const pastSeries = O.scoreSeries(O.rawInputs(fdicHist, effHist, cfpbHist, pastBanks.map((b) => ({ cert: b.cert }))));
+const pastRows = pastBanks.map((b) => ({ ...b, orgSer: pastSeries.get(b.cert) })).filter((b) => b.orgSer);
+console.log(`  history: ${pastRows.length} more FDIC-insured banks that reported in the window but are not read today (closed, merged, failed or newly chartered)`);
+const orgGroup = (rows, past = []) => {
   const v = rows.map((r) => r.org).filter(Number.isFinite);
   const g = v.length < SHOW_MIN ? { n: v.length, hidden: true } : { n: v.length, median: Math.round(med(v)) };
   if (!g.hidden) {
-    // Each quarter's median reading, for the map's timeline and the cards' line (same banks' readings, each quarter).
-    g.trend = O.ORG_PERIODS.map((p) => { const xs = rows.map((r) => r.orgSer?.[p]).filter(Number.isFinite); return { period: p, median: xs.length >= SHOW_MIN ? Math.round(med(xs)) : null }; });
+    // Each quarter's median reading, for the map's timeline and the cards' line: every bank that reported that quarter
+    // (today's and those that later closed, merged or failed), with their count; the latest quarter is today's figure.
+    g.trend = O.historyTrend(rows, past, O.ORG_PERIODS, ORG_NOW, SHOW_MIN, med);
     // The stages are measured always (the console shows them), published when ORG_STATES_SHOWN.
     const l = H.lifeGroup(engine, rows.map((r) => r.orgLife)); if (l) Object.defineProperty(g, "life", { value: l, enumerable: ORG_STATES_SHOWN });
   }
   return g;
 };
-const orgUs = { asOf: ORG_NOW, national: orgGroup(usBankRows), regions: {} };
-for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBankRows.filter((r) => r.region === k));
+const orgUs = { asOf: ORG_NOW, national: orgGroup(usBankRows, pastRows), regions: {} };
+for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBankRows.filter((r) => r.region === k), pastRows.filter((r) => r.region === k));
 // Each input's national median today, and how many banks have it (for the methodology).
 {
   const m = [...orgRaw.get(ORG_NOW).values()];
@@ -433,7 +443,7 @@ const history = {
 
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
-for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE, O.REF_CFPB_FILE, O.REF_FDIC_FILE]) raw[f] = sha(join(RAW, f));
+for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE, O.REF_CFPB_FILE, O.REF_FDIC_FILE, O.PLACES_FILE]) raw[f] = sha(join(RAW, f));
 const built = new Date().toISOString().slice(0, 10);
 // Public: anonymous groups only. Each country's sectors, and "all", where complaints data covers some institutions.
 const groups = {};

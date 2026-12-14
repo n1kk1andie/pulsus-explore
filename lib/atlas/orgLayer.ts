@@ -14,7 +14,7 @@ export function orgGroupOf(g: AtlasGroup | undefined, o: OrgGroup | undefined): 
   const { limited: _l, ...rest } = g ?? { n: o.n };
   return {
     ...rest, n: o.n, hidden: false, ohi: o.median, oh: undefined,
-    trend: (o.trend ?? []).filter((t) => t.median !== null).map((t) => ({ period: t.period, ohi: t.median, oh: null })),
+    trend: (o.trend ?? []).filter((t) => t.median !== null).map((t) => ({ period: t.period, ohi: t.median, oh: null, ...(t.n !== undefined ? { n: t.n } : {}) })),
     states: o.life?.states, outlook: o.life?.outlook,
     ...(fin !== undefined ? { fin } : {}),
   };
@@ -55,7 +55,11 @@ export function orgMix(raw: AtlasLayer[], org: OrgPublic | undefined, at: string
     const g = (us ? withOrgHealth(l0, org) : l0).national;
     let v: number | undefined, w = g.n;
     if (us && at === null) { const o = org!.national; v = o.hidden ? undefined : o.median; w = o.n; }
-    else v = valueAt(g, "ohi", at);
+    else {
+      v = valueAt(g, "ohi", at);
+      // A past quarter: weighted by how many organisations reported then (every one, including those that later closed).
+      if (at !== null && v !== undefined) { const pts = (g.trend || []).filter((t) => t.period <= at && t.ohi !== null); const pt = pts[pts.length - 1]; if (pt?.n) w = pt.n; }
+    }
     if (v === undefined || !Number.isFinite(v)) continue;
     n += w; t += w * v;
   }

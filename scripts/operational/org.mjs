@@ -130,3 +130,37 @@ export function complaintsReference({ RAW, FETCH, getJson, q, banks }) {
   const qq = (pp) => vals[Math.floor((vals.length - 1) * pp)];
   return { median: qq(0.5), scale: (qq(0.75) - qq(0.25)) / 1.349, bankQuarters: vals.length, banks: bankSet.size, files: [REF_CFPB_FILE, REF_FDIC_FILE] };
 }
+
+// ── history: every bank that reported, not only today's ─────────────────────────────────────────────────────────────
+// Where each FDIC filer was (state) and whether it was FDIC-insured, each quarter: so a bank that closed, merged or failed
+// counts in the history of the quarters it reported, placed where it was at its last insured report.
+export const PLACES_FILE = "fdic-places-2020-09_2026-09.json.gz";
+export function fetchPlaces({ RAW, FETCH, getJson, q }) {
+  const f = join(RAW, PLACES_FILE);
+  if (FETCH && !existsSync(f)) {
+    const F = ["CERT", "REPDTE", "STALP", "INSAGNT1", "BKCLASS"], rows = [];
+    for (const p of H.quarterEnds("2020-09", "2026-09")) {
+      const r = getJson(`https://api.fdic.gov/banks/financials?${q({ filters: `REPDTE:${repdte(p)}`, fields: F.join(","), limit: "10000", format: "json" })}`);
+      if (r.data.length !== r.meta.total) throw new Error(`FDIC ${p}: ${r.data.length} of ${r.meta.total}`);
+      rows.push(...r.data.map((x) => F.map((k) => x.data[k] ?? null)));
+    }
+    writeFileSync(f, gzipSync(JSON.stringify({ source: "FDIC BankFind Suite API, /banks/financials: every filer's state and deposit insurance, each quarter Sep 2020 – Sep 2026", retrieved: new Date().toISOString().slice(0, 10), columns: F, rows }), { level: 9 }));
+  }
+  if (!existsSync(f)) return null;
+  const d = JSON.parse(gunzipSync(readFileSync(f)).toString("utf8"));
+  const last = new Map();   // cert → { period, state } at its last insured report
+  for (const [cert, rep, st, ins, cls] of d.rows) {
+    if (ins !== "DIF" || cls === "OI" || !st) continue;
+    const p = String(rep).replace(/^(\d{4})(\d\d)\d\d$/, "$1-$2").replace(/^(\d\d)\/(\d\d)\/(\d{4})$/, "$3-$1");
+    const x = last.get(String(cert)); if (!x || p > x.period) last.set(String(cert), { period: p, state: st });
+  }
+  return last;
+}
+
+/** A group's line: each past quarter's median over every bank that reported then (today's `rows` and `past` ones that later
+ *  closed, merged or failed), with its count; the latest quarter (`now`) is today's banks only, so the line ends on today's
+ *  figure. Under `min` banks in a quarter, no median. `orgSer`: each bank's readings by quarter. */
+export function historyTrend(rows, past, periods, now, min, med) {
+  const all = [...rows, ...past];
+  return periods.map((p) => { const xs = (p === now ? rows : all).map((r) => r.orgSer?.[p]).filter(Number.isFinite); return { period: p, n: xs.length, median: xs.length >= min ? Math.round(med(xs)) : null }; });
+}

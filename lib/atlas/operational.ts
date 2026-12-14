@@ -338,7 +338,7 @@ export interface OrgPublic { asOf: string; national: OrgFigure; regions: Record<
   inputs: Record<string, { n: number; median: number | null }>; persistence: { from: string; to: string; n: number; kept: number }[];
   history: { from: string; to: string; rolling: number; buffer: number } }
 /** A place's Organisational Health: its median, its line (each quarter's median) and its stages. */
-export interface OrgFigure extends BasisFigure { trend?: { period: string; median: number | null }[] }
+export interface OrgFigure extends BasisFigure { trend?: { period: string; n?: number; median: number | null }[] }
 /** Where the names are: Pulsus Platform, for its members. Shown wherever Explore used to name institutions. */
 export const NAMED_ON_PLATFORM = "Named banks, credit unions and insurers are available to Pulsus Platform members.";
 
