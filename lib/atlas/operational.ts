@@ -267,7 +267,12 @@ export interface UsBanksGroup {
   ind?: Partial<Record<OpIndicatorId, number>>;   // medians of the operating indicators
   astempm?: number;          // median assets per employee, $ millions
   opened?: number; closed?: number;   // FDIC branch openings and closings in the year, by these banks (context only)
+  /** Each basis on its own, never blended into one headline: the complaints group's scores (banks with
+   *  complaints data) and the operating group's (FDIC filings). A count and a median; under SHOW_MIN, the count alone. */
+  complaints?: BasisFigure; operating?: BasisFigure;
 }
+/** One basis's figure for a place: how many banks it reads, and their median (with at least SHOW_MIN). */
+export interface BasisFigure { n: number; median?: number; hidden?: true }
 export interface UsBanksOps { period: string; asOf: string; national: UsBanksGroup; regions: Record<string, UsBanksGroup> }
 
 /** The FDIC, as the source of the operating signals: public domain, with its conditions. */

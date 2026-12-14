@@ -149,6 +149,34 @@ test("Explore's Operational Health data is anonymous groups only: medians and co
     if (g.complaintsBasis) assert.deepEqual(Object.keys(g.complaintsBasis).filter((k) => !["n", "median", "hidden"].includes(k)), [], `${c} ${s}: complaints basis is a count and a median`);
     if (!g.hidden) assert.ok(g.median >= 0 && g.median <= 100);
   }
+  // US banks by place: the same, and each basis (complaints data; operating signals) only a count and a median.
+  assert.deepEqual(Object.keys(ops.usBanks).sort(), ["asOf", "national", "period", "regions"]);
+  for (const [k, g] of [["national", ops.usBanks.national], ...Object.entries(ops.usBanks.regions)]) {
+    assert.deepEqual(Object.keys(g).filter((x) => !["n", "read", "hidden", "median", "withComplaints", "ind", "astempm", "opened", "closed", "complaints", "operating"].includes(x)), [], `${k}: only counts and medians`);
+    for (const b of ["complaints", "operating"]) {
+      const f = g[b];
+      assert.ok(f, `${k} ${b}`);
+      assert.deepEqual(Object.keys(f).filter((x) => !["n", "median", "hidden"].includes(x)), [], `${k} ${b}: a count and a median`);
+      assert.ok(Number.isInteger(f.n) && f.n >= 0 && f.n <= g.read, `${k} ${b}: a count`);
+      if (f.n < 10) { assert.equal(f.hidden, true, `${k} ${b}`); assert.equal(f.median, undefined, `${k} ${b}`); }
+      else { assert.equal(f.hidden, undefined); assert.ok(Number.isInteger(f.median) && f.median >= 0 && f.median <= 100, `${k} ${b}: a median`); }
+    }
+  }
+});
+
+test("US Operational Health is never blended into one headline: complaints data and operating signals side by side", () => {
+  const u = ops.usBanks, us = ops.groups["840"];
+  // The national US banks headline is the complaints basis, the same banks as the front page's.
+  assert.deepEqual(u.national.complaints, us.banks.complaintsBasis);
+  assert.ok(us.all.complaintsBasis.n > us.banks.complaintsBasis.n, "all: banks and credit unions with complaints data");
+  assert.equal(u.national.operating.n, us.banks.operatingOnly + us.banks.both, "every bank with operating signals");
+  assert.equal(Object.values(u.regions).reduce((t, g) => t + g.complaints.n, 0), u.national.complaints.n);
+  assert.equal(Object.values(u.regions).reduce((t, g) => t + g.operating.n, 0), u.national.operating.n);
+  const ops_ = readFileSync(new URL("components/Ops.tsx", root), "utf8"), map = readFileSync(new URL("components/MapApp.tsx", root), "utf8");
+  for (const t of ["From complaints data", "From operating signals (FDIC filings)", "Too few banks with complaints data here to give a median.", "These flag a bank that is shrinking or stretched, not service quality, and most banks read high."]) assert.ok(ops_.includes(t), t);
+  assert.match(map, /US states: Operating signals \(FDIC filings\)/);
+  // The US cards read their headline from the complaints basis, never the blended group median.
+  assert.match(ops_, /<TwoBases complaints=\{g\.complaintsBasis\} operating=\{usBanks\.g\.operating\}/);
 });
 
 test("group medians need at least 10 scored institutions, peer comparisons at least 20 (lib/atlas/bands.ts)", () => {

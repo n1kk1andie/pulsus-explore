@@ -447,6 +447,8 @@
 .xa-key .xa-k-short{display:none}
 .xa:not(.is-wide) .xa-key{flex-wrap:nowrap;max-width:calc(100% - 24px);gap:4px;overflow-x:auto;scrollbar-width:none}
 .xa:not(.is-wide) .xa-key::-webkit-scrollbar{display:none}
+/* Operational Health with the US state grid: the key says what colours the states, so it wraps rather than hiding the rest. */
+.xa:not(.is-wide) .xa-key.is-wrap{flex-wrap:wrap;overflow-x:visible}
 .xa:not(.is-wide) .xa-key>span{font-size:11px;padding:2px 7px;white-space:nowrap;gap:4px}
 .xa:not(.is-wide) .xa-key .xa-k-long{display:none}
 .xa:not(.is-wide) .xa-key .xa-k-short{display:inline}

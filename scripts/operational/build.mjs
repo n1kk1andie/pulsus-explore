@@ -264,15 +264,20 @@ const usBankRows = banks.rows.map((r) => {
   return { cert, name: r[1], region: r[2], op, s };
 });
 const med = (xs) => { const v = xs.filter(Number.isFinite).sort((a, b) => a - b), n = v.length; return n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null; };
+// Each basis on its own, never blended into one headline (QA, 14 Dec 2026, for the owner): the
+// complaints group's scores (the banks with complaints data) and the operating group's (every bank
+// with enough FDIC signals). A count and a median each; under SHOW_MIN, the count alone.
+const basisOf = (xs) => { const v = xs.filter(Number.isFinite); return v.length < SHOW_MIN ? { n: v.length, hidden: true } : { n: v.length, median: Math.round(med(v)) }; };
 const usGroup = (rows) => {
   const scored = rows.filter((r) => r.s.score !== null);
   const opened = rows.reduce((t, r) => t + (r.op?.opened || 0), 0), closed = rows.reduce((t, r) => t + (r.op?.closed || 0), 0);
-  if (scored.length < SHOW_MIN) return { n: scored.length, read: rows.length, hidden: true };
+  const bases = { complaints: basisOf(rows.map((r) => r.s.complaints.score)), operating: basisOf(rows.map((r) => r.s.operating.score)) };
+  if (scored.length < SHOW_MIN) return { n: scored.length, read: rows.length, hidden: true, ...bases };
   const ind = {};
   for (const d of OP_INDICATORS) { const m = med(scored.map((r) => r.op?.ind[d.id])); if (m !== null) ind[d.id] = d.id === "ape" ? Math.round(m * 1000) / 1000 : Math.round(m * 10) / 10; }
   const a = med(scored.map((r) => r.op?.astempm));
   return { n: scored.length, read: rows.length, hidden: false, median: Math.round(med(scored.map((r) => r.s.score))), withComplaints: scored.filter((r) => r.s.basis === "both").length,
-    ind, ...(a !== null ? { astempm: Math.round(a * 100) / 100 } : {}), opened, closed };
+    ...bases, ind, ...(a !== null ? { astempm: Math.round(a * 100) / 100 } : {}), opened, closed };
 };
 const usBanks = { period: opPeriod, asOf: banks.asOf, national: usGroup(usBankRows), regions: {} };
 for (const k of [...new Set(usBankRows.map((r) => r.region))].sort()) usBanks.regions[k] = usGroup(usBankRows.filter((r) => r.region === k));
@@ -405,6 +410,8 @@ console.log(`  US timeliness range in use ${US_TIMELY_RANGE.zero}%–${US_TIMELY
   console.log(`  US banks, operating signals (${opPeriod}): ${n.n} of ${n.read} read have a score · median ${n.median} · both groups ${by("both")}, complaints only ${by("complaints")}, operating signals only ${by("operating")}, none ${usBankRows.filter((r) => r.s.score === null).length}`);
   console.log(`    indicator medians ${JSON.stringify(n.ind)} · assets per employee $${n.astempm}m · branches opened ${n.opened}, closed ${n.closed}`);
   const st = Object.entries(usBanks.regions); console.log(`    states with a median: ${st.filter(([, g]) => !g.hidden).length} of ${st.length} · ${["TX", "CA", "NY", "IL", "FL", "IA"].map((k) => `${k} ${usBanks.regions[k]?.median ?? "—"} (${usBanks.regions[k]?.n})`).join(", ")}`);
+  const bs = (b) => (b.hidden ? `— (${b.n})` : `${b.median} (${b.n})`);
+  console.log(`    by basis, nationally: complaints ${bs(n.complaints)}, operating signals ${bs(n.operating)} · states with a complaints median: ${st.filter(([, g]) => !g.complaints.hidden).map(([k]) => k).join(", ") || "none"} · ${["TX", "CA", "NY", "IL", "FL", "IA", "WY"].map((k) => usBanks.regions[k] ? `${k} complaints ${bs(usBanks.regions[k].complaints)}, operating ${bs(usBanks.regions[k].operating)}` : "").filter(Boolean).join("; ")}`);
 }
 for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks"], ["826", "insurance"], ["840", "all"], ["826", "all"]]) {
   const g = groups[c][s]; console.log(`  public ${c} ${s}: ${g.n} scored of ${g.listed}${g.hidden ? " (fewer than 10: no median)" : ` · median ${g.median}`}`);

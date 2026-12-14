@@ -8,7 +8,7 @@
 // /methodology explains it in full.
 
 import React from "react";
-import { GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_OP_INDICATORS, NAMED_ON_PLATFORM, OPS_MIN_GROUP, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, type IndicatorId, type OpIndicatorId, type OpsPublic, type OpsPublicGroup, type SourceId, type UsBanksGroup } from "../lib/atlas/operational";
+import { GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_OP_INDICATORS, NAMED_ON_PLATFORM, OPS_MIN_GROUP, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, type IndicatorId, type OpIndicatorId, type BasisFigure, type OpsPublic, type OpsPublicGroup, type SourceId, type UsBanksGroup } from "../lib/atlas/operational";
 import { BAND_LABEL, SHOW_MIN, bandOf, canRank, sampleText } from "../lib/atlas/bands";
 
 /** What Explore's pages receive: anonymous groups only (lib/atlas/serve.ts). */
@@ -83,6 +83,60 @@ export function UsBanksSignals({ g, period }: { g: UsBanksGroup; period: string 
   );
 }
 
+/** What the operating signals can say, in one plain line: shown beside their figure. */
+export const OP_READS_HIGH = "These flag a bank that is shrinking or stretched, not service quality, and most banks read high.";
+export const TOO_FEW_COMPLAINTS = "Too few banks with complaints data here to give a median.";
+export const BASIS_C = "From complaints data", BASIS_O = "From operating signals (FDIC filings)";
+
+/** US banks' Operational Health on its two bases, side by side and never blended into one figure:
+ *  the banks with complaints data (CFPB) and every bank with enough operating signals (FDIC filings). */
+export function TwoBases({ complaints, operating, cWord = "banks", where = "here" }: { complaints?: BasisFigure | null; operating?: BasisFigure | null; cWord?: string; where?: string }) {
+  const fig = (b: BasisFigure | null | undefined) => (b && !b.hidden && b.median !== undefined ? <><b style={{ color: shadeText(b.median) }}>{b.median}</b><span>/100</span></> : <b className="xa-dash">—</b>);
+  const count = (n: number, w: string) => `${n.toLocaleString("en-US")} ${n === 1 ? (w === "banks" ? "bank" : "institution") : w}`;
+  return (
+    <dl className="xa-measures xa-ops-bases">
+      <div className="xa-ops-score">
+        <dt>{BASIS_C}</dt>
+        <dd>{fig(complaints)}</dd>
+        {complaints && !complaints.hidden && <p className={`xa-sample is-${bandOf(complaints.n)}`}>{sampleText(complaints.n, `${cWord} with complaints data`, cWord === "banks" ? "bank with complaints data" : "institution with complaints data")}</p>}
+        <p>{!complaints ? "No complaints data covers these banks." : complaints.hidden || complaints.median === undefined
+          ? <>{count(complaints.n, cWord)} {where} with complaints data. {TOO_FEW_COMPLAINTS}</>
+          : <>The median of the {count(complaints.n, cWord)} {where} with complaints data (the CFPB&apos;s Consumer Complaint Database). {SAME_COUNTRY}</>}</p>
+      </div>
+      <div className="xa-ops-score">
+        <dt>{BASIS_O}</dt>
+        <dd>{fig(operating)}</dd>
+        {operating && !operating.hidden && <p className={`xa-sample is-${bandOf(operating.n)}`}>{sampleText(operating.n, "banks with operating signals", "bank with operating signals")}</p>}
+        <p>{!operating ? "No operating signals here." : operating.hidden || operating.median === undefined
+          ? <>{count(operating.n, "banks")} {where} with operating signals: too few for a median.</>
+          : <>The median of the {count(operating.n, "banks")} {where} scored on operating signals.</>} {OP_READS_HIGH}</p>
+      </div>
+    </dl>
+  );
+}
+
+/** A US state in the Operational Health view: its banks on the two bases, and the operating indicators' medians. No bank is named. */
+export function UsStateOpsCard({ name, g, period, onClose }: { name: string; g: UsBanksGroup | undefined; period: string; onClose: () => void }) {
+  return (
+    <div className="xa-card-in">
+      <div className="xa-card-h"><h2>{name}: banks</h2><button className="xa-x" onClick={onClose} aria-label="Close">×</button></div>
+      <p className="xa-sub">Operational Health · {srcOf("cfpb").publisher} and the FDIC</p>
+      {!g ? <p className="xa-muted">No bank Explore reads has its head office here.</p> : (
+        <>
+          <p className="xa-muted small">{g.read.toLocaleString("en-US")} {g.read === 1 ? "bank" : "banks"} with a head office here, read on two separate bases, never blended into one figure.</p>
+          <TwoBases complaints={g.complaints} operating={g.operating} />
+          <UsBanksSignals g={g} period={period} />
+          <p className="xa-muted small">{OP_PLAIN}</p>
+          <NamedOnPlatform />
+          <HowOps />
+          <Caveat src="cfpb" />
+          <p className="xa-note">Complaints received are not findings of wrongdoing. Scores are calculated by Pulsus from published complaints data and FDIC call report data. They are not official regulatory ratings. No regulator endorses them.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** The method in brief, in the cards' "How this score was calculated" style. */
 export function HowOps() {
   return (
@@ -107,6 +161,12 @@ export function PlaceOpsCard({ country, g, sectorLabel, usBanks, onClose }: { co
       {!g || !src ? <p className="xa-muted">No complaints data from a free, openly licensed source covers these institutions here yet.</p> : (
         <>
           <p className="xa-sub">Operational Health · {srcOf(src).publisher}{country === "840" && usBanks ? " and the FDIC" : ""}</p>
+          {country === "840" && usBanks ? (
+            <>
+              <p className="xa-muted small">Read on two separate bases, never blended into one figure. The headline is the one from complaints data, as on the front page.</p>
+              <TwoBases complaints={g.complaintsBasis} operating={usBanks.g.operating} cWord={sectorLabel === "banks" ? "banks" : "banks and credit unions"} where="in the US" />
+            </>
+          ) : <>
           <dl className="xa-measures">
             <div className="xa-ops-score">
               <dt>Operational Health</dt>
@@ -117,6 +177,7 @@ export function PlaceOpsCard({ country, g, sectorLabel, usBanks, onClose }: { co
           </dl>
           <p className={`xa-sample is-${bandOf(g.n)}`}>{g.hidden && <b>{BAND_LABEL.insufficient} · </b>}{sampleText(g.n, "scored institutions", "scored institution")}</p>
           {!g.hidden && <p className="xa-muted small">{g.n.toLocaleString("en-US")} of {g.listed.toLocaleString("en-US")} have a score{g.operatingOnly ? `: ${g.operatingOnly.toLocaleString("en-US")} from operating signals in FDIC filings alone, ${(g.both ?? 0).toLocaleString("en-US")} from complaints and operating signals${g.n - g.operatingOnly - (g.both ?? 0) > 0 ? `, ${(g.n - g.operatingOnly - (g.both ?? 0)).toLocaleString("en-US")} from complaints alone` : ""}` : ", from published complaints data"}.{!canRank(g.n) && " A limited sample: not ranked or compared."}</p>}
+          </>}
           {!g.hidden && g.ind && Object.keys(g.ind).length > 0 && (
             <div className="xa-ind"><p className="xa-label">Complaints indicators · median of those scored on complaints</p>
               <dl>{INDICATORS.filter((d) => g.ind![d.id] !== undefined).map((d) => <div key={d.id}><dt>{indLabel(d.id, src)}</dt><dd>{fmtInd(d.id, g.ind![d.id]!)}</dd></div>)}</dl>
