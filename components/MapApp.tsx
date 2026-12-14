@@ -171,7 +171,7 @@ function Indicators({ l, g, publisher }: { l: AtlasLayer; g: AtlasGroup; publish
         <p>Each institution is scored out of 100 from the figures its regulator or government publishes, the indicators above, each measured against its own fixed levels over up to three years. A place&apos;s score is the median of its institutions.</p>
         <p>{higher.length ? `Higher is stronger for ${higher.join(", ")}` : ""}{lower.length ? `${higher.length ? "; lower" : "Lower"} is stronger for ${lower.join(", ")}` : ""}. The Pulsus engine combines the indicators into one score out of 100, calculated the same way for every place. The score is not placed into bands or categories.</p>
         {ctx.length > 0 && <p>{ctx.map((i) => i.label).join(", ")} are shown beside the score because they describe funding, interest-rate and liquidity risk, which the score itself does not measure. They do not change the score.</p>}
-        <p>The same inputs always give the same score. The weighting is proprietary.</p>
+        <p>The same inputs always give the same score. The weighting is proprietary (patent pending).</p>
         <p><a href="/technology#score">Learn more about the method →</a></p>
       </details>
     </div>
@@ -1299,6 +1299,7 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <p>Pulsus <span className="xa-red">Platform</span> · Explore</p>
         <p><a href="/technology">How Pulsus Explore works</a> · <a href="/calculators">Calculators</a></p>
         <p>© 2026 Tumblehill Holdings LLC</p>
+        <p className="xa-patent">Patent pending · TAO: U.S. 19/362,373 · EMM: U.S. 19/362,400 · PCT/US26/22409</p>
       </footer>
     </div>
   );

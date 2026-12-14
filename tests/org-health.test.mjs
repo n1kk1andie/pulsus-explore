@@ -67,6 +67,6 @@ test("the front page: the line under the score; the headline; Financial and Oper
   for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "app/methodology/page.tsx", "app/technology/page.tsx", "lib/atlas/orgHealth.ts"]) {
     assert.doesNotMatch(src(f), /\b(certified|compliant|proven)\b/i, f);
   }
-  for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "app/methodology/page.tsx", "app/technology/page.tsx", "app/map.css", "lib/atlas/orgHealth.ts"]) assert.doesNotMatch(src(f), /patent/i, f);
+  assert.doesNotMatch(src("lib/atlas/orgHealth.ts"), /patent/i, "the new method adds no patent wording");
   assert.match(src("app/methodology/page.tsx"), /id="organisational"/);
 });

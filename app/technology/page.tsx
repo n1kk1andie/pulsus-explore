@@ -269,7 +269,7 @@ export default function Technology() {
                 <li><b>Median per place</b><span>The middle organisation’s score, not an average that a few outliers can pull.</span></li>
                 <li><b>Not banded</b><span>No grades, bands or categories are applied.</span></li>
                 <li><b>Same inputs, same score</b><span>Fixed rules: identical inputs and settings give identical results.</span></li>
-                <li><b>Weighting proprietary</b><span>How the indicators are weighted is not published.</span></li>
+                <li><b>Weighting proprietary</b><span>How the indicators are weighted is not published (patent pending).</span></li>
               </ul>
               <Scale />
 
