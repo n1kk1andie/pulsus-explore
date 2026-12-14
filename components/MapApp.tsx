@@ -1014,8 +1014,8 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
           </div>
           <div className="xa-pulse-ops" title={SAME_COUNTRY}>
             <small>Operational Health</small>
-            <span>{(["840", "826"] as const).map((c) => { const g = opsGroupAt(c, null); return <b key={c}><i>{FLAG[c]}</i>{!g || g.hidden ? "—" : g.median}</b>; })}</span>
-            <small>each within its own country</small>
+            <span>{(["840", "826"] as const).map((c) => { const g = opsGroupAt(c, null), h = g?.complaintsBasis; return <b key={c}><i>{FLAG[c]}</i>{h ? (h.hidden ? "—" : h.median) : !g || g.hidden ? "—" : g.median}</b>; })}</span>
+            <small>from complaints data, each within its own country</small>
           </div>
         </div>
         <Heartbeat points={beats} shade={shade} />

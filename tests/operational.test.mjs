@@ -145,7 +145,8 @@ test("Explore's Operational Health data is anonymous groups only: medians and co
   for (const [c, gs] of Object.entries(ops.groups)) for (const [s, g] of Object.entries(gs)) {
     assert.ok(["840", "826"].includes(c)); assert.ok(["banks", "credit-unions", "insurance", "all"].includes(s));
     assert.ok(g.n <= g.listed, `${c} ${s}`);
-    assert.deepEqual(Object.keys(g).filter((k) => !["n", "listed", "hidden", "median", "ind", "upheld", "source", "both", "operatingOnly"].includes(k)), [], `${c} ${s}: only counts and medians`);
+    assert.deepEqual(Object.keys(g).filter((k) => !["n", "listed", "hidden", "median", "ind", "upheld", "source", "both", "operatingOnly", "complaintsBasis"].includes(k)), [], `${c} ${s}: only counts and medians`);
+    if (g.complaintsBasis) assert.deepEqual(Object.keys(g.complaintsBasis).filter((k) => !["n", "median", "hidden"].includes(k)), [], `${c} ${s}: complaints basis is a count and a median`);
     if (!g.hidden) assert.ok(g.median >= 0 && g.median <= 100);
   }
 });

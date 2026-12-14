@@ -351,8 +351,18 @@ if (groups["840"]) {
   };
   const bankS = usBankRows.map((r) => r.s);
   groups["840"].banks = groupOf(bankS, usBankRows.length, { ind: groups["840"].banks?.ind });
-  groups["840"].all = groupOf([...bankS, ...cuRows], usBankRows.length + cuRows.length, { ind: groups["840"].all?.ind });
+  groups["840"].all = groupOf([...bankS, ...cuRows], usBankRows.length + cuRows.length, { ind: groups["840"].all?.ind });}
+// The headline figure each country shows on the front page: complaints data only, so the US
+// reads on the same basis as the UK (the operating signals sit on the US state cards instead).
+// QA, 14 Dec 2026, for the owner: banks scored on operating signals alone read far higher, and
+// would otherwise move the US headline from the mid-70s to the mid-90s.
+for (const c of Object.keys(groups)) {
+  for (const s of Object.keys(groups[c])) {
+    const cs = institutions.filter((i) => i.country === c && (s === "all" || i.sector === s)).map((i) => scoreOf(i).complaints.score).filter((x) => x !== null);
+    groups[c][s].complaintsBasis = cs.length < SHOW_MIN ? { n: cs.length, hidden: true } : { n: cs.length, median: Math.round(med(cs)) };
+  }
 }
+
 const out = { built, cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, groups, usBanks };
 writeFileSync(join(ROOT, "lib/atlas/data/operational.json"), JSON.stringify(out));
 // Named: for Pulsus Platform members only, written into the Ops checkout (never into Explore).

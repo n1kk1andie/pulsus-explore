@@ -293,6 +293,8 @@ export interface OpsPublicGroup extends OpsGroup {
   source?: SourceId;
   /** Of n, how many are scored from complaints and operating signals together, and how many from operating signals alone. */
   both?: number; operatingOnly?: number;
+  /** The same group read on complaints data alone (the front page headline, comparable across countries). */
+  complaintsBasis?: { n: number; median?: number; hidden?: true };
 }
 export interface OpsPublic {
   built: string; cfpbWindow: [string, string]; cfpbLicenceInApi?: string; raw: Record<string, string>;
