@@ -8,7 +8,7 @@
 //   US banks, operating signals: every quarter Sep 2021 – Sep 2026, each read year on year
 //     from the FDIC's call report data (NUMEMP, ASTEMPM, OFFDOM, COREDEP, ASSET).
 //   US banks, complaints: the CFPB complaints received over the 12 months to each quarter's
-//     end, Jun 2021 – Jun 2026 (today's complaints figure is the window to Jun 2026), with
+//     end, Sep 2021 – Sep 2026 (today's complaints figure is the window to Sep 2026), with
 //     total assets from the FDIC quarter at the window's end, as today. From the CFPB API's
 //     own counts by company, one date-filtered aggregate query per calendar quarter.
 //   UK banks and insurers, complaints: each half-year's FCA firm-level file, 2021 H1 – 2026 H1.
@@ -18,7 +18,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { register } from "node:module";
 import { readXlsx } from "./xlsx.mjs";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
-const { cfpbIndicators, fcaIndicators, complaintsScoreOf, operatingScoreOf, opIndicators } = await import("../../lib/atlas/operational.ts");
+const { cfpbIndicators, fcaIndicators, complaintsScoreOf, operatingScoreOf, opIndicators, OP_ROLL, OP_BUFFER } = await import("../../lib/atlas/operational.ts");
 
 const ym = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
 const mIdx = (p) => Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7)) - 1;
@@ -30,16 +30,16 @@ const firstDay = (p) => `${p}-01`;
 const repdte = (p) => lastDay(p).replace(/-/g, "");
 
 export const OP_PERIODS = quarterEnds("2021-09", "2026-09");
-export const CFPB_PERIODS = quarterEnds("2021-06", "2026-06");
+export const CFPB_PERIODS = quarterEnds("2021-09", "2026-09");
 /** CFPB calendar quarters fetched (each the quarter ending on the given month), enough for every 12-month window. */
-const CFPB_QUARTERS = quarterEnds("2020-09", "2026-06");
+const CFPB_QUARTERS = quarterEnds("2020-12", "2026-09");
 export const FCA_HALVES = ["2021-h1", "2021-h2", "2022-h1", "2022-h2", "2023-h1", "2023-h2", "2024-h1", "2024-h2", "2025-h1", "2025-h2", "2026-h1"];
 export const fcaFile = (h) => (h === "2026-h1" ? "fca-firm-level-complaints-data-2026-h1.xlsx" : `fca-firm-level-complaints-data-${h}.xlsx`);
 /** A half-year's file read as a period: H1 → June, H2 → December. */
 export const halfPeriod = (h) => `${h.slice(0, 4)}-${h.endsWith("h1") ? "06" : "12"}`;
 
 export const FDIC_HIST_FILE = "fdic-operating-history-2020-09_2026-09.json.gz";
-export const CFPB_HIST_FILE = "cfpb-quarters-by-company-2020-07_2026-06.json";
+export const CFPB_HIST_FILE = "cfpb-quarters-by-company-2020-10_2026-09.json";
 
 // ── raw files ──────────────────────────────────────────────────────────────────
 export function fetchHistory({ RAW, FETCH, getJson, curl, q, wanted }) {
@@ -106,6 +106,23 @@ export function operatingSeries(fdic, cert) {
     if (!x.band) continue;
     const s = operatingScoreOf({ ind: x.ind }).score;
     if (s !== null) out[p] = s;
+  }
+  return out;
+}
+
+// Operating-signal states: OP_ROLL and OP_BUFFER (lib/atlas/operational.ts, where the cards read them too).
+export { OP_ROLL, OP_BUFFER };
+/** A bank's operating score each quarter, from the rolling four-quarter average of each signal (OP_ROLL). */
+export function operatingSeriesRolling(fdic, cert) {
+  const indAt = (p) => { const now = fdic.get(p)?.get(cert); if (!now) return null; const x = opIndicators(now, fdic.get(yearBefore(p))?.get(cert)); return x.band ? x.ind : null; };
+  const out = {};
+  for (const p of OP_PERIODS) {
+    const inds = Array.from({ length: OP_ROLL }, (_, k) => indAt(pOf(mIdx(p) - 3 * k)));
+    if (inds.some((x) => !x)) continue;
+    const ind = {};
+    for (const id of Object.keys(inds[0])) { const v = inds.map((x) => x[id]); if (v.every(Number.isFinite)) ind[id] = v.reduce((a, b) => a + b, 0) / OP_ROLL; }
+    const sc = operatingScoreOf({ ind }).score;
+    if (sc !== null) out[p] = sc;
   }
   return out;
 }
@@ -205,6 +222,32 @@ export function lifeOf(engine, series, periods) {
   // The engine's reading of the score at the latest period is the score itself (a check, not a correction).
   if (r.oh[now] !== Math.round(series[now])) throw new Error(`engine read ${r.oh[now]} for a score of ${series[now]}`);
   return { state: r.state, outlook: r.outlook };
+}
+/** An institution's life state at each period from `from` on, each read with a buffer of `margin` points: where the state
+ *  read differs from the one before, it is kept only if moving the latest score by up to `margin` points either way does
+ *  not give back the earlier state; otherwise the earlier state stands (with that reading's outlook). */
+export function lifeRun(engine, series, periods, from, margin) {
+  const out = {}; let prev = null;
+  for (const now of periods.slice(periods.indexOf(from))) {
+    const ps = periods.slice(0, periods.indexOf(now) + 1);
+    let r = Number.isFinite(series[now]) ? lifeOf(engine, series, ps) : null;
+    if (r && prev && r.state !== prev.state && margin) {
+      for (const d of [-margin, margin]) { const x = lifeOf(engine, { ...series, [now]: Math.max(0, Math.min(100, series[now] + d)) }, ps); if (x && x.state === prev.state) { r = x; break; } }
+    }
+    if (r) out[now] = r;
+    prev = r;
+  }
+  return out;
+}
+/** Of the institutions with a state at both of two consecutive periods, how many kept it. */
+export function persistence(runs, periods) {
+  const out = [];
+  for (let k = 1; k < periods.length; k++) {
+    let n = 0, kept = 0;
+    for (const r of runs) { const a = r?.[periods[k - 1]], b = r?.[periods[k]]; if (a && b) { n++; if (a.state === b.state) kept++; } }
+    if (n) out.push({ from: periods[k - 1], to: periods[k], n, kept });
+  }
+  return out;
 }
 /** A group's states and outlook, only for a full group (the engine's MIN_GROUP, 20): counts and an average, never a name. */
 export function lifeGroup(engine, rows) {

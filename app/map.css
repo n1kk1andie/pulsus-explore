@@ -284,7 +284,6 @@
 .xa-ab-row .xa-btn{display:inline-flex;align-items:center;gap:6px}
 .xa-foot{text-align:center;color:var(--mute);font-size:12.5px;padding:8px 0}
 .xa-foot p{margin:2px 0}
-.xa-foot .xa-patent{margin-top:8px;font-size:10.5px;letter-spacing:.02em;opacity:.7}
 .xa.is-light .xa-tabs-bar{box-shadow:0 -4px 16px #121a4214}
 .xa-page .xa-brand{max-width:none}
 .xa .xa-seg button{white-space:nowrap}
@@ -467,6 +466,7 @@
 .xa-pulse-big b{font:700 17px Sora,sans-serif}
 .xa-pulse-big small{color:var(--mute);font-size:13px}
 .xa-pulse-big em{font-style:normal;font-size:14px;margin-top:4px}
+.xa-pulse-big .xa-org-parts b{font:700 13px Sora,sans-serif;display:inline}
 .xa-pulse-ops{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 70%,transparent)}
 .xa-pulse-ops small{color:var(--mute);font-size:11px;letter-spacing:.04em}
 .xa-pulse-ops span{display:flex;gap:14px}
@@ -580,7 +580,7 @@ button.xa-mx-c{cursor:pointer}button.xa-mx-c:hover,button.xa-mx-c:focus-visible{
 .xa-pulse-big small.xa-what{color:var(--ink);opacity:.85}
 .xa .xa-inv-go{background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important}
 
-/* where a place's organisations stand: Growth, Steady, Turnaround, Drift, Distress (counts only, no names) */
+/* where a place's organisations stand: Growth, Stability, Renewal, Drift, Decay (counts only, no names) */
 .xa-life{margin-top:14px}
 .xa-life .is-growth{background:var(--good)}
 .xa-life .is-steady{background:color-mix(in srgb,var(--good) 45%,var(--mute))}

@@ -1,4 +1,4 @@
-// Where a place's organisations stand (Growth, Steady, Turnaround, Drift, Distress) and the
+// Where a place's organisations stand (shown as Growth, Stability, Renewal, Drift, Decay; keyed by the engine's names) and the
 // outlook for the next reading: counts and averages only, never a name, never for a small group.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -45,4 +45,14 @@ test("the states card names no organisation and makes no patent claim", () => {
   for (const f of ["MapApp.tsx", "Ops.tsx"]) assert.match(readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8"), /import \{ States[ ,}]/, f);
   assert.ok(card.includes("no organisation is named"));
   assert.ok(!/patent|members|\.name\b/i.test(card));
+});
+
+test("Explore shows the states as Growth, Stability, Renewal, Drift and Decay, mapped one to one from the engine's keys", () => {
+  const card = readFileSync(new URL("../components/States.tsx", import.meta.url), "utf8");
+  const pairs = [...card.matchAll(/\{ id: "(\w+)", label: "([\w ]+)"/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(pairs, [["Growth", "Growth"], ["Steady", "Stability"], ["Turnaround", "Renewal"], ["Drift", "Drift"], ["Distress", "Decay"]]);
+  assert.match(card, /<span>\{s\.label\}<small>/);
+  // No old name in user-visible text: the card shows labels; the method page names the new ones.
+  const shown = ["components/MapApp.tsx", "components/Ops.tsx", "components/PulseOverview.tsx", "app/methodology/page.tsx", "app/technology/page.tsx"].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8")).join("\n");
+  assert.doesNotMatch(shown, /\b(Steady|Turnaround|Distress|High Performance|Steady State|Dysfunction)\b/);
 });

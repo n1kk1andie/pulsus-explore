@@ -66,6 +66,13 @@ refresh, check each source's licence page again (they are listed in
 automated downloads, so its file can instead be saved by hand into
 `data/operational/raw`.
 
+The same build writes US banks' Organisational Health (momentum minus disorder,
+`lib/atlas/orgHealth.ts`, from `scripts/operational/org.mjs`) as medians by
+place; it writes the named scores only into the Ops checkout given, so point it
+at a copy when you only want Explore's output. The failed-bank back-test is
+analysis only:
+`node --experimental-strip-types --no-warnings scripts/operational/backtest-emm.mjs ../ops`.
+
 ## Deploying
 
 Create a hosting project from this repo (framework: Next.js, no settings

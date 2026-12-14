@@ -30,7 +30,9 @@ register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS, INDICATORS, GROUP_WEIGHTS, MIN_OP_INDICATORS, OP_SOURCE, OPS_SOURCES } = await import("../../lib/atlas/operational.ts");
 import { gzipSync } from "node:zlib";
 const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
+const { ORG_STATES_SHOWN } = await import("../../lib/atlas/orgHealth.ts");
 const H = await import("./history.mjs");
+const O = await import("./org.mjs");
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const RAW = join(ROOT, "data/operational/raw");
@@ -43,7 +45,7 @@ mkdirSync(join(RAW, "cfpb-records"), { recursive: true });
 
 // The periods: CFPB complaints received over the twelve months to the end of
 // Explore's latest quarter; the FCA's latest half-year.
-export const CFPB_FROM = "2025-07-01", CFPB_TO = "2026-06-30";   // both inclusive in the CFPB API
+export const CFPB_FROM = "2025-10-01", CFPB_TO = "2026-09-30";   // both inclusive in the CFPB API
 const FCA_FILE = "fca-firm-level-complaints-data-2026-h1.xlsx";
 const FCA_URL = "https://www.fca.org.uk/publication/data/firm-level-complaints-data-2026-h1.xlsx";
 const CFPB_API = "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/";
@@ -178,7 +180,7 @@ for (const company of RECORD_FIXTURES) {
 }
 
 // ── US institutions ────────────────────────────────────────────────────────────
-const period = "Complaints received 1 July 2025 to 30 June 2026";
+const period = "Complaints received 1 October 2025 to 30 September 2026";
 const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
 const institutions = [];
 for (const [key, m] of matches) {
@@ -191,8 +193,8 @@ for (const [key, m] of matches) {
     c.inProgress += a.company_response["In progress"] || 0;
   }
   // The size measure at the end of the complaints period: for banks, the FDIC's total assets at
-  // 30 June 2026 (the raw FDIC list, as retrieved; the named table moves on each quarter); for
-  // credit unions, the NCUA's, from the named table (June 2026).
+  // 30 September 2026 (the raw FDIC list, as retrieved; the named table moves on each quarter); for
+  // credit unions, the NCUA's, from the named table (its latest quarter, June 2026).
   const fdicRow = m.kind === "bank" ? big.find((b) => String(b.CERT) === m.id) : null;
   const assets = fdicRow ? fdicRow.ASSET / 1000 : row[5];
   const sizeAt = fdicRow ? `FDIC, ${fdicRow.REPDTE.slice(6)}-${fdicRow.REPDTE.slice(0, 2)}` : `NCUA, ${cus.asOf}`;
@@ -345,7 +347,11 @@ for (const r of usBankRows) {
   if (r.s.operating.score !== null) {
     const ser = H.operatingSeries(fdicHist, r.cert);
     check.op[ser[H.OP_PERIODS.at(-1)] === r.s.operating.score ? 0 : 1]++;
-    r.opSer = ser; r.opRun = Object.keys(ser).length; r.opLife = H.lifeOf(engine, ser, H.OP_PERIODS);
+    // The states: from the rolling four-quarter average of each signal, with a buffer (history.mjs, OP_ROLL and OP_BUFFER).
+    const smooth = H.operatingSeriesRolling(fdicHist, r.cert);
+    r.opSer = smooth; r.opRun = Object.keys(smooth).length;
+    r.opLives = H.lifeRun(engine, smooth, H.OP_PERIODS, H.OP_PERIODS[H.OP_ROLL - 1], H.OP_BUFFER);
+    r.opLife = r.opLives[H.OP_PERIODS.at(-1)] ?? null;
   }
   const nb = namedByCert.get(r.cert);
   if (nb && r.s.complaints.score !== null) {
@@ -371,16 +377,51 @@ const lifeOn = (basis, rows) => { if (!basis || basis.hidden) return; const l = 
 lifeOn(usBanks.national.complaints, usBankRows.map((r) => r.cLife));
 lifeOn(usBanks.national.operating, usBankRows.map((r) => r.opLife));
 for (const [k, g] of Object.entries(usBanks.regions)) { const rs = usBankRows.filter((r) => r.region === k); lifeOn(g.complaints, rs.map((r) => r.cLife)); lifeOn(g.operating, rs.map((r) => r.opLife)); }
+// ── Organisational Health (US banks): momentum minus disorder, each bank every quarter, and its life state ──────
+// lib/atlas/orgHealth.ts has the method. Inputs scaled to percentiles within US banks each quarter; states from the
+// rolling four-quarter average of each bank's score, with the same buffer as the operating states (history.mjs).
+const effHist = O.fetchEfficiency({ RAW, FETCH, getJson, q });
+need(join(RAW, O.EFF_FILE), "FDIC efficiency ratio history");
+const orgRaw = O.rawInputs(fdicHist, effHist, cfpbHist, usBankRows.map((r) => ({ cert: r.cert, listedAs: namedByCert.get(r.cert)?.listedAs })));
+const orgSeries = O.scoreSeries(orgRaw);
+const ORG_NOW = O.ORG_PERIODS.at(-1);
+for (const r of usBankRows) {
+  const ser = orgSeries.get(r.cert); if (!ser || !Number.isFinite(ser[ORG_NOW])) continue;
+  r.org = ser[ORG_NOW];
+  const sm = O.rolling(ser, O.ORG_PERIODS);
+  r.orgLives = H.lifeRun(engine, sm, O.ORG_PERIODS, O.ORG_PERIODS[H.OP_ROLL - 1], H.OP_BUFFER);
+  r.orgLife = r.orgLives[ORG_NOW] ?? null;
+  if (process.env.ORG_EXPERIMENT) { r.orgRawLives = H.lifeRun(engine, ser, O.ORG_PERIODS, O.ORG_PERIODS[0], 0); r.orgSmLives = H.lifeRun(engine, sm, O.ORG_PERIODS, O.ORG_PERIODS[H.OP_ROLL - 1], 0); }
+}
+const orgPersist = H.persistence(usBankRows.map((r) => r.orgLives), O.ORG_PERIODS).slice(-4);
+const orgGroup = (rows) => {
+  const v = rows.map((r) => r.org).filter(Number.isFinite);
+  const g = v.length < SHOW_MIN ? { n: v.length, hidden: true } : { n: v.length, median: Math.round(med(v)) };
+  // The states are measured always (the console shows them), published only when ORG_STATES_SHOWN.
+  if (!g.hidden) { const l = H.lifeGroup(engine, rows.map((r) => r.orgLife)); if (l) Object.defineProperty(g, "life", { value: l, enumerable: ORG_STATES_SHOWN }); }
+  return g;
+};
+const orgUs = { asOf: ORG_NOW, national: orgGroup(usBankRows), regions: {} };
+for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBankRows.filter((r) => r.region === k));
+// How each input's percentile is read, nationally (medians of the raw inputs, for the methodology).
+orgUs.inputs = Object.fromEntries(Object.entries(orgRaw.get(ORG_NOW)).map(([id, m]) => { const x = med([...m.values()]); return [id, { n: m.size, median: x === null ? null : Math.round(x * 100) / 100 }]; }));
+orgUs.persistence = orgPersist;
+orgUs.history = { from: O.ORG_PERIODS[H.OP_ROLL - 1], to: ORG_NOW, rolling: H.OP_ROLL, buffer: H.OP_BUFFER };
+
+// How steady the operating states are: of the banks with a state at both of two consecutive quarter ends, how many kept it
+// (the last four quarters). Published as counts, beside the method.
+const opPersist = H.persistence(usBankRows.map((r) => r.opLives), H.OP_PERIODS).slice(-4);
 const history = {
   engine: "The same engine and states as Organisational Health (Pulsus Ops), reading each institution's own run of scores",
   complaints: { from: H.CFPB_PERIODS[0], to: H.CFPB_PERIODS.at(-1), cadence: "quarterly", what: "CFPB complaints received over the 12 months to each quarter's end" },
-  operating: { from: H.OP_PERIODS[0], to: H.OP_PERIODS.at(-1), cadence: "quarterly", what: "FDIC call report data, each quarter against the same quarter a year earlier" },
+  operating: { from: H.OP_PERIODS[H.OP_ROLL - 1], to: H.OP_PERIODS.at(-1), cadence: "quarterly", what: "FDIC call report data, each quarter against the same quarter a year earlier, each signal averaged over four quarters (rolling each quarter)",
+    rolling: H.OP_ROLL, buffer: H.OP_BUFFER, persistence: opPersist },
   uk: { from: UK_PERIODS[0], to: UK_PERIODS.at(-1), cadence: "half-yearly", what: "FCA firm-level complaints data, each half-year's file" },
 };
 
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
-for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE)]) raw[f] = sha(join(RAW, f));
+for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE]) raw[f] = sha(join(RAW, f));
 const built = new Date().toISOString().slice(0, 10);
 // Public: anonymous groups only. Each country's sectors, and "all", where complaints data covers some institutions.
 const groups = {};
@@ -422,7 +463,7 @@ for (const c of Object.keys(groups)) {
 // Where they stand, on the country groups' complaints basis: US banks (the national block above) and the UK's groups.
 if (groups["840"]?.banks?.complaintsBasis && usBanks.national.complaints.life) groups["840"].banks.complaintsBasis.life = usBanks.national.complaints.life;
 for (const s of Object.keys(groups["826"] || {})) lifeOn(groups["826"][s].complaintsBasis, institutions.filter((i) => i.country === "826" && (s === "all" || i.sector === s)).map((i) => i.life));
-const out = { built, cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, groups, usBanks, history };
+const out = { built, cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, groups, usBanks, history, org: orgUs };
 writeFileSync(join(ROOT, "lib/atlas/data/operational.json"), JSON.stringify(out));
 // Named: for Pulsus Platform members only, written into the Ops checkout (never into Explore).
 // Every institution with its published figures and its score; every other US bank Explore
@@ -477,7 +518,8 @@ for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks
   const runs = (xs, min) => xs.filter((x) => x >= min).length;
   console.log(`  history checks (latest period re-read the same as today's score / differently): operating ${check.op.join("/")}, complaints ${check.c.join("/")}, UK ${check.uk.join("/")}`);
   console.log(`  where they stand, US banks from complaints data (${history.complaints.from} – ${history.complaints.to}): ${usBankRows.filter((r) => r.cRun !== undefined).length} scored, ${runs(usBankRows.map((r) => r.cRun ?? 0), 13)} with 13+ quarterly readings · ${dist(usBanks.national.complaints.life)}`);
-  console.log(`  where they stand, US banks from operating signals (${history.operating.from} – ${history.operating.to}): ${usBankRows.filter((r) => r.opRun !== undefined).length} scored, ${runs(usBankRows.map((r) => r.opRun ?? 0), 13)} with 13+ quarterly readings · ${dist(usBanks.national.operating.life)}`);
+  console.log(`  where they stand, US banks from operating signals, rolling four-quarter average, buffer ${H.OP_BUFFER} points (${history.operating.from} – ${history.operating.to}): ${usBankRows.filter((r) => r.opRun !== undefined).length} scored, ${runs(usBankRows.map((r) => r.opRun ?? 0), 13)} with 13+ quarterly readings · ${dist(usBanks.national.operating.life)}`);
+  console.log(`    kept their state quarter to quarter: ${opPersist.map((x) => `${x.from}→${x.to} ${x.kept}/${x.n} (${((100 * x.kept) / x.n).toFixed(1)}%)`).join(" · ")}`);
   console.log(`    states with operating states: ${Object.values(usBanks.regions).filter((g) => g.operating?.life).length} of ${Object.keys(usBanks.regions).length} · ${["TX", "CA", "NY", "IA", "WY"].map((k) => `${k}: ${dist(usBanks.regions[k]?.operating?.life)}`).join(" | ")}`);
   for (const s of ["banks", "insurance", "all"]) console.log(`  where they stand, UK ${s} (${history.uk.from} – ${history.uk.to}): ${dist(groups["826"]?.[s]?.complaintsBasis?.life)}`);
 }
@@ -493,5 +535,17 @@ if (process.env.OH_STATES_CHECK) {
     for (const a of at) { const g = engine.statesOf(a.rows.filter(Boolean)); console.log(`  check ${name} ${a.p}: ${a.rows.filter(Boolean).length} · ${L.map((k) => `${k} ${g.states?.[k] ?? 0}`).join(", ")} · outlook ${L.map((k) => `${k} ${Math.round(100 * (g.outlook?.[k] ?? 0))}%`).join(", ")}`); }
     const [prev, now] = at.slice(-2);
     for (const from of L) { const idx = prev.rows.map((r, i) => (r?.state === from ? i : -1)).filter((i) => i >= 0); if (!idx.length) continue; console.log(`    ${from} at ${prev.p} (${idx.length}) → ${now.p}: ${L.map((k) => `${k} ${idx.filter((i) => now.rows[i]?.state === k).length}`).join(", ")}`); }
+  }
+}
+// Organisational Health (US banks): the figures and how steady the states are.
+{
+  const pr = (xs) => xs.map((x) => `${x.from}→${x.to} ${x.kept}/${x.n} (${((100 * x.kept) / x.n).toFixed(1)}%)`).join(" · ");
+  const dist = (l) => (l ? `${l.n} with states · ${engine.LIFE_STATES.map((k) => `${k} ${l.states[k]} (${Math.round((100 * l.states[k]) / l.n)}%)`).join(", ")} · outlook ${engine.LIFE_STATES.map((k) => `${k} ${Math.round(100 * l.outlook[k])}%`).join(", ")}` : "no states");
+  console.log(`  Organisational Health, US banks (${ORG_NOW}): median ${orgUs.national.median} of ${orgUs.national.n} · inputs ${JSON.stringify(orgUs.inputs)} · ${dist(orgUs.national.life)}`);
+  console.log(`    states with a median: ${Object.values(orgUs.regions).filter((g) => !g.hidden).length} of ${Object.keys(orgUs.regions).length}, with states: ${Object.values(orgUs.regions).filter((g) => g.life).length} · ${["TX", "CA", "NY", "IL", "FL", "IA"].map((k) => `${k} ${orgUs.regions[k]?.median ?? "—"} (${orgUs.regions[k]?.n})`).join(", ")}`);
+  console.log(`    kept their state quarter to quarter (rolling, buffer ${H.OP_BUFFER}): ${pr(orgPersist)}`);
+  if (process.env.ORG_EXPERIMENT) {
+    console.log(`    raw quarterly states: ${pr(H.persistence(usBankRows.map((r) => r.orgRawLives), O.ORG_PERIODS).slice(-4))}`);
+    console.log(`    rolling, no buffer: ${pr(H.persistence(usBankRows.map((r) => r.orgSmLives), O.ORG_PERIODS).slice(-4))}`);
   }
 }

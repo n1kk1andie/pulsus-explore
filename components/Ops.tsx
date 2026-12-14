@@ -8,12 +8,12 @@
 // /methodology explains it in full.
 
 import React from "react";
-import { GROUP_WEIGHTS, INDICATORS, MIN_COMPLAINTS, MIN_OP_INDICATORS, NAMED_ON_PLATFORM, OPS_MIN_GROUP, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, type IndicatorId, type OpIndicatorId, type BasisFigure, type LifeCounts, type OpsPublic, type OpsPublicGroup, type SourceId, type UsBanksGroup } from "../lib/atlas/operational";
+import { GROUP_WEIGHTS, INDICATORS, OP_BUFFER, MIN_COMPLAINTS, MIN_OP_INDICATORS, NAMED_ON_PLATFORM, OPS_MIN_GROUP, OPS_SOURCES, OP_INDICATORS, OP_SOURCE, type IndicatorId, type OpIndicatorId, type BasisFigure, type LifeCounts, type OpsPublic, type OpsPublicGroup, type SourceId, type UsBanksGroup } from "../lib/atlas/operational";
 import { BAND_LABEL, SHOW_MIN, bandOf, canRank, sampleText } from "../lib/atlas/bands";
 import { States, type Cadence } from "./States";
 
 /** What Explore's pages receive: anonymous groups only (lib/atlas/serve.ts). */
-export type OpsData = Pick<OpsPublic, "built" | "groups" | "usBanks">;
+export type OpsData = Pick<OpsPublic, "built" | "groups" | "usBanks" | "org">;
 
 const PLATFORM = (process.env.NEXT_PUBLIC_PLATFORM_URL || "https://executive.pulsus.tech").replace(/\/+$/, "");
 const ABOUT = "https://about.pulsus.tech";
@@ -91,11 +91,10 @@ export const BASIS_C = "From complaints data", BASIS_O = "From operating signals
 
 /** What each basis's life states are read from, in the note under them. */
 export const FROM_C = "each bank's own run of complaints data", FROM_O = "each bank's own run of FDIC operating filings";
-/** The operating signals' states, read plainly: most banks read high, so small changes move them between states. */
-// Not shown (QA, 14 Dec 2026): on operating signals the states mostly track quarter-to-quarter
-// wobble (only 52% keep their state; half of June's Drift was Growth by September). Kept in the
-// data for a later, smoothed version; shown on complaints data only.
-export const OP_STATES_CAVEAT = "Most banks read high on operating signals, so a small change from one quarter to the next moves a bank between Growth, Steady and Drift: here Growth means a bank back towards its usual level, not a bank expanding.";
+/** The operating signals' states, read plainly. Read quarter by quarter they mostly tracked small changes (about half of
+ *  banks kept their state), so they are read from a rolling four-quarter average of each signal, with a buffer
+ *  (lib/atlas/operational.ts, OP_ROLL and OP_BUFFER); the build prints how many keep their state, and /methodology shows it. */
+export const OP_STATES_CAVEAT = `Operating states use a rolling four-quarter average of each signal, and a bank's state changes only when its score moves at least ${OP_BUFFER} points past the boundary. Most banks read high on operating signals: here Growth means a bank back towards its usual level, not a bank expanding.`;
 /** Where they stand on one basis, never blended with the other: the life states the engine reads from each
  *  institution's own run of Operational Health scores (as Organisational Health's), counts only. With a figure
  *  but under 20 with three years of readings, one quiet line says so; with no figure, nothing. */
@@ -144,6 +143,7 @@ export function UsStateOpsCard({ name, g, period, onClose }: { name: string; g: 
           <p className="xa-muted small">{g.read.toLocaleString("en-US")} {g.read === 1 ? "bank" : "banks"} with a head office here, read on two separate bases, never blended into one figure.</p>
           <TwoBases complaints={g.complaints} operating={g.operating} />
           <BasisStates basis={g.complaints} shown={BASIS_C} many="banks" from={FROM_C} />
+          <BasisStates basis={g.operating} shown={BASIS_O} many="banks" from={FROM_O} caveat={OP_STATES_CAVEAT} />
           <UsBanksSignals g={g} period={period} />
           <p className="xa-muted small">{OP_PLAIN}</p>
           <NamedOnPlatform />
@@ -165,7 +165,7 @@ export function HowOps() {
       <p><b>Complaints</b>, from complaints data that regulators publish by firm, weighted {INDICATORS.map((d) => `${d.label.toLowerCase()} ${d.weight}`).join(", ")}. When an indicator is not published for an institution, its weight is shared among the others (scam reimbursement has no free per-firm source yet, so every complaints reading today is {Math.round(INDICATORS[0].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% complaint rate and {Math.round(INDICATORS[1].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% timeliness). It needs at least {MIN_COMPLAINTS} complaints in the period. {UPHELD_LABEL} is shown beside UK medians but is not part of the score: a firm that rejects more complaints would otherwise score higher.</p>
       <p><b>Operating signals, from regulatory filings</b> (US banks only, from FDIC call reports): {OP_INDICATORS.map((d) => d.label.toLowerCase()).join("; ")}, equal weights, at least {MIN_OP_INDICATORS} of the {OP_INDICATORS.length}. {OP_PLAIN}</p>
       <p>A bank with both is read {GROUP_WEIGHTS.complaints}% on complaints and {GROUP_WEIGHTS.operating}% on operating signals; a bank with only one group is read on that group alone. {SAME_COUNTRY}</p>
-      <p>A median needs at least {SHOW_MIN} scored institutions, and is labelled with how many it describes ({SHOW_MIN} to {OPS_MIN_GROUP - 1}: a limited sample); any comparison needs at least {OPS_MIN_GROUP}. The score itself is not placed into bands or categories, and it is kept separate from Organisational Health.</p>
+      <p>A median needs at least {SHOW_MIN} scored institutions, and is labelled with how many it describes ({SHOW_MIN} to {OPS_MIN_GROUP - 1}: a limited sample); any comparison needs at least {OPS_MIN_GROUP}. The score itself is not placed into bands or categories. For US banks, complaints and staff falling from one quarter to the next also make up the disorder side of Organisational Health.</p>
       <p><a href="/methodology">The full method, its levels and its sources →</a></p>
     </details>
   );
@@ -185,6 +185,7 @@ export function PlaceOpsCard({ country, g, sectorLabel, usBanks, onClose }: { co
               <p className="xa-muted small">Read on two separate bases, never blended into one figure. The headline is the one from complaints data, as on the front page.</p>
               <TwoBases complaints={g.complaintsBasis} operating={usBanks.g.operating} cWord={sectorLabel === "banks" ? "banks" : "banks and credit unions"} where="in the US" />
               {sectorLabel === "banks" && <BasisStates basis={g.complaintsBasis} shown={BASIS_C} many="banks" from={FROM_C} />}
+              <BasisStates basis={usBanks.g.operating} shown={BASIS_O} many="banks" from={FROM_O} caveat={OP_STATES_CAVEAT} />
             </>
           ) : <>
           <dl className="xa-measures">

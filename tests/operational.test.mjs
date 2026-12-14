@@ -56,11 +56,11 @@ test("CFPB: complaint records counted from raw match the CFPB's own counts, and 
 
 test("CFPB: worked examples (Hancock Whitney Bank, Bank OZK, Global Credit Union), from the publisher's counts", () => {
   const c = (n) => { const a = aggs.companies[n]; assert.ok(a, n); return a; };
-  const hw = c("HANCOCK WHITNEY BANK"); assert.equal(hw.total, 97);
-  assert.equal(cfpbIndicators({ total: hw.total, timelyYes: hw.timely.Yes || 0, timelyNo: hw.timely.No || 0 }, 1000).timely, 97.9);
-  const ozk = c("BANK OZK"); assert.equal(ozk.total, 60);
+  const hw = c("HANCOCK WHITNEY BANK"); assert.equal(hw.total, 107);
+  assert.equal(cfpbIndicators({ total: hw.total, timelyYes: hw.timely.Yes || 0, timelyNo: hw.timely.No || 0 }, 1000).timely, 98.1);
+  const ozk = c("BANK OZK"); assert.equal(ozk.total, 68);
   assert.equal(cfpbIndicators({ total: ozk.total, timelyYes: ozk.timely.Yes || 0, timelyNo: ozk.timely.No || 0 }, 1000).timely, 100);
-  assert.equal(c("GLOBAL CREDIT UNION").total, 84);
+  assert.equal(c("GLOBAL CREDIT UNION").total, 91);
   // Busey Bank: fewer than MIN_COMPLAINTS, so no complaints score, with the reason; a US bank is then
   // scored on its operating signals alone, and says so.
   const b = c("BUSEY BANK");
@@ -140,10 +140,13 @@ test("scores compare institutions within the same country only", () => {
 });
 
 test("Explore's Operational Health data is anonymous groups only: medians and counts, never an institution", () => {
-  assert.deepEqual(Object.keys(ops).sort(), ["built", "cfpbLicenceInApi", "cfpbWindow", "groups", "history", "raw", "usBanks"]);
+  assert.deepEqual(Object.keys(ops).sort(), ["built", "cfpbLicenceInApi", "cfpbWindow", "groups", "history", "org", "raw", "usBanks"]);
   // The history is only the runs' first and last periods and what they are read from: no series, no institution.
   assert.deepEqual(Object.keys(ops.history).sort(), ["complaints", "engine", "operating", "uk"]);
-  for (const k of ["complaints", "operating", "uk"]) assert.deepEqual(Object.keys(ops.history[k]).sort(), ["cadence", "from", "to", "what"], k);
+  for (const k of ["complaints", "uk"]) assert.deepEqual(Object.keys(ops.history[k]).sort(), ["cadence", "from", "to", "what"], k);
+  // Operating states: also the rolling average, the buffer, and how many banks kept their state (counts only).
+  assert.deepEqual(Object.keys(ops.history.operating).sort(), ["buffer", "cadence", "from", "persistence", "rolling", "to", "what"]);
+  for (const x of ops.history.operating.persistence) assert.deepEqual(Object.keys(x).sort(), ["from", "kept", "n", "to"]);
   assert.equal(ops.institutions, undefined);
   for (const [c, gs] of Object.entries(ops.groups)) for (const [s, g] of Object.entries(gs)) {
     assert.ok(["840", "826"].includes(c)); assert.ok(["banks", "credit-unions", "insurance", "all"].includes(s));

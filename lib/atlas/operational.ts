@@ -62,8 +62,8 @@ export const OPS_MIN_GROUP = RANK_MIN;
 /** US timeliness range: the share of complaints with a timely company response that
  *  reads 0, and the share that reads 100. A documented judgment, checked against the
  *  data: from the scored US institutions (50 or more complaints) in the CFPB complaints
- *  received 1 July 2025 to 30 June 2026, the 5th percentile of the timely-response rate
- *  was 96.9% and the 95th 100.0% (82 institutions; the build prints both). Setting the
+ *  received 1 October 2025 to 30 September 2026, the 5th percentile of the timely-response rate
+ *  was 97.1% and the 95th 100.0% (83 institutions; the build prints both). Setting the
  *  low end at that spread (95%) would make one point below 100% cost 20 points; the
  *  range is kept wider, from 90%, so one point costs 10 and the whole observed spread
  *  sits inside it. Fixed, so every institution is read against the same range, and
@@ -182,6 +182,15 @@ export const OP_INDICATORS: OpIndicatorDef[] = [
  *  operating group about a quarter of the score); a decision still open to her. The back-test of the
  *  signals against bank failures (Pulsus Ops, scripts/atlas/backtest-operating.mjs) is the evidence. */
 export const GROUP_WEIGHTS = { complaints: 75, operating: 25 } as const;
+/** Operating-signal LIFE STATES (not the score) are read from a rolling four-quarter average of each signal, rolling each
+ *  quarter: read quarter by quarter, the states mostly tracked small changes (about half of banks kept their state from one
+ *  quarter to the next). Each signal is averaged over the quarter and the three before it, and the average is scored by the
+ *  same formula (scripts/operational/history.mjs). The score shown today stays the latest year's. */
+export const OP_ROLL = 4;
+/** And a buffer for those states: a bank's state changes only when its score sits at least this many points past the
+ *  boundary, so a score sitting on a boundary does not flip back and forth. The smallest margin that keeps three in four
+ *  banks in the same state from one quarter to the next (the build prints the share; /methodology shows it). */
+export const OP_BUFFER = 3;
 /** The fewest operating indicators a bank needs for the operating group to be scored. */
 export const MIN_OP_INDICATORS = 3;
 
@@ -275,14 +284,16 @@ export interface UsBanksGroup {
  *  `life`: where they stand on this basis, read by the same engine as Organisational Health from each
  *  institution's own run of scores over at least three years (OpsHistory). Only for 20 or more with states. */
 export interface BasisFigure { n: number; median?: number; hidden?: true; life?: LifeCounts }
-/** How many sit in each life state (Growth, Steady, Turnaround, Drift, Distress) and the average outlook
+/** How many sit in each life state (shown as Growth, Stability, Renewal, Drift, Decay; keyed by the engine's names) and the average outlook
  *  for the next reading. Counts and an average only, never a name; never for a group under 20. */
 export interface LifeCounts { n: number; states: Record<string, number>; outlook: Record<string, number> }
 /** The runs of readings the life states are read from, per basis: first and last period (YYYY-MM). */
 export interface OpsHistory {
   engine: string;
   complaints: { from: string; to: string; cadence: "quarterly"; what: string };
-  operating: { from: string; to: string; cadence: "quarterly"; what: string };
+  /** `rolling`, `buffer`: the operating states' rolling average (quarters) and buffer (points); `persistence`: of the banks with
+   *  a state at two consecutive quarter ends, how many kept it (the last four quarters). */
+  operating: { from: string; to: string; cadence: "quarterly"; what: string; rolling?: number; buffer?: number; persistence?: { from: string; to: string; n: number; kept: number }[] };
   uk: { from: string; to: string; cadence: "half-yearly"; what: string } | null;
 }
 export interface UsBanksOps { period: string; asOf: string; national: UsBanksGroup; regions: Record<string, UsBanksGroup> }
@@ -319,7 +330,13 @@ export interface OpsPublic {
   groups: Record<string, Partial<Record<OpsSectorKey, OpsPublicGroup>>>;
   usBanks: UsBanksOps;
   history?: OpsHistory;
+  /** US banks' Organisational Health (lib/atlas/orgHealth.ts: momentum minus disorder), as medians and life-state counts:
+   *  the US and each state, under SHOW_MIN the count alone, states only for 20 or more. No institution is named. */
+  org?: OrgPublic;
 }
+export interface OrgPublic { asOf: string; national: BasisFigure; regions: Record<string, BasisFigure>;
+  inputs: Record<string, { n: number; median: number | null }>; persistence: { from: string; to: string; n: number; kept: number }[];
+  history: { from: string; to: string; rolling: number; buffer: number } }
 /** Where the names are: Pulsus Platform, for its members. Shown wherever Explore used to name institutions. */
 export const NAMED_ON_PLATFORM = "Named banks, credit unions and insurers are available to Pulsus Platform members.";
 
@@ -381,7 +398,7 @@ export const OPS_SOURCES: OpsSource[] = [
     used: true, licence: "Public domain (US government work; the complaint API states CC0)", licenceUrl: "https://www.consumerfinance.gov/privacy/website-privacy-policy/",
     attribution: "Source: Consumer Financial Protection Bureau, Consumer Complaint Database. Pulsus is not affiliated with or endorsed by the CFPB.",
     caveat: "This database is not a statistical sample of consumers’ experiences in the marketplace, therefore these complaints are not representative of all consumers’ experiences with a financial product or company. When looking at complaint volume about a company or product, consider company size and market share. (CFPB)",
-    period: "Complaints received 1 July 2025 to 30 June 2026", checked: "2026-11-16" },
+    period: "Complaints received 1 October 2025 to 30 September 2026", checked: "2026-12-14" },
   { id: "fca", publisher: "Financial Conduct Authority (UK)", dataset: "Firm-level complaints data, 2026 H1", url: "https://www.fca.org.uk/data/complaints-data/firm-level",
     used: true, licence: "Open Government Licence v3.0", licenceUrl: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
     attribution: "Contains public sector information licensed under the Open Government Licence v3.0. Source: Financial Conduct Authority, firm-level complaints data. Use of the data does not imply endorsement by the FCA.",

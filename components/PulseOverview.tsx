@@ -37,12 +37,12 @@ export function beatSentence(points: Beat[]): string {
   const ago = points.length > 4 ? points[points.length - 5] : points[0];
   const low = points.reduce((a, b) => (b.v < a.v ? b : a));
   const ch = last.v - ago.v;
-  const move = ch === 0 ? `Steady: no change on ${ago.label}` : ch > 0 ? `Up ${ch} on ${ago.label}` : `Down ${-ch} on ${ago.label}`;
+  const move = ch === 0 ? `No change on ${ago.label}` : ch > 0 ? `Up ${ch} on ${ago.label}` : `Down ${-ch} on ${ago.label}`;
   const fromLow = last.v - low.v;
   return fromLow >= 3 && low !== last ? `${move}, and ${fromLow} points above the low of ${low.v} in ${low.label}.` : `${move}.`;
 }
 
-export function Heartbeat({ points, shade }: { points: Beat[]; shade: Shade }) {
+export function Heartbeat({ points, shade, label = "Organisational Health" }: { points: Beat[]; shade: Shade; label?: string }) {
   const [ref, seen] = useSeen<SVGSVGElement>();
   const [narrow, setNarrow] = useState(false);
   useEffect(() => { const q = window.matchMedia("(max-width: 640px)"); const on = () => setNarrow(q.matches); on(); q.addEventListener("change", on); return () => q.removeEventListener("change", on); }, []);
@@ -59,7 +59,7 @@ export function Heartbeat({ points, shade }: { points: Beat[]; shade: Shade }) {
   const years = points.map((p, i) => ({ i, y: p.label.slice(-4) })).filter((p, k, a) => k > 0 && p.y !== a[k - 1].y);
   return (
     <svg ref={ref} className={`xa-beat${seen ? " is-on" : ""}`} viewBox={`0 0 ${w} ${h}`} role="img"
-      aria-label={`Median Organisational Health by quarter, ${points[0].label} to ${points[last].label}: from ${points[0].v} to ${points[last].v}; lowest ${vs[lowI]} in ${points[lowI].label}.`}>
+      aria-label={`Median ${label} by quarter, ${points[0].label} to ${points[last].label}: from ${points[0].v} to ${points[last].v}; lowest ${vs[lowI]} in ${points[lowI].label}.`}>
       <defs>
         <linearGradient id="xa-beat-g" x1="0" x2="1" y1="0" y2="0">
           {points.map((p, i) => <stop key={i} offset={`${(x(i) / w) * 100}%`} stopColor={shade(p.v)} />)}

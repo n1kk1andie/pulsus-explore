@@ -1,4 +1,28 @@
 complaint_id,date_received,company,product,timely,company_response,submitted_via
+28264562,2026-09-25T17:18:48.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
+28106775,2026-09-24T01:03:41.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
+27737656,2026-09-19T21:12:43.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
+27702297,2026-09-19T09:33:38.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with monetary relief,Web
+27642776,2026-09-18T18:10:03.000Z,GLOBAL CREDIT UNION,Mortgage,Yes,Closed with explanation,Web
+27269681,2026-09-14T19:00:23.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with monetary relief,Phone
+27169165,2026-09-13T06:55:00.000Z,GLOBAL CREDIT UNION,Debt collection,Yes,Closed with explanation,Web
+26958805,2026-09-10T15:50:37.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+26775960,2026-08-28T17:34:01.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
+26230878,2026-08-28T16:04:23.000Z,GLOBAL CREDIT UNION,Vehicle loan or lease,Yes,Closed with monetary relief,Postal mail
+25806253,2026-08-25T19:02:37.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+25761529,2026-08-24T22:04:30.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+25455821,2026-08-17T18:39:13.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
+25382518,2026-08-14T23:52:59.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
+25141795,2026-08-09T23:12:02.000Z,GLOBAL CREDIT UNION,Mortgage,Yes,Closed with explanation,Web
+25102718,2026-08-08T00:03:32.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with non-monetary relief,Web
+25084187,2026-08-06T21:54:55.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with monetary relief,Referral
+24824665,2026-07-31T18:48:23.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Phone
+24684528,2026-07-28T15:41:55.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+24360327,2026-07-19T14:46:11.000Z,GLOBAL CREDIT UNION,Vehicle loan or lease,Yes,Closed with explanation,Web
+24334669,2026-07-18T01:01:25.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+24307437,2026-07-17T14:11:18.000Z,GLOBAL CREDIT UNION,Debt collection,Yes,Closed with explanation,Web
+24021506,2026-07-09T12:07:07.000Z,GLOBAL CREDIT UNION,Debt collection,Yes,Closed with explanation,Web
+23952498,2026-07-07T17:21:03.000Z,GLOBAL CREDIT UNION,"Money transfer, virtual currency, or money service",Yes,Closed with explanation,Web
 23677667,2026-06-29T18:51:34.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
 23534290,2026-06-24T18:33:10.000Z,GLOBAL CREDIT UNION,Vehicle loan or lease,Yes,Closed with monetary relief,Web
 23309084,2026-06-16T15:53:16.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
@@ -66,20 +90,3 @@ complaint_id,date_received,company,product,timely,company_response,submitted_via
 16801332,2025-10-24T18:48:10.000Z,GLOBAL CREDIT UNION,Credit card,Yes,Closed with monetary relief,Phone
 16429620,2025-10-06T20:38:50.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
 16334741,2025-10-01T20:01:30.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
-16213394,2025-09-26T09:39:41.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
-16170292,2025-09-25T22:38:08.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
-16060106,2025-09-19T12:57:11.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
-15984362,2025-09-16T17:04:49.000Z,GLOBAL CREDIT UNION,Mortgage,Yes,Closed with explanation,Web
-15870589,2025-09-11T20:39:12.000Z,GLOBAL CREDIT UNION,Debt collection,Yes,Closed with explanation,Web
-15669687,2025-09-02T19:59:58.000Z,GLOBAL CREDIT UNION,Mortgage,Yes,Closed with explanation,Web
-15431943,2025-08-21T23:42:23.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
-15431701,2025-08-21T22:40:04.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
-15385544,2025-08-19T13:41:54.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
-15186899,2025-08-09T19:10:50.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Web
-15073353,2025-08-04T16:56:57.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
-14903540,2025-07-26T19:41:59.000Z,GLOBAL CREDIT UNION,Vehicle loan or lease,Yes,Closed with explanation,Web
-14881359,2025-07-25T16:57:10.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
-14691334,2025-07-16T13:34:48.000Z,GLOBAL CREDIT UNION,Checking or savings account,Yes,Closed with explanation,Referral
-14559137,2025-07-09T22:18:33.000Z,GLOBAL CREDIT UNION,Mortgage,Yes,Closed with non-monetary relief,Web
-14473843,2025-07-07T12:00:14.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
-14468703,2025-07-04T15:19:02.000Z,GLOBAL CREDIT UNION,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web

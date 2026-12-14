@@ -1,4 +1,28 @@
 complaint_id,date_received,company,product,timely,company_response,submitted_via
+28290564,2026-09-25T22:19:20.000Z,HANCOCK WHITNEY BANK,Mortgage,Yes,Closed with explanation,Web
+28103346,2026-09-24T00:47:25.000Z,HANCOCK WHITNEY BANK,"Payday loan, title loan, personal loan, or advance loan",Yes,Closed with explanation,Web
+28001779,2026-09-23T00:15:46.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
+27837840,2026-09-21T09:27:54.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
+27570073,2026-09-17T21:44:46.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
+27559006,2026-09-17T21:07:53.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
+26410975,2026-09-03T14:57:02.000Z,HANCOCK WHITNEY BANK,Mortgage,Yes,Closed with explanation,Web
+26274954,2026-09-01T23:59:18.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with monetary relief,Web
+26124562,2026-08-31T06:34:34.000Z,HANCOCK WHITNEY BANK,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+25594536,2026-08-20T06:00:40.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Referral
+25467850,2026-08-18T00:31:23.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with monetary relief,Web
+25190982,2026-08-11T03:54:33.000Z,HANCOCK WHITNEY BANK,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+24947831,2026-08-04T19:15:26.000Z,HANCOCK WHITNEY BANK,Credit card,Yes,Closed with monetary relief,Web
+24929422,2026-08-04T11:18:51.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
+24839188,2026-08-01T01:21:49.000Z,HANCOCK WHITNEY BANK,"Money transfer, virtual currency, or money service",Yes,Closed with explanation,Web
+24351007,2026-07-18T19:44:38.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with monetary relief,Web
+24323022,2026-07-17T20:06:29.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with non-monetary relief,Web
+24309992,2026-07-17T06:01:08.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Referral
+24263547,2026-07-16T14:08:01.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with monetary relief,Web
+24177349,2026-07-14T14:42:12.000Z,HANCOCK WHITNEY BANK,Mortgage,Yes,Closed with explanation,Web
+24054509,2026-07-10T01:50:47.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with monetary relief,Web
+23964796,2026-07-08T00:50:23.000Z,HANCOCK WHITNEY BANK,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+23821349,2026-07-03T00:29:38.000Z,HANCOCK WHITNEY BANK,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
+23794858,2026-07-02T14:09:39.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
 23726566,2026-06-30T20:08:36.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
 23623189,2026-06-26T21:56:07.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
 23528335,2026-06-24T15:43:19.000Z,HANCOCK WHITNEY BANK,Mortgage,Yes,Closed with explanation,Phone
@@ -82,17 +106,3 @@ complaint_id,date_received,company,product,timely,company_response,submitted_via
 16540115,2025-10-13T20:21:18.000Z,HANCOCK WHITNEY BANK,Checking or savings account,No,Closed with explanation,Web
 16473540,2025-10-09T17:13:57.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Postal mail
 16477053,2025-10-09T15:42:04.000Z,HANCOCK WHITNEY BANK,Debt collection,Yes,Closed with explanation,Web
-16206067,2025-09-26T14:44:23.000Z,HANCOCK WHITNEY BANK,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
-16148986,2025-09-24T20:44:38.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
-16087542,2025-09-20T16:21:28.000Z,HANCOCK WHITNEY BANK,"Money transfer, virtual currency, or money service",Yes,Closed with explanation,Web
-15889696,2025-09-12T04:50:07.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
-15554853,2025-08-27T13:34:11.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
-15512257,2025-08-26T02:58:11.000Z,HANCOCK WHITNEY BANK,Debt or credit management,Yes,Closed with explanation,Web
-15564515,2025-08-25T13:58:49.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Referral
-15434157,2025-08-21T21:46:56.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with non-monetary relief,Phone
-15311451,2025-08-15T17:34:48.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
-15232149,2025-08-12T17:59:54.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
-15033193,2025-08-01T22:21:28.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
-14766056,2025-07-21T23:44:45.000Z,HANCOCK WHITNEY BANK,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web
-14708541,2025-07-17T21:18:25.000Z,HANCOCK WHITNEY BANK,Checking or savings account,Yes,Closed with explanation,Web
-14493325,2025-07-08T02:57:08.000Z,HANCOCK WHITNEY BANK,Credit reporting or other personal consumer reports,Yes,Closed with explanation,Web

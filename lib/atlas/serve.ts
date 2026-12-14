@@ -36,5 +36,6 @@ export const ALL_LAYERS: AtlasLayer[] = LAYERS.map((d) => BY_ID[d.id] as AtlasLa
 /** Everyone gets everything: Explore is free and needs no account. */
 export const exploreData = (): ExploreData => exploreAt(ALL_LAYERS, "full");
 
-/** Operational Health: anonymous medians only, by country and sector, and US banks by state. No institution is named. */
-export const opsData = () => { const o = operational as unknown as OpsPublic; return { built: o.built, groups: o.groups, usBanks: o.usBanks }; };
+/** Operational Health: anonymous medians only, by country and sector, and US banks by state; and US banks' Organisational
+ *  Health (momentum minus disorder) as medians and state counts by place. No institution is named. */
+export const opsData = () => { const o = operational as unknown as OpsPublic; return { built: o.built, groups: o.groups, usBanks: o.usBanks, org: o.org }; };

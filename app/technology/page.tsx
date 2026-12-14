@@ -171,7 +171,7 @@ export default function Technology() {
             <section id="what" aria-labelledby="what-h">
               <p className="tk-num">01</p>
               <h2 id="what-h">What Explore is</h2>
-              <p>Pulsus Explore shows the financial condition of whole sectors: {list(liveSectors)}, country by country and, in the United States, state by state. {nextSectors.length > 0 && <>Next: {list(nextSectors)}.</>}</p>
+              <p>Pulsus Explore shows the health of whole sectors: {list(liveSectors)}, country by country and, in the United States, state by state. For US banks, Organisational Health is momentum minus disorder, from financial and operational data with equal weight; every other group is read on the side it has (<a href="/methodology#organisational">how</a>). {nextSectors.length > 0 && <>Next: {list(nextSectors)}.</>}</p>
               <p>Every figure is read from public regulatory and government data. The financial figures name no institution. They show places and sectors only, as the median of the organisations in each place, and hide any group of fewer than {SHOW_MIN}.{totals.length > 0 && <> European insurance is the one exception: its publisher releases only each country&apos;s totals, so each country is a <a href="#totals">country-level reading</a> of those totals, labelled as such.</>} Operational Health is different: in the United States and the United Kingdom it names banks, credit unions and insurers, from complaints data their regulators publish by firm.</p>
               <p>It is free and needs no account. You can read it on the map, in the directory of places, or through the lists of improving and declining places and areas to watch.</p>
               <Flow />
@@ -269,7 +269,7 @@ export default function Technology() {
                 <li><b>Median per place</b><span>The middle organisation’s score, not an average that a few outliers can pull.</span></li>
                 <li><b>Not banded</b><span>No grades, bands or categories are applied.</span></li>
                 <li><b>Same inputs, same score</b><span>Fixed rules: identical inputs and settings give identical results.</span></li>
-                <li><b>Weighting proprietary</b><span>How the indicators are weighted is not published (patent pending).</span></li>
+                <li><b>Weighting proprietary</b><span>How the indicators are weighted is not published.</span></li>
               </ul>
               <Scale />
 

@@ -1,4 +1,4 @@
-// Operational Health's life states (Growth, Steady, Turnaround, Drift, Distress) and outlook: read by the
+// Operational Health's life states (shown as Growth, Stability, Renewal, Drift, Decay; keyed by the engine's names) and outlook: read by the
 // same engine as Organisational Health from each institution's own run of Operational Health scores, kept
 // per basis (complaints data; operating signals), never blended, counts only, never for a group under 20.
 import { test } from "node:test";
@@ -66,12 +66,25 @@ test("states only from three years or more of readings, on each basis's own run"
   assert.equal(ops.history.operating.to, u.asOf);
 });
 
+test("operating states: a rolling four-quarter average with a buffer, and three in four banks keep their state quarter to quarter", () => {
+  const h = ops.history.operating;
+  assert.equal(h.rolling, 4);
+  assert.ok(Number.isInteger(h.buffer) && h.buffer > 0);
+  assert.equal(h.persistence.length, 4, "the last four quarters");
+  for (const x of h.persistence) assert.ok(x.n >= 1000 && x.kept / x.n >= 0.75, `${x.from} → ${x.to}: ${x.kept} of ${x.n}`);
+  assert.equal(h.persistence.at(-1).to, u.asOf);
+});
+
 test("the cards label each states block with its basis and say what it is read from", () => {
   const src = readFileSync(new URL("components/Ops.tsx", root), "utf8");
   assert.match(src, /FROM_C = "each bank's own run of complaints data", FROM_O = "each bank's own run of FDIC operating filings"/);
   assert.match(src, /<BasisStates basis=\{g\.complaints\} shown=\{BASIS_C\}/);
-  // Operating-signal states are held back (QA, 14 Dec 2026): they mostly track quarter-to-quarter wobble.
-  assert.doesNotMatch(src, /<BasisStates basis=\{[^}]*operating\}/);
+  // Operating-signal states are shown again, from a rolling four-quarter average with a buffer (they were held back while
+  // read quarter by quarter: only about half of banks kept their state).
+  assert.match(src, /<BasisStates basis=\{g\.operating\} shown=\{BASIS_O\} many="banks" from=\{FROM_O\} caveat=\{OP_STATES_CAVEAT\} \/>/);
+  assert.match(src, /<BasisStates basis=\{usBanks\.g\.operating\} shown=\{BASIS_O\}/);
+  assert.match(src, /OP_STATES_CAVEAT = `Operating states use a rolling four-quarter average of each signal/);
+  assert.match(readFileSync(new URL("app/methodology/page.tsx", root), "utf8"), /Operating states use a rolling four-quarter average\./);
   const card = readFileSync(new URL("components/States.tsx", root), "utf8");
   assert.match(card, /Read from \{from \?\? "each organisation's own run of published figures"\} over at least three years\. Counts only: no organisation is named\./);
   for (const f of ["components/Ops.tsx", "components/States.tsx", "app/methodology/page.tsx"]) {
