@@ -53,7 +53,7 @@ export function enforcement(cache, inst) {
   }
   for (const r of rows.slice(1)) {
     const org = r[I("Banking Organization")], d = r[I("Effective Date")];
-    if (!org || !/^\d{4}-\d\d-\d\d$/.test(d) || d < "2012-01-01") continue;
+    if (!org || !/^\d{4}-\d\d-\d\d$/.test(d) || d < "2005-01-01") continue;
     stats.fed++;
     const parts = org.split(",").map((x) => x.trim());
     const state = parts.at(-1), name = parts.slice(0, Math.max(1, parts.length - 2)).join(" ");
