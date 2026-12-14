@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 register("./helpers/resolve-ts.mjs", import.meta.url);
-const { orgMix, orgSeries } = await import("../lib/atlas/orgLayer.ts");
+const { orgMix, orgSeries, stageMix } = await import("../lib/atlas/orgLayer.ts");
 const { withLimited } = await import("../lib/atlas/layers.ts");
 const { LAYERS } = await import("../lib/atlas/catalog.ts");
 const root = new URL("../", import.meta.url);
@@ -25,7 +25,22 @@ test("the front page draws that line and says Organisational Health under the he
   const app = src("components/MapApp.tsx");
   assert.match(app, /const orgNow = orgMix\(data\.layers, ops\.org, null\);/);
   assert.match(app, /const beats = orgSeries\(data\.layers, ops\.org\)/);
-  assert.match(app, /<em>Organisational Health: \{beatSentence\(beats\)\}<\/em>/);
+  assert.match(app, /<p className="xa-fc-move">\{moveLine\(beats\)\}<\/p>/);
   assert.match(app, /<Heartbeat points=\{beats\} shade=\{shade\} label="Organisational Health" \/>/);
   assert.doesNotMatch(app, /<em>Financial Health: \{beatSentence/);
+});
+
+test("the front card: one score, the line under it from the series, and stages only where organisations have them", () => {
+  const app = src("components/MapApp.tsx"), po = src("components/PulseOverview.tsx");
+  const st = stageMix(layers, ops.org), now = orgMix(layers, ops.org, null);
+  assert.ok(st.n > 0 && st.n < now.n, "only some organisations have a stage, so the bar covers those and says so");
+  assert.equal(Object.values(st.counts).reduce((a, b) => a + b, 0), st.n);
+  assert.deepEqual(Object.keys(st.counts).filter((k) => !["Growth", "Steady", "Turnaround", "Drift", "Distress"].includes(k)), [], "no invented stage");
+  assert.match(app, /<h2 className="xa-fc-name">Organisational Health<\/h2>/);
+  assert.match(app, /Organisations · stages/);
+  assert.match(app, /Stages for \{n0\(stages\.n\)\} organisations/);
+  assert.doesNotMatch(app, /Pulsus Index|Organisational Health Index/);
+  // The line under the score: the change on a year before and the distance from the low, from the same points as the chart.
+  assert.match(po, /`Down \$\{-ch\} on \$\{ago\.label\}`/);
+  assert.match(po, /above the \$\{low\.label\.slice\(-4\)\} low/);
 });

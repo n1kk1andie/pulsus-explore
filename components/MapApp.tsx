@@ -13,7 +13,7 @@ import type { AtlasGroup, AtlasLayer } from "../lib/atlas/layers";
 import { countryGroup, isCountryTotals, isOdbl, licenceTitle, medianLayers, regionKeyOf } from "../lib/atlas/layers";
 import { INSIGHT_MIN, insightsOf } from "../lib/atlas/explore";
 import { CALCULATORS } from "../lib/calculators/list";
-import { Heartbeat, Matrix, Shapes, TOTALS_TIP, beatSentence, type Cell, type MatrixData, type ShapeRow } from "./PulseOverview";
+import { Heartbeat, Matrix, Shapes, TOTALS_TIP, beatSentence, moveLine, type Cell, type MatrixData, type ShapeRow } from "./PulseOverview";
 import { ALL, ALL_DEF, allSectors, inView, valueAt, type Measure } from "../lib/atlas/allSectors";
 import { BAND_LABEL, RANK_MIN, SHOW_MIN, bandClass, bandOf, canRank, canShow, rankCount, rankedFirst, sampleText } from "../lib/atlas/bands";
 import { CHECKED, ELSEWHERE, LAYERS, NEXT, SECTORS, type LayerDef, type SectorId } from "../lib/atlas/catalog";
@@ -22,9 +22,12 @@ import { BASIS_O, COUNTRY, NamedOnPlatform, OP_PLAIN, PlaceOpsCard, SAME_COUNTRY
 import type { BasisFigure, UsBanksGroup } from "../lib/atlas/operational";
 import { STATE_NAME } from "../lib/atlas/place-names";
 import { GOV_NOTE, ORG_ENGAGEMENT_NOTE, ORG_NOTE, orgHealthOf, orgTogether, type OrgHealth } from "../lib/atlas/orgHealth";
-import { LENSES, NO_FINANCIAL, financialView, lensFromSearch, orgMix, orgSeries, withOrgHealth, type LensId } from "../lib/atlas/orgLayer";
+import { LENSES, NO_FINANCIAL, financialView, lensFromSearch, orgMix, orgSeries, stageMix, withOrgHealth, type LensId } from "../lib/atlas/orgLayer";
 import type { LifeCounts } from "../lib/atlas/operational";
 import { States, LIFE } from "./States";
+/** The front card's stages, in its own order (Growth, Stability, Drift, Decay, Renewal), with the colours used everywhere. */
+// The front card's stages bar: the same order and colours as the stage cards.
+const FC_STAGES = LIFE;
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
 export interface World { w: number; h: number; countries: { id: string; name: string; d: string }[] }
@@ -1062,6 +1065,12 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
   const finL = allSectors(realDefs.filter((d) => d.evidence === "financial").map((d) => realFin[d.id]));
   // The line under the headline: Organisational Health quarter by quarter, mixed as the headline is; its last point is the headline.
   const beats = orgSeries(data.layers, ops.org).map((x) => ({ label: quarter(x.period), v: x.v }));
+  // The front card's parts: Financial Health's scope, the stages, and the counts.
+  const finScope = (() => { const ls = SECTORS.filter((x) => realDefs.some((d) => d.sector === x.id && d.evidence === "financial" && !isCountryTotals(realOrg[d.id]))).map((x) => x.label.toLowerCase()); return ls.length > 1 ? `${ls.slice(0, -1).join(", ")} and ${ls[ls.length - 1]}`.replace(/^./, (c) => c.toUpperCase()) : ls[0] ?? ""; })();
+  const stages = stageMix(data.layers, ops.org);
+  const pctOf = (id: string) => (stages.n ? Math.round((100 * (stages.counts[id] ?? 0)) / stages.n) : 0);
+  const countriesN = new Set(realDefs.flatMap((d) => realOrg[d.id].countries)).size;
+  const totalsUndertakings = realDefs.filter((d) => isCountryTotals(realOrg[d.id])).reduce((t, d) => t + (realOrg[d.id].national.undertakings ?? 0), 0);
   const pickCell = (sector: string, region: string) => {
     const all = realDefs.filter((d) => d.sector === sector && (!region || continentOf(realOrg[d.id]) === region)).map((d) => realOrg[d.id]);
     const ls = medianLayers(all);
@@ -1090,24 +1099,44 @@ export default function MapApp({ data, world, ops }: { data: ExploreData; world:
         <p className="xa-tagline">Understand your industry. Benchmark your organisation. Improve your operations.</p>
         <p className="xa-label">The world of business at a glance · {when(allL, allL.asOf)}</p>
         <p className="xa-freebar"><span>Free to use</span> Public data from regulators · <button type="button" className="xa-linkbtn" onClick={() => setSheet("about")}>Sources</button></p>
-        <div className="xa-pulse-top">
-          <div className="xa-pulse-big">
-            <strong style={{ color: orgNow.score != null ? shadeText(orgNow.score) : undefined }}>{orgNow.score ?? "—"}</strong>
-            <span><b>Organisational Health</b><small className="xa-what">Organisational health. Measured.</small><small>{n0(orgNow.n ?? allL.national.n)} organisations, out of 100</small><small className="xa-org-parts">Financial Health <b style={{ color: finL.national.ohi != null ? shadeText(finL.national.ohi) : undefined }}>{finL.national.ohi ?? "—"}</b> · published separately; Operational Health beside it</small>{ops.org?.national.life && <small className="xa-org-parts">Where US banks stand: {LIFE.map((x) => `${x.label} ${Math.round((100 * (ops.org!.national.life!.states[x.id] || 0)) / ops.org!.national.life!.n)}%`).join(" · ")}</small>}<small>{ORG_ENGAGEMENT_NOTE}</small>{beats.length > 1 && <em>Organisational Health: {beatSentence(beats)}</em>}</span>
-          </div>
-          <div className="xa-pulse-ops" title={SAME_COUNTRY}>
-            <small>Operational Health</small>
-            <span>{(["840", "826"] as const).map((c) => { const g = opsGroupAt(c, null), h = g?.complaintsBasis; return <b key={c}><i>{FLAG[c]}</i>{h ? (h.hidden ? "—" : h.median) : !g || g.hidden ? "—" : g.median}</b>; })}</span>
-            <small>from complaints data, each within its own country</small>
+        <div className="xa-fc-score">
+          <strong style={{ color: orgNow.score != null ? shadeText(orgNow.score) : undefined }}>{orgNow.score ?? "—"}</strong>
+          <div>
+            <h2 className="xa-fc-name">Organisational Health</h2>
+            {beats.length > 1 && <p className="xa-fc-move">{moveLine(beats)}</p>}
+            <small className="xa-what">Organisational health. Measured.</small>
+            <small>Out of 100 · median across {n0(orgNow.n ?? allL.national.n)} organisations</small>
           </div>
         </div>
         <Heartbeat points={beats} shade={shade} label="Organisational Health" />
-        <ul className="xa-stats" aria-label="What Explore covers">
-          <li title="Organisations scored for Organisational Health; none is named in the financial figures"><Ico d={I_ORGS} size={18} /><b>{n0(allL.national.n)}</b><small>organisations</small></li>
-          <li title={shownWhere}><Ico d={I_GLOBE} size={18} /><b>{whereList.length}</b><small>{whereList.length === 1 ? "region" : "regions"}</small></li>
+        <div className="xa-fc-pair">
+          <div className="xa-fc-card">
+            <h3>Financial Health</h3>
+            <p className="xa-fc-fig"><b style={{ color: finL.national.ohi != null ? shadeText(finL.national.ohi) : undefined }}>{finL.national.ohi ?? "—"}</b><span>/100</span></p>
+            <small>{finScope}, from published financial data</small>
+          </div>
+          <div className="xa-fc-card" title={SAME_COUNTRY}>
+            <h3>Operational Health</h3>
+            <p className="xa-fc-fig">{(["840", "826"] as const).map((c, i) => { const g = opsGroupAt(c, null), h = g?.complaintsBasis; const v = h ? (h.hidden ? null : h.median) : !g || g.hidden ? null : g.median;
+              return <React.Fragment key={c}>{i > 0 && <span className="xa-fc-sep"> · </span>}<b><span className="xa-fc-cc">{c === "840" ? "US" : "UK"}</span> <span style={{ color: v != null ? shadeText(v) : undefined }}>{v ?? "—"}</span></b></React.Fragment>; })}</p>
+            <small>From complaints data, each within its own country; no combined figure</small>
+          </div>
+        </div>
+        {stages.n > 0 && (
+          <div className="xa-life xa-fc-stages">
+            <p className="xa-label">Organisations · stages</p>
+            <div className="xa-life-bar" role="img" aria-label={`Stages: ${FC_STAGES.map((s) => `${s.label} ${pctOf(s.id)}%`).join(", ")}, of ${n0(stages.n)} organisations`}>{FC_STAGES.map((s) => (stages.counts[s.id] ? <i key={s.id} className={s.cls} style={{ flexGrow: stages.counts[s.id] }} /> : null))}</div>
+            <ul className="xa-fc-legend">{FC_STAGES.map((s) => <li key={s.id}><b className={s.cls} aria-hidden="true" />{s.label} <span>{pctOf(s.id)}%</span></li>)}</ul>
+            <small className="xa-muted">Stages for {n0(stages.n)} organisations{stages.n < allL.national.n ? ` of ${n0(allL.national.n)}; the others have no stage yet` : ""}.</small>
+          </div>
+        )}
+        <ul className="xa-stats xa-fc-counts" aria-label="What Explore covers">
+          <li><Ico d={I_ORGS} size={18} /><b>{n0(allL.national.n)}</b><small>organisations</small></li>
+          <li title={shownWhere}><Ico d={I_GLOBE} size={18} /><b>{countriesN}</b><small>countries</small></li>
           <li title={sectorCards.map(({ x }) => x.label).join(", ")}><Ico d={I_SECTORS} size={18} /><b>{sectorCards.length}</b><small>sectors</small></li>
-          <li title="Banks, credit unions and insurers with an Operational Health score, in the United States and the United Kingdom (none is named in Explore)"><Ico d={I_NAMED} size={18} /><b>{n0((["840", "826"] as const).reduce((t, c) => t + (opsGroupAt(c, null)?.n ?? 0), 0))}</b><small>scored · US &amp; UK</small></li>
         </ul>
+        {totalsUndertakings > 0 && <p className="xa-muted small xa-fc-note">Individual organisations. European insurance is read from country totals covering {n0(totalsUndertakings)} more undertakings, not counted here.</p>}
+        <p className="xa-fc-links"><a href="/methodology">Methodology</a> · <a href="/sources">Data sources</a></p>
         <div className="xa-btns"><button className="xa-btn ghost" onClick={() => openSector("all")}>Open the map ›</button><button className="xa-btn ghost" onClick={() => { setLens("ops"); setSector("all"); setView("map"); flyTo(home); }}>Operational Health ›</button><button className="xa-btn ghost" onClick={() => setView("directory")}>Browse the directory</button></div>
         <details className="xa-how"><summary>How these scores work</summary>
           <p className="xa-note">Organisational Health, for US banks, is momentum minus disorder: momentum from the financial side (from FDIC quarterly filings; the inputs are in Understanding the scores), disorder from the operational side (complaints, where the CFPB publishes them for the bank), each read against one fixed reference so no single figure swamps the others, the two sides with equal weight, and each bank&apos;s stage read by the same engine as every stage in Explore. {ORG_ENGAGEMENT_NOTE} Every other group is read on the side it has, alone: government agencies on operational data only (financial measures aren&apos;t used for them yet), the rest on financial data only; a score from one side is not directly comparable with one from both. The headline weights each group by its number of organisations. Financial Health: each institution scored out of 100 from the financial figures its regulator publishes, each indicator against its own fixed levels; a place&apos;s score is the median of its institutions, and across sectors, each sector&apos;s median weighted by its number of organisations. The line above follows Organisational Health quarter by quarter, mixed the same way, from the first quarter US banks have a reading; its last point is the headline. Sectors share the 0 to 100 range but not their indicators, so comparisons across sectors are indicative. European insurance is different: EIOPA publishes country totals, not each insurer&apos;s figures, so each country is a country-level reading of its totals, shown dashed and tagged, and never counted in these medians. Operational Health: calculated from complaints data regulators publish by firm and, for US banks, operating signals from FDIC filings (how a bank is run, not its service quality); each country&apos;s figure here is from complaints data alone, the {(["840", "826"] as const).map((c) => `${c === "840" ? "US" : "UK"} median of the ${n0(opsGroupAt(c, null)?.complaintsBasis?.n ?? 0)} institutions with complaints data`).join(" and the ")}; US banks&apos; operating signals are shown on their own, state by state, on the map. {SAME_COUNTRY} Every median shows how many organisations it describes: under {SHOW_MIN}, no median; {SHOW_MIN} to {RANK_MIN - 1}, a {BAND_LABEL.limited.toLowerCase()}, never ranked; {RANK_MIN} to 49, a {BAND_LABEL.moderate.toLowerCase()}; 50 or more, a {BAND_LABEL.broad.toLowerCase()}. </p>

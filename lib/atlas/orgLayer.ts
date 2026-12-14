@@ -74,3 +74,19 @@ export function orgSeries(raw: AtlasLayer[], org: OrgPublic | undefined): { peri
   if (us.length && now !== null) out.push({ period: us[us.length - 1], v: now });
   return out;
 }
+
+/** The front page's stages: how many organisations sit in each stage, mixed as the headline is. US banks carry their
+ *  Organisational Health stages; every other group the stages of its own side's scores, where it has them (each one read
+ *  from the organisation's own run of scores). Groups with no stage for each organisation (too short a history, or a
+ *  country-level reading) are left out, never filled in; `n` says how many organisations the shares cover. */
+export function stageMix(raw: AtlasLayer[], org: OrgPublic | undefined): { n: number; counts: Record<string, number> } {
+  const counts: Record<string, number> = {};
+  let n = 0;
+  for (const l of raw) {
+    if (l.kind === "country-totals") continue;
+    const st = l.layer === "us-banks" && org?.national.life ? org.national.life.states : l.national.states;
+    if (!st) continue;
+    for (const [k, v] of Object.entries(st)) { counts[k] = (counts[k] ?? 0) + v; n += v; }
+  }
+  return { n, counts };
+}

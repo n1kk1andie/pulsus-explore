@@ -42,6 +42,18 @@ export function beatSentence(points: Beat[]): string {
   return fromLow >= 3 && low !== last ? `${move}, and ${fromLow} points above the low of ${low.v} in ${low.label}.` : `${move}.`;
 }
 
+/** The movement under the headline, stated plainly: "Down 1 on Q3 2025 · 7 above the 2022 low". */
+export function moveLine(points: Beat[]): string {
+  if (points.length < 2) return "";
+  const last = points[points.length - 1];
+  const ago = points.length > 4 ? points[points.length - 5] : points[0];
+  const low = points.reduce((a, b) => (b.v < a.v ? b : a));
+  const ch = last.v - ago.v;
+  const move = ch === 0 ? `No change on ${ago.label}` : ch > 0 ? `Up ${ch} on ${ago.label}` : `Down ${-ch} on ${ago.label}`;
+  const fromLow = last.v - low.v;
+  return fromLow >= 1 && low !== last ? `${move} · ${fromLow} above the ${low.label.slice(-4)} low` : move;
+}
+
 export function Heartbeat({ points, shade, label = "Organisational Health" }: { points: Beat[]; shade: Shade; label?: string }) {
   const [ref, seen] = useSeen<SVGSVGElement>();
   const [narrow, setNarrow] = useState(false);
