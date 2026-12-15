@@ -65,9 +65,9 @@ test("a card with inputs: the change and the ranked lines; without: the change a
   const cu = W.whyFor(x, "us-credit-unions", null, undefined), h = W.whyFor(x, "us-hospitals", null, undefined);
   assert.equal(cu.change.to, ops.org.sectors["us-credit-unions"].national.median);
   assert.equal(h.change.to, ops.org.sectors["us-hospitals"].national.median);
-  assert.deepEqual(cu.lines.map((l) => l.id).sort(), ["capital", "efficiency", "growth", "loanQuality"]);
+  assert.deepEqual(cu.lines.map((l) => l.id).sort(), ["capital", "growth", "loanQuality", "roa"]);
   assert.deepEqual(h.lines.map((l) => l.id).sort(), ["capital", "efficiency", "growth", "liquidity"]);
-  assert.ok(cu.lines.some((l) => /net worth ratio/.test(l.text)) && cu.lines.some((l) => /delinquent loans/.test(l.text)));
+  assert.ok(cu.lines.some((l) => /net worth ratio/.test(l.text)) && cu.lines.some((l) => /delinquent loans/.test(l.text)) && cu.lines.some((l) => /return on assets, four-quarter average/.test(l.text)));
   assert.ok(h.lines.some((l) => /days cash on hand \d+ days → \d+ days/.test(l.text)));
   assert.match(cu.note, /across the credit unions here, Q2 2025 and Q2 2026[\s\S]*no complaints side/);
   assert.match(h.note, /across the hospitals here, FY2023 and FY2024/);

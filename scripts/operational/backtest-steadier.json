@@ -1,0 +1,212 @@
+{
+ "about": "The stability back-tests behind method D2-2026-12d (analysis only, 15 Dec 2026): settings chosen on earlier failures only, scored on later ones. Condensed by scripts/operational/backtest-steadier.mjs from the reports of backtest-cu-stability.mjs and backtest-hosp-stability.mjs. Group figures only; no organisation is named.",
+ "us-credit-unions": {
+  "recommended": "combo:smoothAvg4+roll6|floorHyst5|p15/50|roaForEff",
+  "settings": {
+   "inputs": [
+    "growth",
+    "roa",
+    "loanQuality",
+    "capital"
+   ],
+   "smooth": "avg4",
+   "roll": 6,
+   "cuts": [
+    30,
+    49
+   ],
+   "buffer": 3,
+   "floor": {
+    "drift": 28,
+    "decay": 22
+   },
+   "floorOn": "raw"
+  },
+  "ref": {
+   "growth": {
+    "median": 2.6973736549629868,
+    "scale": 6.7405504871035955,
+    "n": 271842
+   },
+   "roa": {
+    "median": 0.3507575946014531,
+    "scale": 0.6739322816296208,
+    "n": 272531
+   },
+   "loanQuality": {
+    "median": 1.1074386542383698,
+    "scale": 1.2924406364467391,
+    "n": 272254
+   },
+   "capital": {
+    "median": 12.188211998563226,
+    "scale": 4.871359225880164,
+    "n": 272596
+   }
+  },
+  "split": "2015-01-01",
+  "failures": {
+   "in": 121,
+   "out": 70
+  },
+  "in": {
+   "failures": 121,
+   "failuresAt1": 110,
+   "catch1": 0.827,
+   "auc1": 0.876,
+   "auc4": 0.76,
+   "survivorsFlagged": 0.163,
+   "medianWarning": 4,
+   "neverFlagged": 23,
+   "persistence": 0.946,
+   "bigSwings": 0.007
+  },
+  "out": {
+   "failures": 69,
+   "failuresAt1": 60,
+   "catch1": 0.733,
+   "auc1": 0.86,
+   "auc4": 0.75,
+   "survivorsFlagged": 0.151,
+   "medianWarning": 2,
+   "neverFlagged": 16,
+   "persistence": 0.974,
+   "bigSwings": 0.003
+  },
+  "baselineOut": {
+   "failures": 69,
+   "failuresAt1": 60,
+   "catch1": 0.767,
+   "auc1": 0.86,
+   "auc4": 0.717,
+   "survivorsFlagged": 0.191,
+   "medianWarning": 2,
+   "neverFlagged": 16,
+   "persistence": 0.946,
+   "bigSwings": 0.009
+  }
+ },
+ "us-hospitals": {
+  "recommended": "recommended",
+  "settings": {
+   "smooth": {
+    "k": 3,
+    "of": "inputs"
+   },
+   "tf": {
+    "growth2": true
+   },
+   "clean": {},
+   "buffer": 8,
+   "floor": {
+    "drift": 30,
+    "decay": 25,
+    "on": "pub"
+   },
+   "cutP": [
+    0.15,
+    0.35
+   ]
+  },
+  "cuts": {
+   "weak": 31,
+   "healthy": 45
+  },
+  "ref": {
+   "growth": {
+    "median": 3.4178164214105906,
+    "scale": 5.0768069635616735,
+    "n": 26870
+   },
+   "efficiency": {
+    "median": 95.82941308719718,
+    "scale": 7.730232034461838,
+    "n": 36600
+   },
+   "capital": {
+    "median": 52.697971394019646,
+    "scale": 33.085826580993086,
+    "n": 34648
+   },
+   "liquidity": {
+    "median": 25.13823036134082,
+    "scale": 46.33122817354643,
+    "n": 34158
+   }
+  },
+  "split": "2020-01-01",
+  "closures": {
+   "kept": 340,
+   "in": 203,
+   "out": 137
+  },
+  "in": {
+   "closures": 188,
+   "catch": 0.489,
+   "auc1": 0.751,
+   "auc3": 0.681,
+   "survivors": 0.171,
+   "kept": 0.825
+  },
+  "out": {
+   "closures": 131,
+   "catch": 0.595,
+   "auc1": 0.803,
+   "auc3": 0.744,
+   "survivors": 0.186,
+   "kept": 0.837,
+   "noWarning": 37
+  },
+  "keptLive": 0.836,
+  "warning": {
+   "shipped, no floor": {
+    "in": {
+     "closures": 197,
+     "median": 0,
+     "medianFlagged": 1,
+     "flaggedAt1": 78,
+     "atLeast2": 0.178
+    },
+    "out": {
+     "closures": 135,
+     "median": 1,
+     "medianFlagged": 1,
+     "flaggedAt1": 74,
+     "atLeast2": 0.207
+    }
+   },
+   "shipped, floor 30/25": {
+    "in": {
+     "closures": 197,
+     "median": 0,
+     "medianFlagged": 1,
+     "flaggedAt1": 88,
+     "atLeast2": 0.218
+    },
+    "out": {
+     "closures": 135,
+     "median": 1,
+     "medianFlagged": 1,
+     "flaggedAt1": 81,
+     "atLeast2": 0.274
+    }
+   },
+   "recommended": {
+    "in": {
+     "closures": 197,
+     "median": 0,
+     "medianFlagged": 1,
+     "flaggedAt1": 92,
+     "atLeast2": 0.228
+    },
+    "out": {
+     "closures": 135,
+     "median": 1,
+     "medianFlagged": 3,
+     "flaggedAt1": 78,
+     "atLeast2": 0.341
+    }
+   }
+  }
+ }
+}

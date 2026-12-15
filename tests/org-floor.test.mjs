@@ -12,9 +12,11 @@ const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 
 const STAGES = ["Growth", "Steady", "Turnaround", "Drift", "Distress"];
 
-test("the constants: 30 and 25, the same for every sector; a new method version", () => {
-  assert.deepEqual({ ...O.ORG_STAGE_FLOOR }, { drift: 30, decay: 25 });
-  assert.equal(O.ORG_METHOD_VERSION, "D2-2026-12c");
+test("the constants: 30 and 25 for US banks and hospitals (credit unions' own since 12d: tests/org-steadier.test.mjs)", () => {
+  assert.deepEqual(O.ORG_STAGE_FLOOR["us-banks"], { drift: 30, decay: 25, exit: 0 });
+  assert.deepEqual(O.ORG_STAGE_FLOOR["us-hospitals"], { drift: 30, decay: 25, exit: 0 });
+  assert.deepEqual(O.ORG_FLOOR_TEST_LINES, { drift: 30, decay: 25 }, "the lines the floor's back-test read, in every sector");
+  assert.equal(O.ORG_METHOD_VERSION, "D2-2026-12d");
   // Unchanged by the floor.
   assert.deepEqual({ ...O.ORG_CUTS }, { weak: 31, healthy: 50 });
   assert.equal(O.ORG_STATES_SHOWN, true);
@@ -61,12 +63,12 @@ test("a run of stages: each period floored by its own score; the outlook and oth
 
 test("the build applies the floor where each organisation's stage is read, from the period's own score", () => {
   assert.match(src("scripts/operational/build.mjs"), /r\.orgLives = flooredRun\(H\.lifeRun\(engine, mapped, [^)]*\), ser\)/);
-  assert.match(src("scripts/operational/org-sectors.mjs"), /const lives = flooredRun\(H\.lifeRun\(engine, mapped, [^)]*\), ser\)/);
+  assert.match(src("scripts/operational/org-sectors.mjs"), /const lives = flooredRun\(H\.lifeRun\(engine, mapped, [^)]*\), ser, S\.layer, periods\)/);
 });
 
 test("the method page says it plainly, with the back-test as analysis only", () => {
   const m = src("components/readmore/Methodology.tsx");
-  assert.match(m, /A score below \{ORG_STAGE_FLOOR\.drift\} always shows at least Drift, and below \{ORG_STAGE_FLOOR\.decay\} shows Decay, whatever the recent trend\./);
+  assert.match(m, /A score below \{ORG_STAGE_FLOOR\["us-banks"\]\.drift\} always shows at least Drift, and below \{ORG_STAGE_FLOOR\["us-banks"\]\.decay\} shows Decay, whatever the recent trend\./);
   assert.match(m, /analysis only/);
   assert.doesNotMatch(m.replace(/does not guarantee anonymity/g, ""), /\b(proven|guarantee[sd]?)\b/i, "a limit said plainly is not a claim");
   const t = O.ORG_FLOOR_TEST;
@@ -81,6 +83,9 @@ test("the method page says it plainly, with the back-test as analysis only", () 
 // Georgia's credit unions from 56 in Stability, 3 Drift, 2 Decay, 3 Renewal to 53, 7, 3 and 1: its largest stage is
 // still Stability, now 75% of them rather than 79%. No card's largest stage changed in the rebuild (Stability holds
 // most of every group), so /data/cards.json's `stage` for this card is the same; its share and counts are not.
+// 12d (steadier stages, 15 Dec 2026) reads credit unions' stages anew (four-quarter inputs, return on assets, a
+// six-quarter roll, their own floor): Georgia's are now 0 Growth, 65 Stability, 1 Drift, 5 Decay, 0 Renewal, still
+// Stability first, 92% of them.
 test("a card the floor changes: us-credit-unions:ga (Georgia, US: credit unions)", async () => {
   register("data:text/javascript," + encodeURIComponent('export async function load(u, c, n) { return u.endsWith(".json") ? n(u, { ...c, importAttributes: { ...(c.importAttributes || {}), type: "json" } }) : n(u, c); }'));
   const { cardsOf } = await import("../lib/cards.ts");
@@ -97,8 +102,8 @@ test("a card the floor changes: us-credit-unions:ga (Georgia, US: credit unions)
   const ref = C.allCards(ctx, name).find((r) => C.cardKey(r.layerId, r.region) === "us-credit-unions:ga");
   const s = C.cardSummary(ctx, ref, name);
   assert.equal(s.slug, "us-ga-credit-unions");
-  assert.deepEqual(s.stage, { label: "Stability", share: 75, n: 71 }, "79% in Stability before the floor");
-  assert.deepEqual(ctx.layersOrg["us-credit-unions"].regions[ref.region].states, { Growth: 7, Steady: 53, Turnaround: 1, Drift: 7, Distress: 3 });
+  assert.deepEqual(s.stage, { label: "Stability", share: 92, n: 71 }, "79% in Stability before the floor, 75% with it (12c)");
+  assert.deepEqual(ctx.layersOrg["us-credit-unions"].regions[ref.region].states, { Growth: 0, Steady: 65, Turnaround: 0, Drift: 1, Distress: 5 });
   // Hospitals: the floor is applied, and their stages are still published nowhere.
   const ops = JSON.parse(src("lib/atlas/data/operational.json"));
   assert.equal(ops.org.sectors["us-hospitals"].national.life, undefined);

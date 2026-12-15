@@ -43,15 +43,12 @@ test("orgScore with a sector map: equal weights on the normal curve, and the ban
   assert.equal(O.orgScore(bank).score, O.orgScore(bank, O.ORG_REF, O.ORG_INPUTS).score);
 });
 
-test("the shipped references and stage lines are the back-tests' in-sample ones", () => {
-  for (const id of SECTORS) {
-    const S = O.ORG_SECTORS[id], r = REPORT[id];
-    for (const d of S.inputs) {
-      assert.ok(Math.abs(S.ref[d.id].median - r.ref[d.id].median) < 1e-4, `${id} ${d.id} median`);
-      assert.ok(Math.abs(S.ref[d.id].scale - r.ref[d.id].scale) < 1e-4, `${id} ${d.id} spread`);
-    }
-    assert.deepEqual([S.cuts.weak, S.cuts.healthy], r.cuts, id);
-  }
+test("the shipped references and stage lines are the back-tests' in-sample ones (12d: backtest-steadier.json, tests/org-steadier.test.mjs)", () => {
+  // The score test (15 Dec, 12c) read its own references; 12d's are on the averaged inputs. Growth, read the same way
+  // under both, keeps the 12c credit-union reference.
+  const r = REPORT["us-credit-unions"], S = O.ORG_SECTORS["us-credit-unions"];
+  assert.ok(Math.abs(S.ref.growth.median - r.ref.growth.median) < 1e-4);
+  assert.ok(Math.abs(S.ref.growth.scale - r.ref.growth.scale) < 1e-4);
 });
 
 test("the published test figures match the back-test reports (out of sample, score alone)", () => {
@@ -122,11 +119,11 @@ test("the map, cards and headline read credit unions and hospitals on Organisati
   assert.match(cards, /const o = orgFor\(org, layerId\)/);
 });
 
-test("hospital stages are not shown: they change too often year to year; credit unions' stay", () => {
+test("hospital stages are not shown: the switch is off; credit unions' stay", () => {
   const H = O.ORG_SECTORS["us-hospitals"], C = O.ORG_SECTORS["us-credit-unions"], h = ops.org.sectors["us-hospitals"], c = ops.org.sectors["us-credit-unions"];
   const kept = (s) => s.persistence.map((x) => x.kept / x.n);
   assert.equal(H.stagesShown, false); assert.equal(C.stagesShown, true);
-  assert.ok(kept(h).every((x) => x < O.ORG_STAGES_MIN_KEPT), "hospitals under the bar");
+  assert.equal(O.ORG_HOSPITAL_STAGES_SHOWN, false, "hidden by the switch, whatever share keep their stage");
   assert.ok(kept(c).every((x) => x >= O.ORG_STAGES_MIN_KEPT), "credit unions over it");
   assert.equal(h.national.life, undefined);
   for (const g of Object.values(h.regions)) assert.equal(g.life, undefined);
@@ -135,7 +132,7 @@ test("hospital stages are not shown: they change too often year to year; credit 
   const st = stageMix(layers, ops.org), withH = stageMix(layers, { ...ops.org, sectors: { ...ops.org.sectors, "us-hospitals": { ...h, national: { ...h.national, life: { n: 1, states: { Steady: 1 }, outlook: {} } } } } });
   assert.equal(withH.n - st.n, 1);
   assert.match(src("components/MapApp.tsx"), /Stages for \{n0\(stages\.n\)\} organisations\{stages\.n < orgNow\.n \? ` of \$\{n0\(orgNow\.n\)\}/);
-  assert.equal(H.stagesNote, "Hospital stages aren't shown: hospitals report once a year, and their stage changes too often to be reliable.");
+  assert.equal(H.stagesNote, "Hospital stages aren't shown yet: Explore reads and tests them, but shows hospitals' scores only.");
   assert.match(src("components/readmore/Methodology.tsx"), /filter\(\(S\) => !S\.stagesShown\)\.map\(\(S\) => S\.stagesNote\)/);
 });
 

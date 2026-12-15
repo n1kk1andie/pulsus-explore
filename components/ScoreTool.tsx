@@ -37,6 +37,7 @@ const INPUT_WORD: Record<OrgInputId, { name: string; unit: (v: number) => string
   liquidity: { name: "Liquidity (days cash on hand; hospitals only, not a bank input)", unit: (v) => `${Math.round(v)} days` },
   growth: { name: "Growth (total assets over the year)", unit: (v) => `${f1(v)}%` },
   efficiency: { name: "Efficiency ratio", unit: (v) => `${f1(v)}%` },
+  roa: { name: "Return on assets (credit unions only, not a bank input)", unit: (v) => `${f2(v)}%` },
   loanQuality: { name: "Noncurrent loans to loans", unit: (v) => `${f2(v)}%` },
   capital: { name: "Tier 1 leverage ratio", unit: (v) => `${f1(v)}%` },
   complaints: { name: "Complaints per $1bn of total assets", unit: (v) => f1(v) },

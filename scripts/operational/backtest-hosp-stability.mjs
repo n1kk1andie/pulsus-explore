@@ -16,7 +16,7 @@
 // agreement. Every metric below uses the emulator.
 //
 //   node --experimental-strip-types --no-warnings scripts/operational/backtest-hosp-stability.mjs <ops checkout> <cms cache>
-//        [--json out.json] [--verify N] [--quick]
+//        [--json out.json] [--verify N] [--quick] [--warning | --recommended]
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -325,6 +325,18 @@ if (VERIFY > 0) {
   log(`engine check: the emulator matches history.mjs lifeRun for ${verify.agree}/${verify.readings} hospital-years (${verify.hospitals} hospitals)`);
 }
 
+// The recommended setting (in-sample choice of the full run below), for --warning and --recommended.
+const REC = { id: "recommended", smooth: { k: 3, of: "inputs" }, tf: { growth2: true }, clean: {}, buffer: 8, floor: { drift: 30, decay: 25, on: "pub" }, cutP: [0.15, 0.35] };
+// --recommended: the recommended setting alone, without the full grid of combinations (which takes hours): its metrics,
+// cut points and reference, in the shape of the full report's `recommended` (the --json file).
+if (args.includes("--recommended")) {
+  const R = runVariant(REC), m = metrics(R);
+  log(line(REC.id, m));
+  const rep = { run: new Date().toISOString().slice(0, 10), split: SPLIT, closures: { kept: CLOSED.length, in: CLOSED.filter((c) => c.period === "in").length, out: CLOSED.filter((c) => c.period === "out").length },
+    recommended: { id: REC.id, v: { smooth: REC.smooth, tf: REC.tf, clean: REC.clean, buffer: REC.buffer, floor: REC.floor, cutP: REC.cutP }, cuts: R.cuts, ref: R.ref, m } };
+  if (OUT) writeFileSync(OUT, JSON.stringify(rep, null, 1) + "\n");
+  process.exit(0);
+}
 // Warning time (--warning): consecutive years shown Drift or worse immediately before closure (leads 1–5, counting back
 // from lead 1; a missing reading or no stage ends the run), 0 for closures never flagged at lead 1.
 if (args.includes("--warning")) {
@@ -335,7 +347,6 @@ if (args.includes("--warning")) {
     const fl = runs.filter((n) => n > 0);
     return { closures: ids.length, median: med(runs), mean: E.r2(runs.reduce((a, b) => a + b, 0) / runs.length), flaggedAt1: fl.length, medianFlagged: med(fl), atLeast2: runs.filter((n) => n >= 2).length / ids.length, dist: [0, 1, 2, 3, 4, 5].map((k) => runs.filter((n) => n === k).length) };
   };
-  const REC = { id: "recommended", smooth: { k: 3, of: "inputs" }, tf: { growth2: true }, clean: {}, buffer: 8, floor: { drift: 30, decay: 25, on: "pub" }, cutP: [0.15, 0.35] };
   const out = {};
   for (const [id, v] of [["shipped, no floor", { floor: null }], ["shipped, floor 30/25", BASE], ["recommended", REC]]) { const R = runVariant(v); out[id] = { in: warnOf(R, "in"), out: warnOf(R, "out") }; console.log(id, JSON.stringify(out[id])); }
   if (OUT) writeFileSync(OUT, JSON.stringify(out, null, 1) + "\n");

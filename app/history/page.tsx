@@ -3,7 +3,7 @@ import AppPage from "../../components/AppPage";
 import AboutNav from "../../components/AboutNav";
 import HistoryTabs from "../../components/history/HistoryTabs";
 import { ORG_METHOD_VERSION, ORG_SECTORS, ORG_STAGE_FLOOR, ORG_TEST } from "../../lib/atlas/orgHealth";
-import { ORG_TRACK_SECTORS, TRACK_COUNT_NOTE, TRACK_DESIGN, TRACK_NAME, noWarningOf, pct, testOf, trackRows } from "../../lib/atlas/trackRecord";
+import { FLOOR_TEST_LINES, ORG_TRACK_SECTORS, STEADY_DATE, STEADY_METHOD, STEADY_SECTORS, STEADY_TITLE, TRACK_COUNT_NOTE, TRACK_DESIGN, TRACK_NAME, noWarningOf, pct, steadyChanges, steadyRows, testOf, trackRows } from "../../lib/atlas/trackRecord";
 import { LOG_SCORE_BANDS, LOG_STAGES, shareOf, type LogGroup, type LogSectorId } from "../../lib/atlas/stageLog";
 import { STAGE_LOG } from "../../lib/atlas/stageLogData";
 import { STAGE_LABEL } from "../../lib/atlas/cards";
@@ -39,6 +39,7 @@ function SectorPanel({ id }: { id: OrgTrackSector }) {
   const S = id === "us-banks" ? null : ORG_SECTORS[id];
   const score = S ? S.test : { ...ORG_TEST, unit: "quarter" as const };
   const what = id === "us-hospitals" ? "closures" : "failures";
+  const steady = (STEADY_SECTORS as readonly string[]).includes(id) ? (id as (typeof STEADY_SECTORS)[number]) : null;
   return (
     <>
       <h2 className="pz-hist-h">{N.name}</h2>
@@ -51,7 +52,7 @@ function SectorPanel({ id }: { id: OrgTrackSector }) {
         </li>
         <li className="pz-card">
           <p className="pz-hist-date"><time dateTime={FLOOR_TEST_DATE}>{day(FLOOR_TEST_DATE)}</time> · the stage floor{id === "us-hospitals" ? " (scores only)" : ""}</p>
-          <p><b>Tested:</b> the stage {id === "us-hospitals" ? "Explore reads but doesn't show for hospitals" : "Explore shows"}, on its published path (the 3-point buffer, then the floor: below {ORG_STAGE_FLOOR.drift} at least Drift, below {ORG_STAGE_FLOOR.decay} Decay). <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {T.later}.</p>
+          <p><b>Tested:</b> the stage {id === "us-hospitals" ? "Explore reads but doesn't show for hospitals" : "Explore shows"}, on its published path (the 3-point buffer, then the floor: below {FLOOR_TEST_LINES.drift} at least Drift, below {FLOOR_TEST_LINES.decay} Decay). <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {T.later}.</p>
           <div className="pz-table-wrap">
             <table className="pz-table pz-hist-fig">
               <caption className="pz-muted">Before → with the floor (analysis, 15 December 2026)</caption>
@@ -61,11 +62,32 @@ function SectorPanel({ id }: { id: OrgTrackSector }) {
           </div>
           {none && <p>{none}</p>}
           <p className="pz-muted">{TRACK_COUNT_NOTE}</p>
-          {id === "us-hospitals" && <p>{ORG_SECTORS["us-hospitals"].stagesNote} Explore shows hospitals&apos; scores only. Hospitals&apos; warning time isn&apos;t given here yet.</p>}
+          {id === "us-hospitals" && <p>{ORG_SECTORS["us-hospitals"].stagesNote} Warning time counts the years in a row a hospital was shown as Drift or worse, up to one year before it closed (at most 5).</p>}
         </li>
+        {steady && <SteadyItem id={steady} />}
       </ol>
       <p className="pz-muted">{S ? S.caveats.join(" ") + " " : ""}A test on past failures says how the score has behaved, not how it will.</p>
     </>
+  );
+}
+
+/** The steadier stages (method D2-2026-12d): what changed, and the figures on later failures. */
+function SteadyItem({ id }: { id: (typeof STEADY_SECTORS)[number] }) {
+  const T = testOf(id), rows = steadyRows(id), hosp = id === "us-hospitals";
+  return (
+    <li className="pz-card">
+      <p className="pz-hist-date"><time dateTime={STEADY_DATE}>{day(STEADY_DATE)}</time> · {STEADY_TITLE}{hosp ? " (scores only)" : ""}</p>
+      <p><b>Tested:</b> method {STEADY_METHOD}, steadier stages for {TRACK_NAME[id].plural}, on the published stage path. <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {T.later}.</p>
+      <ul>{steadyChanges(id).map((c) => <li key={c}>{c}</li>)}</ul>
+      <div className="pz-table-wrap">
+        <table className="pz-table pz-hist-fig">
+          <caption className="pz-muted">With the steadier stages (analysis, 15 December 2026)</caption>
+          <thead><tr><th scope="col">Measure</th><th scope="col">Figure</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td><b>{r.after}</b></td></tr>)}</tbody>
+        </table>
+      </div>
+      {hosp ? <p>{ORG_SECTORS["us-hospitals"].stagesNote} These are the figures the stages would have, were they shown.</p> : <p className="pz-muted">Steadier means fewer changes of stage from one quarter to the next, at a small cost in failures caught one quarter before.</p>}
+    </li>
   );
 }
 
@@ -132,7 +154,7 @@ function HowPanel() {
       <p><b>{TRACK_DESIGN}</b> Each test fixes its settings (the fixed reference each input is read against, the stage lines and the flag level) on earlier failures only, then scores later failures it had never seen. That keeps the test honest: a method tuned on the very failures it is scored on would look better than it is.</p>
       <ul>{ORG_TRACK_SECTORS.map((id) => <li key={id}>{testOf(id).line}</li>)}</ul>
       <p><b>Like with like.</b> Each failure is compared with up to 50 surviving organisations of the same size in the same period. &ldquo;Caught&rdquo; is the share of failures shown as Drift or worse one period before; &ldquo;healthy flagged&rdquo; is the share of those similar survivors shown the same way, the price of each catch.</p>
-      <p><b>The published stage path.</b> The figures are read on the stages exactly as Explore shows them: the engine&apos;s stage with its 3-point buffer, then the floor (a score below {ORG_STAGE_FLOOR.drift} always shows at least Drift, below {ORG_STAGE_FLOOR.decay} Decay).</p>
+      <p><b>The published stage path.</b> The figures are read on the stages exactly as Explore shows them: the engine&apos;s stage with its buffer, then the floor. For US banks, a score below {ORG_STAGE_FLOOR["us-banks"].drift} always shows at least Drift, below {ORG_STAGE_FLOOR["us-banks"].decay} Decay. Since the steadier stages ({day(STEADY_DATE)}), credit unions&apos; floor is {ORG_STAGE_FLOOR["us-credit-unions"].drift}/{ORG_STAGE_FLOOR["us-credit-unions"].decay} with a {ORG_STAGE_FLOOR["us-credit-unions"].exit}-point exit buffer, and hospitals&apos; buffer is {ORG_SECTORS["us-hospitals"].buffer} points.</p>
       <p><b>What it can&apos;t do.</b> Some failures give no warning, as you&apos;d expect with sudden failures such as fraud. The figures are based on past failures: they say how the method has behaved, not how it will. They are analysis, not figures Explore computes, and the scores are not official regulatory ratings.</p>
       <p><b>From here on.</b> The stage log (the Log tab) records what Explore shows on each date, so later failures can be checked against the stage shown before them.</p>
       <p><a className="pz-btn pz-btn-sm pz-history-btn" href="/methodology#organisational">The method in full →</a></p>

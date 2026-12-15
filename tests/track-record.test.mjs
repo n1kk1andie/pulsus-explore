@@ -30,12 +30,15 @@ test("the figures: one constants object, before → with the floor", () => {
   assert.deepEqual(t["us-hospitals"].flagged, [0.565, 0.618]);
   assert.deepEqual(t["us-hospitals"].survivors, [0.265, 0.278]);
   assert.equal(t["us-hospitals"].failures, 135);
-  assert.equal("warning" in t["us-hospitals"], false, "hospitals' warning time is left out until QA provides it");
+  assert.deepEqual(t["us-hospitals"].warning, [1, 1]);
+  assert.deepEqual(t["us-hospitals"].warningFlagged, [1, 1]);
+  assert.deepEqual(t["us-hospitals"].flaggedN, [74, 81]);
+  assert.deepEqual(t["us-hospitals"].twoYearsAhead, [0.207, 0.274]);
   // As both pages show them.
   const cell = (id) => T.trackRows(id).map((r) => `${r.before} → ${r.after}`);
   assert.deepEqual(cell("us-banks"), ["63% → 79%", "6.2% → 8.3%", "3 quarters → 8 quarters"]);
   assert.deepEqual(cell("us-credit-unions"), ["65% → 77%", "16% → 19.1%", "2 quarters → 2 quarters", "3 quarters → 4 quarters", "27.5% → 37.7%"]);
-  assert.deepEqual(cell("us-hospitals"), ["57% → 62%", "26.5% → 27.8%"]);
+  assert.deepEqual(cell("us-hospitals"), ["57% → 62%", "26.5% → 27.8%", "1 year → 1 year", "1 year (74) → 1 year (81)", "20.7% → 27.4%"]);
   // US banks' false alarms on the score's own flag: 12%, shown from ORG_TEST.
   assert.equal(T.pct(O.ORG_TEST.falseAlarm), "12%");
   assert.match(page, /about \{pct\(score\.falseAlarm\)\} of similar surviving/);

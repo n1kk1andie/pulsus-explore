@@ -24,18 +24,18 @@ const WORDS: Words = {
 const SECTOR_WORDS: Record<string, { words: Words; noun: string }> = {
   "us-credit-unions": { noun: "credit unions", words: {
     growth: { name: "Growth", measure: "asset growth over the year", fmt: pct1 },
-    efficiency: { name: "Efficiency", measure: "efficiency ratio", fmt: pct1 },
-    loanQuality: { name: "Loan quality", measure: "delinquent loans", fmt: (v) => `${v.toFixed(2)}%` },
-    capital: { name: "Capital", measure: "net worth ratio", fmt: pct1 },
+    roa: { name: "Return on assets", measure: "return on assets, four-quarter average", fmt: (v) => `${v.toFixed(2)}%` },
+    loanQuality: { name: "Loan quality", measure: "delinquent loans, four-quarter average", fmt: (v) => `${v.toFixed(2)}%` },
+    capital: { name: "Capital", measure: "net worth ratio, four-quarter average", fmt: pct1 },
   } },
   "us-hospitals": { noun: "hospitals", words: {
-    growth: { name: "Growth", measure: "revenue growth over the year", fmt: pct1 },
+    growth: { name: "Growth", measure: "revenue growth a year over two years, three-year average", fmt: pct1 },
     efficiency: { name: "Efficiency", measure: "cost to revenue", fmt: pct1 },
     capital: { name: "Capital", measure: "equity ratio", fmt: pct1 },
     liquidity: { name: "Liquidity", measure: "days cash on hand", fmt: (v) => `${Math.round(v)} days` },
   } },
 };
-export const WHY_ORDER: OrgInputId[] = ["growth", "efficiency", "loanQuality", "capital", "liquidity", "complaints"];
+export const WHY_ORDER: OrgInputId[] = ["growth", "efficiency", "roa", "loanQuality", "capital", "liquidity", "complaints"];
 /** Under this many points either way, an input is said to have held steady. */
 export const STEADY = 0.05;
 

@@ -25,7 +25,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { register } from "node:module";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
-const { orgScore, orgParts, stageMap, flooredRun, ORG_SECTORS, ORG_STATES_SHOWN } = await import("../../lib/atlas/orgHealth.ts");
+const { orgScore, orgParts, stageMap, flooredRun, cuRoa, trailingMean, annualGrowth, ORG_AVERAGE, ORG_SECTORS, ORG_STATES_SHOWN } = await import("../../lib/atlas/orgHealth.ts");
 const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
 const { bandCounts } = await import("../../lib/atlas/stageLog.ts");
 const H = await import("./history.mjs");
@@ -101,51 +101,77 @@ function fetchHcris(RAW, cache) {
 
 // ── inputs ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const within = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : undefined);
-/** Credit unions: period → cu → the four inputs (ORG_CU_INPUTS), and each one's last state. */
+/** Each input averaged over the sector's window (ORG_AVERAGE): `raw` is period → id → inputs, `back(p, k)` the period k
+ *  before p. Growth too where the sector averages it (hospitals); credit unions' growth is already a year's change. */
+function averaged(sector, raw, periods, back, ids) {
+  const A = ORG_AVERAGE[sector], out = new Map();
+  for (const p of periods) {
+    const now = raw.get(p); if (!now) continue;
+    const m = new Map();
+    for (const [id, x] of now) {
+      const win = Array.from({ length: A.periods }, (_, k) => raw.get(back(p, k))?.get(id));
+      const y = {};
+      for (const k of ids) {
+        const v = k === "growth" && !A.growth ? x.growth : trailingMean(win.map((w) => w?.[k]), A);
+        if (v !== undefined) y[k] = v;
+      }
+      m.set(id, y);
+    }
+    out.set(p, m);
+  }
+  return out;
+}
+const qBack = (p, k) => H.quarterEnds("2000-03", p).at(-1 - k);
+/** Credit unions: period → cu → the four inputs (ORG_CU_INPUTS: growth, return on assets, loan quality, capital), each ratio
+ *  averaged over the last four quarters (ORG_AVERAGE), and each one's last state. */
 export function cuInputs(d) {
   const at = new Map(), state = new Map(), I = Object.fromEntries(d.columns.map((k, i) => [k, i]));
   for (const r of d.rows) { if (!at.has(r[1])) at.set(r[1], new Map()); at.get(r[1]).set(r[0], r); }
-  const out = new Map();
+  const raw = new Map();
   for (const p of NCUA_PERIODS) {
-    const now = at.get(p), then = at.get(H.quarterEnds("2000-03", p).at(-5)), m = new Map();
+    const now = at.get(p) ?? new Map(), then = at.get(qBack(p, 4)), month = Number(p.slice(5, 7)), dec = at.get(qBack(p, month / 3)), m = new Map();
     for (const [cu, r] of now) {
       const n = (k) => r[I[k]], assets = n("ACCT_010"), a0 = then?.get(cu)?.[I.ACCT_010], x = {};
       if (r[I.STATE]) state.set(cu, r[I.STATE]);
       if (!(assets > 0)) continue;
       if (a0 > 0) x.growth = (assets / a0 - 1) * 100;
-      const rev = n("ACCT_115") - n("ACCT_350") + n("ACCT_117");
-      if (rev > 0 && Number.isFinite(n("ACCT_671"))) { const e = (100 * n("ACCT_671")) / rev; if (e > 0 && e < 500) x.efficiency = e; }
+      const roa = cuRoa(n("ACCT_661A"), month, assets, dec?.get(cu)?.[I.ACCT_010]); if (roa !== undefined) x.roa = roa;
       if (n("ACCT_025B") > 0 && n("ACCT_041B") >= 0) x.loanQuality = (100 * n("ACCT_041B")) / n("ACCT_025B");
       if (Number.isFinite(n("ACCT_997"))) { const c = (100 * n("ACCT_997")) / assets; if (c > -50 && c < 100) x.capital = c; }
       m.set(cu, x);
     }
-    out.set(p, m);
+    raw.set(p, m);
   }
-  return { byPeriod: out, state };
+  return { byPeriod: averaged("us-credit-unions", raw, NCUA_PERIODS, qBack, ORG_SECTORS["us-credit-unions"].inputs.map((x) => x.id)), state };
 }
 const US = new Set("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA PR RI SC SD TN TX UT VA VT WA WI WV WY".split(" "));
-/** Hospitals: period (YYYY-12) → ccn → the four inputs (ORG_HOSPITAL_INPUTS), and each one's last state. Only working
- *  hospitals (at least $1M of net patient revenue), as the layer reads them. */
-export function hospitalInputs(d) {
+/** Hospitals: period (YYYY-12) → ccn → the four inputs (ORG_HOSPITAL_INPUTS), each averaged over the fiscal years present
+ *  among the last three (ORG_AVERAGE), growth as an annual rate over two years; and each one's last state. Only working
+ *  hospitals (at least $1M of net patient revenue), as the layer reads them; cost reports as filed. Scored `from`–`to`
+ *  (the reference reads fiscal years 2011–2018 the same way: scripts/operational/hospital-ref.mjs). */
+export function hospitalInputs(d, from = 2017, to = 2024) {
   const I = Object.fromEntries(d.columns.map((k, i) => [k, i])), by = new Map(), state = new Map();
   for (const r of d.rows) { const npr = r[I["Net Patient Revenue"]]; if (!(npr >= 1e6)) continue; if (!by.has(r[0])) by.set(r[0], {}); by.get(r[0])[r[1]] = r; if (r[I.STATE]) state.set(r[0], r[I.STATE]); }
-  const out = new Map();
-  for (let y = 2017; y <= 2024; y++) {
+  const years = [...new Set(d.rows.map((r) => r[1]))].sort((a, b) => a - b), GY = ORG_SECTORS["us-hospitals"].growthYears;
+  const raw = new Map();
+  for (const y of years) {
     const m = new Map();
     for (const [ccn, ys] of by) {
       const r = ys[y]; if (!r) continue;
       const g = (k) => r[I[k]], rev = (x) => (x ? x[I["Net Patient Revenue"]] + (x[I["Total Other Income"]] || 0) : NaN);
-      const opex = g("Less Total Operating Expense"), dep = g("Depreciation Cost") || 0, ta = g("Total Assets"), cash = (g("Cash on Hand and in Banks") || 0) + (g("Temporary Investments") || 0), now = rev(r), prev = rev(ys[y - 1]);
+      const opex = g("Less Total Operating Expense"), dep = g("Depreciation Cost") || 0, ta = g("Total Assets"), cash = (g("Cash on Hand and in Banks") || 0) + (g("Temporary Investments") || 0), now = rev(r);
       const x = {};
-      const gr = now > 0 && prev > 0 ? within((now / prev - 1) * 100, -90, 500) : undefined; if (gr !== undefined) x.growth = gr;
+      const gr = annualGrowth(now, rev(ys[y - GY]), GY); if (gr !== undefined) x.growth = gr;
       const ef = now > 0 && Number.isFinite(opex) ? within((100 * opex) / now, 1, 500) : undefined; if (ef !== undefined) x.efficiency = ef;
       const ca = ta > 0 && Number.isFinite(g("Total Fund Balances")) ? within((100 * g("Total Fund Balances")) / ta, -300, 100) : undefined; if (ca !== undefined) x.capital = ca;
       const li = opex - dep > 0 && g("DAYS") > 90 ? within(cash / ((opex - dep) / g("DAYS")), 0, 1000) : undefined; if (li !== undefined) x.liquidity = li;
       m.set(ccn, x);
     }
-    out.set(`${y}-12`, m);
+    raw.set(`${y}-12`, m);
   }
-  return { byPeriod: out, state: new Map([...state].filter(([, s]) => US.has(s))) };
+  const scored = []; for (let y = from; y <= to; y++) scored.push(`${y}-12`);
+  const back = (p, k) => `${Number(p.slice(0, 4)) - k}-12`;
+  return { byPeriod: averaged("us-hospitals", raw, scored, back, ORG_SECTORS["us-hospitals"].inputs.map((x) => x.id)), state: new Map([...state].filter(([, s]) => US.has(s))) };
 }
 
 // ── why a place's reading moved (Explore's "Why it moved"), as for US banks (org.mjs, whyGroup) ──────────────────────
@@ -180,9 +206,9 @@ function sectorFigures(engine, S, inputs, periods, today, regionKeys) {
     if (!ser || !Number.isFinite(ser[now])) { unscored.push(id); continue; }
     const sm = S.roll > 1 ? O.rolling(ser, periods, S.roll) : ser;
     const mapped = Object.fromEntries(Object.entries(sm).map(([p, v]) => [p, Math.round(stageMap(v, S.cuts))]));
-    // The stage: the engine's, with the floor from each period's own reading (orgHealth.ts, ORG_STAGE_FLOOR); hospitals'
-    // stages stay unpublished (stagesShown) all the same.
-    const lives = flooredRun(H.lifeRun(engine, mapped, periods, periods[S.roll - 1], H.OP_BUFFER), ser);
+    // The stage: the engine's, with the sector's buffer, then the sector's floor from each period's own reading (orgHealth.ts,
+    // ORG_STAGE_FLOOR, with its exit buffer for credit unions); hospitals' stages stay unpublished (stagesShown) all the same.
+    const lives = flooredRun(H.lifeRun(engine, mapped, periods, periods[S.roll - 1], S.buffer), ser, S.layer, periods);
     rows.push({ id, region, org: ser[now], orgSer: ser, orgLives: lives, orgLife: lives[now] ?? null });
   }
   const todayIds = new Set(today.map((t) => t.id));
@@ -203,7 +229,7 @@ function sectorFigures(engine, S, inputs, periods, today, regionKeys) {
   const m = [...(inputs.byPeriod.get(now) ?? [])].filter(([id]) => todayIds.has(id)).map(([, x]) => x);
   out.inputs = Object.fromEntries(S.inputs.map((d) => { const xs = m.map((x) => x[d.id]).filter(Number.isFinite); return [d.id, { n: xs.length, median: r2(med(xs)) }]; }));
   out.persistence = H.persistence(rows.map((r) => r.orgLives), periods).slice(-4);
-  out.history = { from: periods[S.roll - 1], to: now, rolling: S.roll, buffer: H.OP_BUFFER, past: past.length };
+  out.history = { from: periods[S.roll - 1], to: now, rolling: S.roll, buffer: S.buffer, past: past.length };
   // "Why it moved" (for org-extras.json, beside US banks'): kept off the figures themselves, so operational.json is unchanged.
   const then = periods[periods.length - 1 - (S.cadence === "yearly" ? 1 : 4)];
   const why = { national: sectorWhy(S, inputs, rows, past, now, then, out.national.trend, SHOW_MIN), regions: {} };

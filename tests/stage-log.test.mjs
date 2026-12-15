@@ -29,13 +29,20 @@ test("seeded with the current build's entry, nothing invented before it", () => 
   assert.equal(b.asOf, ops.org.asOf);
   assert.deepEqual(b.national, { n: ops.org.national.life.n, states: ops.org.national.life.states });
   for (const [k, g] of Object.entries(ops.org.regions)) assert.deepEqual(b.regions[k], g.hidden ? { n: g.n, hidden: true } : g.life ? { n: g.life.n, states: g.life.states } : { n: g.n }, k);
+  // Credit unions and hospitals: the seed was read with 12c. Their scores changed with 12d (US banks' did not), and the
+  // seed is never rewritten, so it is checked against the build only while the build's method is the seed's.
   const cu = first.sectors["us-credit-unions"], cuO = ops.org.sectors["us-credit-unions"];
-  assert.deepEqual(cu.national.states, cuO.national.life.states);
-  for (const [k, g] of Object.entries(cuO.regions)) assert.deepEqual(cu.regions[k], g.hidden ? { n: g.n, hidden: true } : g.life ? { n: g.life.n, states: g.life.states } : { n: g.n }, k);
-  // Hospitals: one band count per scored hospital in each shown group.
   const h = first.sectors["us-hospitals"], hO = ops.org.sectors["us-hospitals"];
-  assert.equal(h.national.n, hO.national.n);
-  for (const [k, g] of Object.entries(hO.regions)) assert.equal(h.regions[k].n, g.n, k);
+  if (first.method === ORG_METHOD_VERSION) {
+    assert.deepEqual(cu.national.states, cuO.national.life.states);
+    for (const [k, g] of Object.entries(cuO.regions)) assert.deepEqual(cu.regions[k], g.hidden ? { n: g.n, hidden: true } : g.life ? { n: g.life.n, states: g.life.states } : { n: g.n }, k);
+    // Hospitals: one band count per scored hospital in each shown group.
+    assert.equal(h.national.n, hO.national.n);
+    for (const [k, g] of Object.entries(hO.regions)) assert.equal(h.regions[k].n, g.n, k);
+  } else {
+    assert.equal(first.method, "D2-2026-12c");
+    assert.deepEqual(cu.national.states, { Growth: 260, Steady: 3561, Turnaround: 35, Drift: 158, Distress: 204 }, "the 12c seed, kept as it was");
+  }
 });
 
 test("the hospital log has no stages: score bands only", () => {

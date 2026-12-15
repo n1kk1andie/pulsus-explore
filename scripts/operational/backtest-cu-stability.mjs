@@ -7,7 +7,7 @@
 // Same data, failures and row design as scripts/operational/backtest-cu.mjs (the cached NCUA 5300 quarters, its matched
 // failures in backtest-cu-failures.json, each failure at 1–8 quarters before, up to 50 never-failed controls of the same
 // asset band in the same quarter at 1, 2, 4 and 8 quarters). Stages are computed with a fast re-implementation of the
-// engine's rule (scripts/atlas/lib.mjs readInstitution → lib/synthesis/institutional.ts computeEmm): the band of the
+// engine's rule (scripts/atlas/lib.mjs readInstitution, in the Ops checkout): the band of the
 // mapped rolling reading (82 healthy / 65 watch) and its change since the previous quarter (> +1 improving, < −1
 // worsening), plus history.mjs lifeRun's buffer. `--validate N` checks it against the real engine on N rows.
 //
