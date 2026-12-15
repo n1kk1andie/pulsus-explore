@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { ctx, nameOf, cards, root, json } from "./helpers/cards.mjs";
+import { ctx, nameOf, cards, root, json, layers } from "./helpers/cards.mjs";
+const layersRaw = new Map(layers.map((l) => [l.layer, l]));
 const { sitemapXml } = await import("../scripts/sitemap.mjs");
 const refs = cards.allCards(ctx, nameOf);
 const bySlug = new Map(refs.map((r) => [r.slug, r]));
@@ -87,3 +88,30 @@ test("medians only: no share, embed or search wording names an institution", () 
   for (const n of ["Wells Fargo", "JPMorgan", "Barclays", "Chase"]) assert.ok(!text.includes(n));
   assert.ok(!JSON.stringify(ops).includes("listedAs"));
 });
+
+test("one card source: every /data/cards.json key has exactly one slug, and back; the file's values are the cards'", async () => {
+  const { cardsOf } = await import("../lib/cards.ts");
+  const names = new Map(json("lib/atlas/world.json").countries.map((c) => [c.id, c.name]));
+  const world = (iso) => names.get(iso) || iso;
+  const file = cardsOf(ctx.realDefs.map((d) => ctx.realOrg[d.id]).map((l) => layersRaw.get(l.layer)), json("lib/atlas/data/operational.json").org, world, "x");
+  const all = cards.allCards(ctx, world);
+  const byKey = new Map(all.map((r) => [cards.cardKey(r.layerId, r.region), r]));
+  assert.equal(byKey.size, all.length, "keys are unique across every card");
+  const slugs = new Set();
+  for (const [k, c] of Object.entries(file.cards)) {
+    const r = byKey.get(k); assert.ok(r, k);
+    assert.ok(!slugs.has(r.slug), `${k}: one slug per key`); slugs.add(r.slug);
+    assert.equal(cards.cardKey(bySlugAll(all).get(r.slug).layerId, bySlugAll(all).get(r.slug).region), k, `${r.slug} → ${k}`);
+    const s = cards.cardSummary(ctx, r, world);
+    assert.deepEqual(c, { label: s.label, period: s.period, periodLabel: s.when, score: s.score, stageId: s.stageId, stage: s.stageId ? cards.STAGE_LABEL[s.stageId] : null, n: s.n }, k);
+  }
+  assert.deepEqual(file.cards["us-banks:tx"].label, "Texas, US: banks");
+  assert.equal(byKey.get("us-banks:tx").slug, "us-tx-banks");
+  assert.equal(byKey.get("co-banks:all").slug, "co-banks");
+  assert.equal(byKey.get("co-banks:170").slug, "colombia-co-banks");
+  // The follow key is the card's key: one definition.
+  const { targetKey } = await import("../lib/follow.ts");
+  assert.equal(targetKey("us-banks", "TX"), "us-banks:tx");
+  assert.equal(targetKey, cards.cardKey);
+});
+const bySlugAll = (all) => new Map(all.map((r) => [r.slug, r]));

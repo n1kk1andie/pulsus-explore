@@ -2,10 +2,12 @@
 
 // The search at the top of the Pulse page and the Directory: a place, a US state, a sector or a phrase ("banks in Texas"),
 // with suggestions as you type, arrow keys and Enter, and examples before anything is typed. Plain matching on Explore's
-// own lists (lib/atlas/search.ts): no AI service and nothing sent anywhere.
+// own lists (lib/atlas/search.ts): no AI service, and what is typed is sent nowhere (a pick counts "searchUsed", the
+// name only, once a day: lib/track.ts).
 import { useId, useMemo, useRef, useState } from "react";
 import { SEARCH_EXAMPLES, searchFor, type SearchEntry } from "../lib/atlas/search";
 import type { CardCtx } from "../lib/atlas/cards";
+import { trackOnce } from "../lib/track";
 
 export default function SearchBox({ ctx, index, onPick, value, onChange, label = "Search places and sectors", placeholder = "A place, a state or a sector: “banks in Texas”" }: {
   ctx: CardCtx; index: SearchEntry[]; onPick: (e: SearchEntry) => void;
@@ -22,7 +24,7 @@ export default function SearchBox({ ctx, index, onPick, value, onChange, label =
   const examples = text.trim() === "";
   const options: { key: string; label: string; hint?: string; run: () => void }[] = examples
     ? SEARCH_EXAMPLES.map((x) => ({ key: `ex:${x}`, label: x, hint: "Example", run: () => { setText(x); setActive(-1); setOpen(true); input.current?.focus(); } }))
-    : hits.map((h) => ({ key: h.id, label: h.label, hint: h.hint, run: () => { setOpen(false); setActive(-1); onPick(h); } }));
+    : hits.map((h) => ({ key: h.id, label: h.label, hint: h.hint, run: () => { setOpen(false); setActive(-1); trackOnce("searchUsed"); onPick(h); } }));
   const show = open && (options.length > 0 || !examples);
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => (options.length ? (a + 1) % options.length : -1)); }

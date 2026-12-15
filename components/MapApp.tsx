@@ -7,6 +7,7 @@
 // aggregates in lib/atlas/data (no institution is named, none of the method).
 
 import { useTheme as useSharedTheme } from "./useTheme";
+import { trackOnce } from "../lib/track";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExploreData, Mover, Hotspot } from "../lib/atlas/explore";
 import type { AtlasGroup, AtlasLayer } from "../lib/atlas/layers";
@@ -28,12 +29,15 @@ import ReadMore, { type ReadMoreItem } from "./ReadMore";
 import { ABOUT_PAGES } from "./AboutNav";
 // The front card's stages bar: the same order and colours as the stage cards.
 const FC_STAGES = LIFE;
-import { allCards, cardLine, cardSummary, orgAtOf, slugOf, type CardCtx, type OrgView } from "../lib/atlas/cards";
+import { allCards, cardLabel, cardLine, cardSummary, orgAtOf, slugOf, type CardCtx, type OrgView } from "../lib/atlas/cards";
 import { searchIndex, wordsOf, type SearchEntry } from "../lib/atlas/search";
 import { whyFor, type WhyExtras } from "../lib/atlas/why";
 import orgExtras from "../lib/atlas/data/org-extras.json";
 import { ShareEmbed, WhyMoved } from "./CardTools";
 import SearchBox from "./SearchBox";
+import { CardFollow, FollowingSettings, SinceBanner, SinceProvider } from "./follow/Follow";
+import { targetKey } from "../lib/follow";
+import { cardsOf } from "../lib/cards";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
 export interface World { w: number; h: number; countries: { id: string; name: string; d: string }[] }
@@ -105,14 +109,14 @@ const EMM_PLAIN = "Momentum (the financial side, from FDIC filings) minus disord
 /** Organisational Health first, then, published separately, the Financial Health score (and Operational Health, below). */
 function OrgRows({ v, org, fin, finFirst }: { v: number | undefined; org: OrgView; fin: boolean; finFirst?: boolean }) {
   const f = org.single ? (fin ? v : undefined) : org.financial ?? undefined;
-  const fRow = f !== undefined && <div><dt>Financial Health</dt><dd><b>{f}</b><span>/100</span></dd><p>Published separately: each institution scored out of 100 from the financial figures its regulator publishes, against fixed levels. A place&apos;s score is the median of its institutions{org.single ? "" : "; across sectors, each sector's median weighted by its number of organisations"}.</p></div>;
+  const fRow = f !== undefined && <div><dt>Financial Health</dt><dd><b>{f}</b><span>/100</span></dd><dd className="xa-mnote"><p>Published separately: each institution scored out of 100 from the financial figures its regulator publishes, against fixed levels. A place&apos;s score is the median of its institutions{org.single ? "" : "; across sectors, each sector's median weighted by its number of organisations"}.</p></dd></div>;
   return (
     <>
       {finFirst && fRow}
       <div><dt>Organisational Health</dt><dd><b>{org.score ?? "—"}</b>{org.score !== null && <span>/100</span>}</dd>
-        <p>{org.basis === "emm" ? <>{org.single ? "The median bank here: " : ""}{EMM_PLAIN} {ORG_ENGAGEMENT_NOTE}</>
+        <dd className="xa-mnote"><p>{org.basis === "emm" ? <>{org.single ? "The median bank here: " : ""}{EMM_PLAIN} {ORG_ENGAGEMENT_NOTE}</>
           : org.single && !fin ? <>Each organisation scored out of 100 from the operational measures its government publishes; a place&apos;s score is the median of its organisations. {GOV_NOTE}</>
-          : null} {org.note}</p></div>
+          : null} {org.note}</p></dd></div>
       {!finFirst && fRow}
     </>
   );
@@ -135,12 +139,12 @@ function Measures({ v, org, fin, finFirst, ops, onOps }: { v: number | undefined
       <OrgRows v={v} org={org} fin={fin} finFirst={finFirst} />
       <div><dt>Operational Health</dt>
         <dd>{og && !og.hidden ? <><b>{og.median}</b><span>/100</span></> : <b className="xa-dash">—</b>}</dd>
-        {og && og.listed > 0 && <Sample n={og.n} many={`scored ${ops!.word}`} />}
+        <dd className="xa-mnote">{og && og.listed > 0 && <Sample n={og.n} many={`scored ${ops!.word}`} />}
         <p>{og && !og.hidden && ops!.us ? <>The median of the {og.n.toLocaleString("en-US")} {ops!.word} with a score, from operating signals in FDIC call reports ({(ops!.period || "").replace(/^Y/, "y")}){ops!.us.withComplaints ? <>, with complaints data as well for {ops!.us.withComplaints} of them</> : null}. {OP_PLAIN} No bank is named here.</>
           : og && !og.hidden ? <>{ops!.word}, {medianLabel(og.n)} from published complaints data. {SAME_COUNTRY}</>
           : og && og.listed ? <>Too few of the {ops!.word} have a score for a median.</>
           : <>No Operational Health score from complaints data covers these organisations yet.</>}
-          {og && og.listed > 0 && onOps && ops!.named !== false && <> <button className="xa-linkbtn" onClick={onOps}>Operational Health by country</button></>}</p>
+          {og && og.listed > 0 && onOps && ops!.named !== false && <> <button className="xa-linkbtn" onClick={onOps}>Operational Health by country</button></>}</p></dd>
       </div>
     </dl>
     </>
@@ -482,8 +486,8 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     if (s.region === null) return { def, l, g: l.national, title: def.title };
     const g = l.regionKind === "country" && l.countries.length === 1 && l.countries[0] === s.region ? l.national : l.regions[s.region];
     if (!g) return null;
-    return { def, l, g, title: isCountryTotals(l) ? `${place(l, s.region)}: insurance, country totals` : `${place(l, s.region)}: ${NOUN[def.sector]}` };
-  }, [layers, defs, place]);
+    return { def, l, g, title: cardLabel(l, def, s.region, cname) };   // the one card title (lib/atlas/cards.ts), as /data/cards.json has it
+  }, [layers, defs, cname]);
 
   // ── shareable cards and search (lib/atlas/cards.ts, lib/atlas/search.ts) ──
   const cardRefs = useMemo(() => allCards(cctx, cname), [cctx, cname]);
@@ -491,10 +495,16 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   const shareOf = (s: NonNullable<Sel>) => {
     const l = layersOrg[s.layerId]; if (!l) return null;
     const slug = slugOf(l, s.region, cname);
-    const sum = cardSummary(cctx, { slug, layerId: s.layerId, region: slug === l.layer ? null : s.region }, cname);
+    const sum = cardSummary(cctx, { slug, layerId: s.layerId, region: s.region }, cname);
     return sum ? { slug, title: sum.title, line: cardLine(sum) } : null;
   };
   const sIndex = useMemo(() => searchIndex(cctx, cname), [cctx, cname]);
+  // Follow and "since your last visit" (components/follow/Follow.tsx): a card's Organisational Health figures,
+  // whatever lens is on, by its key ("us-banks:tx"); the newest period in the figures.
+  // The same figures /data/cards.json publishes for the alert emails (lib/cards.ts).
+  const cards = useMemo(() => cardsOf(data.layers, ops.org, cname).cards, [data, ops, cname]);
+  const figOf = useCallback((key: string) => { const c = cards[key]; return c ? { score: c.score, stage: c.stageId, period: c.period } : null; }, [cards]);
+  const latestPeriod = useMemo(() => data.layers.map((l) => l.asOf.slice(0, 7)).sort().at(-1) ?? "", [data]);
 
   // Each country's reading in the sector (the first layer that covers it).
   const atCountry = useCallback((iso: string) => { for (const { def, l } of inSector) { const g = countryGroup(l, iso); if (g) return { def, l, g }; } return null; }, [inSector]);
@@ -696,7 +706,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   useEffect(() => {
     const v = (q || dirQ).trim();
     if (v.length < 2) return;
-    const t = setTimeout(() => { try { (window as unknown as { pzt?: (e: string) => void }).pzt?.("search"); } catch { /* never in the way */ } }, 1500);
+    const t = setTimeout(() => { try { (window as unknown as { pzt?: (e: string) => void }).pzt?.("search"); } catch { /* never in the way */ } trackOnce("searchUsed"); }, 1500);
     return () => clearTimeout(t);
   }, [q, dirQ]);
   const allGroups = useMemo(() => {
@@ -877,7 +887,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
             {g.undertakings ? <div><small>undertakings in the totals</small><b>{n0(g.undertakings)}</b></div> : null}
           </div>
           <dl className="xa-measures">
-            <div><dt>Organisational Health</dt><dd><b>{v ?? "—"}</b>{v !== undefined && <span>/100</span>}</dd><p>{whole ? "The EEA's" : "The country's"} published insurance totals, scored out of 100 by the same fixed levels as every other score: the average of the last four quarters. A country-level reading, not a median of insurers.</p></div>
+            <div><dt>Organisational Health</dt><dd><b>{v ?? "—"}</b>{v !== undefined && <span>/100</span>}</dd><dd className="xa-mnote"><p>{whole ? "The EEA's" : "The country's"} published insurance totals, scored out of 100 by the same fixed levels as every other score: the average of the last four quarters. A country-level reading, not a median of insurers.</p></dd></div>
           </dl>
           {tr.length > 1 && (
             <>
@@ -969,6 +979,8 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         </div>
         {!g.hidden && !g.nofin && <WhyMoved why={whyFor(orgExtras as unknown as WhyExtras, l.layer, sel.region, sel.region === null ? layersOrg[l.layer]?.national : layersOrg[l.layer]?.regions[sel.region])} yearly={l.cadence === "yearly"} />}
         {(() => { const sh = shareOf(sel); return sh ? <ShareEmbed key={sh.slug} {...sh} /> : null; })()}
+        {(() => { const tk = targetKey(def.id, sel.region); const c = cards[tk]; const fig = c ? figOf(tk) : null;
+          return c && fig ? <CardFollow target={tk} label={c.label} fig={fig} /> : null; })()}
         <p className="xa-note">{def.id === ALL ? <>Each sector&apos;s median, weighted by how many organisations it has; a country-level reading from country totals (European insurance) is listed but not part of it. No institution is named in the financial figures.</> : <>{def.publisher}. No institution is named in the financial figures.</>}</p>
       </div>
     );
@@ -1133,7 +1145,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
           <div className="xa-fc-card is-link" title={SAME_COUNTRY}>
             <h3><button type="button" className="xa-fc-go xa-fc-stretch" onClick={() => goLens("ops")}>Operational Health<span className="xa-fc-chev" aria-hidden="true">›</span><span className="xa-sr">: open the map, Operational view</span></button></h3>
             <p className="xa-fc-fig">{(["840", "826"] as const).map((c, i) => { const g = opsGroupAt(c, null), h = g?.complaintsBasis; const v = h ? (h.hidden ? null : h.median) : !g || g.hidden ? null : g.median;
-              return <React.Fragment key={c}>{i > 0 && <span className="xa-fc-sep"> · </span>}<button type="button" className="xa-fc-cty" onClick={() => openOps(c)} aria-label={`${c === "840" ? "United States" : "United Kingdom"} ${v ?? "not shown"}: open its Operational Health card on the map`}><b><span className="xa-fc-cc">{c === "840" ? "US" : "UK"}</span> <span style={{ color: v != null ? shadeText(v) : undefined }}>{v ?? "—"}</span></b></button></React.Fragment>; })}</p>
+              return <React.Fragment key={c}>{i > 0 && <span className="xa-fc-sep"> · </span>}<button type="button" className="xa-fc-cty" onClick={() => openOps(c)} aria-label={`${c === "840" ? "US" : "UK"} ${v ?? "—"}: ${c === "840" ? "United States" : "United Kingdom"} Operational Health${v == null ? " (not shown)" : ""}, open its card on the map`}><b><span className="xa-fc-cc">{c === "840" ? "US" : "UK"}</span> <span style={{ color: v != null ? shadeText(v) : undefined }}>{v ?? "—"}</span></b></button></React.Fragment>; })}</p>
             <small>From complaints data, each within its own country; no combined figure</small>
           </div>
         </div>
@@ -1148,9 +1160,9 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
           </div>
         )}
         <ul className="xa-stats xa-fc-counts" aria-label="What Explore covers">
-          <li><button type="button" onClick={() => setView("directory")} aria-label={`${n0(allL.national.n)} organisations: open the directory`}><Ico d={I_ORGS} size={18} /><b>{n0(allL.national.n)}</b><small>organisations</small></button></li>
-          <li title={shownWhere}><button type="button" onClick={() => openSector("all")} aria-label={`${countriesN} countries: open the map`}><Ico d={I_GLOBE} size={18} /><b>{countriesN}</b><small>countries</small></button></li>
-          <li title={sectorCards.map(({ x }) => x.label).join(", ")}><button type="button" onClick={openSectorChips} aria-label={`${sectorCards.length} sectors: open the map's sector choice`}><Ico d={I_SECTORS} size={18} /><b>{sectorCards.length}</b><small>sectors</small></button></li>
+          <li><button type="button" onClick={() => setView("directory")} aria-label={`${n0(allL.national.n)} organisations: open the directory`}><Ico d={I_ORGS} size={18} /><b>{n0(allL.national.n)}</b>{" "}<small>organisations</small></button></li>
+          <li title={shownWhere}><button type="button" onClick={() => openSector("all")} aria-label={`${countriesN} countries: open the map`}><Ico d={I_GLOBE} size={18} /><b>{countriesN}</b>{" "}<small>countries</small></button></li>
+          <li title={sectorCards.map(({ x }) => x.label).join(", ")}><button type="button" onClick={openSectorChips} aria-label={`${sectorCards.length} sectors: open the map's sector choice`}><Ico d={I_SECTORS} size={18} /><b>{sectorCards.length}</b>{" "}<small>sectors</small></button></li>
         </ul>
         {totalsUndertakings > 0 && <p className="xa-muted small xa-fc-note">Individual organisations. European insurance is read from <a href="/sources#eu-insurers">country totals</a> covering {n0(totalsUndertakings)} more undertakings, not counted here.</p>}
         <p className="xa-fc-links"><a href="/methodology">Methodology</a> · <a href="/sources">Data sources</a></p>
@@ -1309,6 +1321,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   // ── About ────────────────────────────────────────────────────────────────
   const about = (
     <div className="xa-ab">
+      <FollowingSettings />
       <section className="xa-panel">
         <h2 className="xa-h2">Plans &amp; Billing</h2>
         <dl className="xa-plans">
@@ -1372,6 +1385,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   );
 
   return (
+    <SinceProvider latest={latestPeriod} current={figOf}>
     <div className={`xa${theme === "light" ? " is-light" : ""}${wide ? " is-wide" : ""}${sel ? " has-card" : ""} on-${view}`} style={{ "--maptop": `${mapTop}px` } as React.CSSProperties}>
     <a className="xa-skip" href="#xa-main">Skip to content</a>
     <div className="xa-stage" ref={box} id={view === "map" ? "xa-main" : undefined} tabIndex={view === "map" ? -1 : undefined}>
@@ -1496,6 +1510,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         {chips}
         {lensSeg}
         </div>
+        {view === "map" && !sel && <SinceBanner />}
       </header>
 
       {/* the side buttons */}
@@ -1558,6 +1573,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
             {brand}
             {view === "settings" && <h1 className="xa-h1">Settings</h1>}
           </header>
+          <SinceBanner />
           {view === "overview" && overview}
           {view === "directory" && directory}
           {view === "settings" && about}
@@ -1642,6 +1658,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
       )}
     </nav>
     </div>
+    </SinceProvider>
   );
 }
 

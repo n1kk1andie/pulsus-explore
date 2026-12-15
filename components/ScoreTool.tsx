@@ -3,8 +3,10 @@
 // Score your own organisation (/score): a US bank's own figures, read in this browser by the same functions as every US
 // bank on Explore (lib/atlas/ownScore.ts → lib/atlas/orgHealth.ts), and placed among US banks from published percentile
 // points only. NOTHING TYPED HERE LEAVES THE PAGE: no fetch, no beacon, no storage, no counter event (tests/score.test.mjs
-// checks the source and, in a browser, that no request is made while figures are typed).
-import { useMemo, useState } from "react";
+// checks the source and, in a browser, that no request is made while figures are typed). The one count it makes,
+// "scoreToolUsed" (lib/track.ts: once a day, the live site only), carries the event's name and nothing else.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { trackOnce } from "../lib/track";
 import { ExampleNote, Live, NumField, useFields, type FieldDef } from "./calculators/CalcParts";
 import { ORG_CUTS, ORG_INPUTS, ORG_REF, type OrgInputId } from "../lib/atlas/orgHealth";
 import { bandLabel, bandOfMillions, fourQuarter, ownReading, placeIn, placedWords, readQuarter, type Dist, type QuarterField } from "../lib/atlas/ownScore";
@@ -60,6 +62,9 @@ export default function ScoreTool() {
   const own = r.ok ? ownReading(r.raw) : null;
   const earlier = [e1, e2, e3].map((x) => { const touched = Object.values(x.values).some((v) => String(v).trim() !== ""); const q = readQuarter(values(x)); return { touched, q, reading: q.ok ? ownReading(q.raw) : null }; });
   const four = own && earlier.every((x) => x.reading) ? fourQuarter([earlier[2].reading!.score, earlier[1].reading!.score, earlier[0].reading!.score, own.score]) : null;
+  // Counted once a day, on the first reading worked out: the event's name only, never a figure (lib/track.ts).
+  const counted = useRef(false);
+  useEffect(() => { if (own && !counted.current) { counted.current = true; trackOnce("scoreToolUsed"); } }, [own]);
   const band = r.assets !== null && r.assets > 0 ? bandOfMillions(r.assets) : null;
   const places = useMemo(() => {
     if (!own) return [];

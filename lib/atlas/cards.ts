@@ -84,12 +84,17 @@ const dash = (s: string) => fold(s).replace(/ /g, "-");
 /** A card's address word: "us-banks" (a layer as a whole), "us-tx-banks" (a US state), "us-tx-all-sectors",
  *  "germany-eu-banks" (a country or area in a layer across countries). `nameOf`: a country's name from its ISO number. */
 export function slugOf(l: Pick<AtlasLayer, "layer" | "regionKind" | "countries" | "regions">, region: string | null, nameOf: (iso: string) => string): string {
-  if (region === null || (l.regionKind === "country" && l.countries.length === 1 && l.countries[0] === region)) return l.layer;
+  if (region === null) return l.layer;
+  // A one-country layer's own country (the same figures as the layer as a whole, under its place's name).
+  if (l.regionKind === "country" && l.countries.length === 1 && l.countries[0] === region) return `${region === "840" ? "united-states" : dash(nameOf(region))}-${l.layer}`;
   if (region.startsWith("US-")) return `us-${region.slice(3).toLowerCase()}-${l.layer}`;
   if (l.regionKind === "state" && l.countries[0] === "840") return `us-${region.toLowerCase()}-${l.layer.replace(/^us-/, "")}`;
   if (region === "840") return `us-${l.layer}`;
   return `${dash(l.regions[region]?.area || nameOf(region))}-${l.layer}`;
 }
+/** A card's follow key, as Pulsus Platform reads it and /data/cards.json publishes it: "<layer>:<region>" in lower case,
+ *  "all" for the layer as a whole ("us-banks:tx", "eu-banks:276", "co-banks:all"). One to one with its slug. */
+export const cardKey = (layerId: string, region: string | null) => `${layerId}:${(region ?? "all").toLowerCase()}`;
 export interface CardRef { slug: string; layerId: string; region: string | null }
 /** Every card's address: each layer as a whole and each of its places. */
 export function allCards(c: CardCtx, nameOf: (iso: string) => string): CardRef[] {
@@ -98,7 +103,7 @@ export function allCards(c: CardCtx, nameOf: (iso: string) => string): CardRef[]
     const l = c.layersOrg[d.id]; if (!l) continue;
     for (const region of [null, ...Object.keys(l.regions)]) {
       const slug = slugOf(l, region, nameOf); if (seen.has(slug)) continue;
-      seen.add(slug); out.push({ slug, layerId: d.id, region: slug === l.layer ? null : region });
+      seen.add(slug); out.push({ slug, layerId: d.id, region });
     }
   }
   return out;
@@ -117,14 +122,18 @@ export const quarterOf = (p: string) => `Q${Math.ceil(Number(p.slice(5, 7)) / 3)
 export const periodOf = (l: { cadence?: string }, p: string) => (l.cadence === "yearly" ? `FY${p.slice(0, 4)}` : quarterOf(p));
 export interface CardSummary {
   slug: string; layerId: string; region: string | null;
-  /** "Texas", "United States", "Europe" … and the sector's plain name ("banks"). */
+  /** The follow key ("us-banks:tx"), and the card's title as the map's card shows it ("Texas, US: banks"). */
+  key: string; label: string;
+  /** "Texas", "United States", "Europe" … and the sector's plain name ("banks"), for pictures and embeds. */
   place: string; sector: string; title: string;
   score: number | null; basis: OrgView["basis"]; n: number;
-  /** The stage most of its organisations are in, and its share; null when the group has no stages. */
+  /** The stage most of its organisations are in (the engine's key and Explore's name), with its share; null when none. */
+  stageId: string | null;
   stage: { label: string; share: number; n: number } | null;
+  /** The layer's latest period ("2026-09") and as the card writes it ("Q3 2026"). */
   period: string; when: string; trend: number[];
 }
-/** A place's name on a card. */
+/** A place's name on a picture or embed. */
 export function placeName(l: AtlasLayer, region: string | null, nameOf: (iso: string) => string): string {
   if (region === null) return l.countries.length === 1 ? (l.countries[0] === "840" ? "United States" : nameOf(l.countries[0])) : l.layer === ALL || l.layer.startsWith("sector-") ? "Everywhere in Explore" : l.scope.split(" (")[0].replace(/'s largest.*$/, "");
   if (region.startsWith("US-")) return STATE_NAME[region.slice(3)] || region.slice(3);
@@ -132,21 +141,42 @@ export function placeName(l: AtlasLayer, region: string | null, nameOf: (iso: st
   if (region === "840") return "United States";
   return l.regions[region]?.area || nameOf(region);
 }
+/** A US state as the cards name it: "Alaska, US" (so states and countries can't be mistaken in one list). */
+export const stateLabel = (code: string) => { const n = STATE_NAME[code] || code; return n.startsWith("US ") ? n : `${n}, US`; };
+/** The card's title, as the map's card shows it (components/MapApp.tsx reads it from here): "Texas, US: banks", "Colombian
+ *  banks", "United States of America: banks". `nameOf`: the map's country names. */
+export function cardLabel(l: AtlasLayer, def: LayerDef, region: string | null, nameOf: (iso: string) => string): string {
+  const noun = NOUN[def.sector] ?? "organisations";
+  if (region === null) return l.regionKind === "state" ? `${nameOf(l.countries[0])}: ${noun}` : def.title;
+  const place = region.startsWith("US-") ? stateLabel(region.slice(3)) : l.regionKind === "state" ? stateLabel(region) : l.regions[region]?.area || nameOf(region);
+  return isCountryTotals(l) ? `${place}: insurance, country totals` : `${place}: ${noun}`;
+}
+/** The stage most of a group's organisations are in (ties: Explore's order), from the counts a card shows. */
+const STAGE_ORDER = ["Growth", "Steady", "Turnaround", "Drift", "Distress"];
+export function topStage(states: Record<string, number> | undefined): string | null {
+  if (!states) return null;
+  let best: string | null = null, n = 0;
+  for (const id of STAGE_ORDER) if ((states[id] ?? 0) > n) { best = id; n = states[id]; }
+  return best;
+}
 export function cardSummary(c: CardCtx, ref: CardRef, nameOf: (iso: string) => string): CardSummary | null {
   const l = c.layersOrg[ref.layerId], def = c.defs.find((d) => d.id === ref.layerId);
   if (!l || !def) return null;
-  const g: AtlasGroup | undefined = ref.region === null ? l.national : l.regions[ref.region];
+  // A one-country layer's own country reads the layer as a whole, as its card does.
+  const single = ref.region !== null && l.regionKind === "country" && l.countries.length === 1 && l.countries[0] === ref.region;
+  const g: AtlasGroup | undefined = ref.region === null || single ? l.national : l.regions[ref.region];
   if (!g) return null;
-  const o = orgAtOf(c, ref.layerId, ref.region, null);
-  const st = o.life?.states ?? (g.n >= l.minGroup ? g.states : undefined);
+  const o = orgAtOf(c, ref.layerId, single ? null : ref.region, null);
+  const st = g.states;
   const tot = st ? Object.values(st).reduce((a, b) => a + b, 0) : 0;
-  const top = st && tot ? Object.entries(st).sort((a, b) => b[1] - a[1])[0] : null;
-  const place = placeName(l, ref.region, nameOf), sector = NOUN[def.sector] ?? "organisations";
+  const stageId = topStage(st);
+  const place = placeName(l, single ? null : ref.region, nameOf), sector = NOUN[def.sector] ?? "organisations";
   return {
-    ...ref, place, sector, title: `${place}: ${sector}`,
+    ...ref, key: cardKey(ref.layerId, ref.region), label: cardLabel(l, def, ref.region, nameOf),
+    place, sector, title: `${place}: ${sector}`,
     score: o.score, basis: o.basis, n: o.n ?? g.n,
-    stage: top ? { label: STAGE_LABEL[top[0]] ?? top[0], share: Math.round((100 * top[1]) / tot), n: tot } : null,
-    period: l.asOf, when: periodOf(l, l.asOf),
+    stageId, stage: stageId && tot ? { label: STAGE_LABEL[stageId] ?? stageId, share: Math.round((100 * st![stageId]) / tot), n: tot } : null,
+    period: l.asOf.slice(0, 7), when: periodOf(l, l.asOf),
     trend: (g.trend || []).map((t) => t.ohi).filter((v): v is number => v !== null && Number.isFinite(v)),
   };
 }

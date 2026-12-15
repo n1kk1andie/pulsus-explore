@@ -3,15 +3,17 @@
 // Under a place/sector card: "Why it moved" (its Organisational Health against a year earlier and, for US banks, what each
 // input added), Share (the system's share sheet where there is one; copy link and the card's picture otherwise) and
 // Embed (the snippet to put the card on another site). Medians only: no institution is named. Nothing here is sent
-// anywhere: copying uses the clipboard, sharing hands the link to the device's own share sheet.
+// anywhere but the anonymous counts (lib/track.ts: shareClicked, embedCopied, whyOpened; once a day, the name only):
+// copying uses the clipboard, sharing hands the link to the device's own share sheet.
 import { useId, useState } from "react";
 import { embedSnippet, shareUrl } from "../lib/atlas/cards";
 import { changeWords, type WhyView } from "../lib/atlas/why";
+import { trackOnce } from "../lib/track";
 
 export function WhyMoved({ why, yearly = false }: { why: WhyView; yearly?: boolean }) {
   const d = why.change ? why.change.to - why.change.from : 0;
   return (
-    <details className="xa-why-moved">
+    <details className="xa-why-moved" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) trackOnce("whyOpened"); }}>
       <summary>Why it moved</summary>
       <div className="xa-wm-in">
         <p className="xa-wm-change">{why.change ? <><b style={{ color: d > 0 ? "var(--good-t, var(--good))" : d < 0 ? "var(--bad-t, var(--bad))" : undefined }}>{changeWords(why.change, yearly)}</b>{why.lines.length ? "." : ""}</> : "No change to show: there is no reading a year earlier."}</p>
@@ -37,7 +39,7 @@ export function ShareEmbed({ slug, title, line }: { slug: string; title: string;
   const id = useId();
   const url = shareUrl(slug), snippet = embedSnippet(slug, title, theme);
   const share = async () => {
-    setSaid("");
+    setSaid(""); trackOnce("shareClicked");
     const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
     if (typeof nav.share === "function") {
       try { await nav.share({ title: `${title} · Pulsus Explore`, text: line, url }); return; } catch (e) { if ((e as Error)?.name === "AbortError") return; }
@@ -69,7 +71,7 @@ export function ShareEmbed({ slug, title, line }: { slug: string; title: string;
             {(["light", "dark"] as const).map((t) => <button key={t} type="button" className={theme === t ? "on" : ""} aria-pressed={theme === t} onClick={() => setTheme(t)}>{t === "light" ? "Light" : "Dark"}</button>)}
           </div>
           <label className="xa-share-url"><span>Paste this into your page</span><textarea readOnly rows={4} value={snippet} onFocus={(e) => e.currentTarget.select()} /></label>
-          <div className="xa-btns"><button type="button" className="xa-btn ghost" onClick={async () => say((await copy(snippet)) ? "Embed code copied." : "Couldn't copy: select the code above and copy it.")}>Copy embed code</button></div>
+          <div className="xa-btns"><button type="button" className="xa-btn ghost" onClick={async () => { const ok = await copy(snippet); if (ok) trackOnce("embedCopied"); say(ok ? "Embed code copied." : "Couldn't copy: select the code above and copy it."); }}>Copy embed code</button></div>
           <p className="xa-note">A small box with this card&apos;s score, stage, quarter and line, and a link back here. It updates when Explore does.</p>
         </div>
       )}

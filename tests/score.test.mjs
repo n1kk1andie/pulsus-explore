@@ -104,3 +104,23 @@ test("four quarters: the rolling average and its level against the cut points; f
 test("size bands from total assets in $ millions, as the FDIC's", () => {
   assert.equal(S.bandOfMillions(50), "xs"); assert.equal(S.bandOfMillions(1250), "m"); assert.equal(S.bandOfMillions(250000), "xl");
 });
+
+test("the one count the tool makes is the event's name, nothing typed (lib/track.ts)", async () => {
+  const { trackWith } = await import("../lib/track.ts");
+  const sent = [];
+  const mem = new Map();
+  const env = { storage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }, origin: "https://explore.pulsus.tech", today: "2026-12-15", send: (u, b) => sent.push(b) };
+  assert.equal(trackWith("scoreToolUsed", env), true);
+  assert.equal(trackWith("scoreToolUsed", env), false, "once a day");
+  assert.deepEqual(sent, ['{"event":"scoreToolUsed"}']);
+  assert.equal(trackWith("scoreToolUsed", { ...env, origin: "http://localhost:3881", storage: { getItem: () => null, setItem() {} } }), false, "previews and local builds count nothing");
+  assert.match(src("components/ScoreTool.tsx"), /if \(own && !counted\.current\) \{ counted\.current = true; trackOnce\("scoreToolUsed"\); \}/);
+});
+
+test("the counts are wired where the tools are used", () => {
+  const tools = src("components/CardTools.tsx"), box = src("components/SearchBox.tsx");
+  assert.match(tools, /trackOnce\("shareClicked"\)/);
+  assert.match(tools, /if \(ok\) trackOnce\("embedCopied"\)/);
+  assert.match(tools, /\.open\) trackOnce\("whyOpened"\)/);
+  assert.match(box, /trackOnce\("searchUsed"\)/);
+});
