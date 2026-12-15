@@ -81,7 +81,7 @@ export function flooredRun<L extends { state: string }>(lives: Record<string, L>
   for (const [p, l] of Object.entries(lives)) { const st = flooredStage(l.state, scores[p]); out[p] = st === l.state ? l : { ...l, state: st as string }; }
   return out;
 }
-/** The floor's back-test (analysis by Pulsus QA, 15 Dec 2026): settings fixed on earlier failures, scored on later ones
+/** The floor's back-test (analysis, 15 Dec 2026): settings fixed on earlier failures, scored on later ones
  *  not used to set them, on the published stage path (the 3-point buffer, then the floor; no stage stays no stage). `flagged`: the share of those failures shown as Drift or worse one period before failure, before
  *  and with the floor; `survivors`: the share of similar surviving organisations shown so; `auc`: the stage's AUC one and
  *  four periods before (banks and credit unions). `inSample`: the earlier failures the settings were fixed on; `warning`:
@@ -92,11 +92,11 @@ export function flooredRun<L extends { state: string }>(lives: Record<string, L>
  *  (lib/atlas/trackRecord.ts), so the two always match. Analysis only: not a figure Explore computes. */
 export const ORG_FLOOR_TEST = {
   "us-banks": { failures: 45, from: 2015, to: 2026, flagged: [0.63, 0.79], survivors: [0.062, 0.083], auc1: [0.878, 0.884], auc4: [0.833, 0.833],
-    regulator: "FDIC", what: "failures", unit: "quarter", inSample: { from: 2008, to: 2014 }, warning: [3, 8] },
+    regulator: "FDIC", what: "failures", unit: "quarter", inSample: { failures: 519, from: 2008, to: 2014 }, warning: [3, 8] },
   "us-credit-unions": { failures: 69, from: 2015, to: 2026, flagged: [0.65, 0.77], survivors: [0.16, 0.191], auc1: [0.851, 0.860], auc4: [0.708, 0.717],
     regulator: "NCUA", what: "failures", unit: "quarter", inSample: { failures: 121, from: 2009, to: 2014 }, warning: [2, 2], warningFlagged: [3, 4], yearAhead: [0.275, 0.377], noWarning: 16 },
   "us-hospitals": { failures: 135, from: 2020, to: 2026, flagged: [0.565, 0.618], survivors: [0.265, 0.278],
-    regulator: "CMS", what: "closures", unit: "year", inSample: { from: 2014, to: 2019 } },
+    regulator: "CMS", what: "closures", unit: "year", inSample: { failures: 197, from: 2014, to: 2019 } },
 } as const;
 /** The track record's sectors, in the order the History page and the method page list them. */
 export const ORG_TRACK_SECTORS = ["us-banks", "us-credit-unions", "us-hospitals"] as const;

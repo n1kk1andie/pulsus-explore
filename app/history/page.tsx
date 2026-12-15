@@ -3,7 +3,7 @@ import AppPage from "../../components/AppPage";
 import AboutNav from "../../components/AboutNav";
 import HistoryTabs from "../../components/history/HistoryTabs";
 import { ORG_METHOD_VERSION, ORG_SECTORS, ORG_STAGE_FLOOR, ORG_TEST } from "../../lib/atlas/orgHealth";
-import { ORG_TRACK_SECTORS, TRACK_DESIGN, TRACK_NAME, noWarningOf, pct, testOf, trackRows } from "../../lib/atlas/trackRecord";
+import { ORG_TRACK_SECTORS, TRACK_COUNT_NOTE, TRACK_DESIGN, TRACK_NAME, noWarningOf, pct, testOf, trackRows } from "../../lib/atlas/trackRecord";
 import { LOG_SCORE_BANDS, LOG_STAGES, shareOf, type LogGroup, type LogSectorId } from "../../lib/atlas/stageLog";
 import { STAGE_LOG } from "../../lib/atlas/stageLogData";
 import { STAGE_LABEL } from "../../lib/atlas/cards";
@@ -54,12 +54,13 @@ function SectorPanel({ id }: { id: OrgTrackSector }) {
           <p><b>Tested:</b> the stage {id === "us-hospitals" ? "Explore reads but doesn't show for hospitals" : "Explore shows"}, on its published path (the 3-point buffer, then the floor: below {ORG_STAGE_FLOOR.drift} at least Drift, below {ORG_STAGE_FLOOR.decay} Decay). <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {T.later}.</p>
           <div className="pz-table-wrap">
             <table className="pz-table pz-hist-fig">
-              <caption className="pz-muted">Before → with the floor (analysis by Pulsus QA)</caption>
+              <caption className="pz-muted">Before → with the floor (analysis, 15 December 2026)</caption>
               <thead><tr><th scope="col">Measure</th><th scope="col">Before</th><th scope="col">With the floor</th></tr></thead>
               <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td>{r.before}</td><td><b>{r.after}</b></td></tr>)}</tbody>
             </table>
           </div>
           {none && <p>{none}</p>}
+          <p className="pz-muted">{TRACK_COUNT_NOTE}</p>
           {id === "us-hospitals" && <p>{ORG_SECTORS["us-hospitals"].stagesNote} Explore shows hospitals&apos; scores only. Hospitals&apos; warning time isn&apos;t given here yet.</p>}
         </li>
       </ol>

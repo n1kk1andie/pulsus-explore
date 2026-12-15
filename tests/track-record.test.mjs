@@ -63,9 +63,9 @@ test("the method page and the History page use the same constants, never their o
 });
 
 test("every back-test is described: what, the period and the design", () => {
-  assert.equal(T.testOf("us-banks").line, "US banks, FDIC failures: settings fixed on failures 2008–2014, then scored on 45 failures from 2015 to 2026 they hadn't seen.");
+  assert.equal(T.testOf("us-banks").line, "US banks, FDIC failures: settings fixed on 519 failures 2008–2014, then scored on 45 failures from 2015 to 2026 they hadn't seen.");
   assert.equal(T.testOf("us-credit-unions").line, "US credit unions, NCUA failures: settings fixed on 121 failures 2009–2014, then scored on 69 failures from 2015 to 2026 they hadn't seen.");
-  assert.equal(T.testOf("us-hospitals").line, "US hospitals, CMS closures: settings fixed on closures 2014–2019, then scored on 135 closures from 2020 to 2026 they hadn't seen.");
+  assert.equal(T.testOf("us-hospitals").line, "US hospitals, CMS closures: settings fixed on 197 closures 2014–2019, then scored on 135 closures from 2020 to 2026 they hadn't seen.");
   assert.match(page, /<time dateTime=\{SCORE_TEST_DATE\[id\]\}>/);
   assert.match(page, /<time dateTime=\{FLOOR_TEST_DATE\}>/);
 });
@@ -122,4 +122,15 @@ test("the History button and links: front page, Settings, the About menu and the
   assert.match(method, /<a className="pz-btn pz-btn-sm pz-history-btn" href="\/history">/);
   assert.match(page, /<AboutNav here="\/history" \/>/);
   assert.match(page, /export const dynamic = "force-static"/);
+});
+
+test("no AI author is named; earlier sets are counted; the count note is shown", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const f of ["app/history/page.tsx", "lib/atlas/orgHealth.ts", "lib/atlas/trackRecord.ts", "components/readmore/Methodology.tsx"])
+    assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /Pulsus QA|by QA\b/, f);
+  const O = await import("../lib/atlas/orgHealth.ts");
+  assert.equal(O.ORG_FLOOR_TEST["us-banks"].inSample.failures, 519);
+  assert.equal(O.ORG_FLOOR_TEST["us-credit-unions"].inSample.failures, 121);
+  assert.equal(O.ORG_FLOOR_TEST["us-hospitals"].inSample.failures, 197);
+  assert.match(readFileSync(new URL("../app/history/page.tsx", import.meta.url), "utf8"), /TRACK_COUNT_NOTE/);
 });

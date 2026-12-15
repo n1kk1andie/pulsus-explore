@@ -17,6 +17,8 @@ export const TRACK_NAME: Record<OrgTrackSector, { tab: string; name: string; plu
 };
 
 /** The design, in the same words wherever it is said. */
+/** Why the floor test's counts can be a little lower than the score test's (70 vs 69 credit unions, 137 vs 135 hospitals). */
+export const TRACK_COUNT_NOTE = "The stage test counts only failures with a score in the quarters (hospitals: years) before failure.";
 export const TRACK_DESIGN = "Settings fixed on earlier failures, scored on later ones they hadn't seen.";
 
 /** What was tested, the period and the design, in one line each. */
