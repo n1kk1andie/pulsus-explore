@@ -1137,7 +1137,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
             <div className="xa-life-bar xa-fc-bar" aria-hidden="true">{FC_STAGES.map((s) => (stages.counts[s.id] ? <i key={s.id} className={`${s.cls}${stageOn === s.id ? " on" : ""}`} style={{ flexGrow: stages.counts[s.id] }} onClick={() => setStageOn(stageOn === s.id ? null : s.id)} /> : null))}</div>
             <ul className="xa-fc-legend" aria-label={`Stages of ${n0(stages.n)} organisations`}>{FC_STAGES.map((s) => <li key={s.id}><button type="button" aria-pressed={stageOn === s.id} aria-controls="xa-fc-say" onClick={() => setStageOn(stageOn === s.id ? null : s.id)}><b className={s.cls} aria-hidden="true" />{s.label} <span>{pctOf(s.id)}%</span></button></li>)}</ul>
             <p className="xa-fc-say" id="xa-fc-say" aria-live="polite">{(() => { const st = FC_STAGES.find((x) => x.id === stageOn); return st ? <><b>{st.label}</b>: {st.say}. {n0(stages.counts[st.id] ?? 0)} organisations.</> : <span className="xa-muted">Tap a stage to see what it means.</span>; })()}</p>
-            <small className="xa-muted">Stages for {n0(stages.n)} organisations{stages.n < allL.national.n ? ` of ${n0(allL.national.n)}; the others have no stage yet` : ""}.</small>
+            <small className="xa-muted">Stages for {n0(stages.n)} organisations{stages.n < orgNow.n ? ` of ${n0(orgNow.n)}; the others have no stage yet` : ""}.</small>
           </div>
         )}
         <ul className="xa-stats xa-fc-counts" aria-label="What Explore covers">

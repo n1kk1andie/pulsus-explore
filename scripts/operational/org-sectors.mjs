@@ -168,7 +168,7 @@ function sectorFigures(engine, S, inputs, periods, today, regionKeys) {
     const g = v.length < SHOW_MIN ? { n: v.length, hidden: true } : { n: v.length, median: Math.round(med(v)) };
     if (!g.hidden) {
       g.trend = O.historyTrend(rs, ps, periods, now, SHOW_MIN, med);
-      const l = H.lifeGroup(engine, rs.map((r) => r.orgLife)); if (l) Object.defineProperty(g, "life", { value: l, enumerable: ORG_STATES_SHOWN });
+      const l = H.lifeGroup(engine, rs.map((r) => r.orgLife)); if (l) Object.defineProperty(g, "life", { value: l, enumerable: ORG_STATES_SHOWN && S.stagesShown });
     }
     return g;
   };
@@ -212,7 +212,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   d.org.sectors = sectors; d.raw = { ...d.raw, ...rawHashes(RAW) };
   writeFileSync(f, JSON.stringify(d));
   for (const [id, s] of Object.entries(sectors)) {
-    const l = s.national.life;
+    const l = s.national.life ?? null;
     console.log(`${id} (${s.asOf}): median ${s.national.median} of ${s.national.n} (${s.organisations} organisations, ${s.unscored} without a reading) · was ${layers[id].national.ohi} (Financial Health)`);
     console.log(`  stages: ${l ? Object.entries(l.states).map(([k, v]) => `${k} ${Math.round((100 * v) / l.n)}%`).join(", ") : "—"} · inputs ${JSON.stringify(s.inputs)} · history ${s.history.past} more that reported in the window`);
     console.log(`  states: ${["TX", "CA", "NY", "PA", "FL", "OH"].map((k) => `${k} ${s.regions[k]?.median ?? "—"} (was ${layers[id].regions[k]?.ohi ?? "—"})`).join(", ")}`);

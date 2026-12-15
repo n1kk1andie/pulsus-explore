@@ -78,6 +78,9 @@ export interface OrgSectorTest {
 export interface OrgSector {
   layer: OrgSectorId; noun: string; plural: string; cadence: "quarterly" | "yearly";
   inputs: OrgInput[]; ref: OrgRef; cuts: { weak: number; healthy: number }; roll: number; refYears: string;
+  /** Whether the stages are published: only where most organisations keep their stage from one period to the next
+   *  (ORG_STAGES_MIN_KEPT). `stagesNote`: said where they are not. */
+  stagesShown: boolean; stagesNote?: string;
   /** What the reading is, in plain words, for the cards. */
   plain: string; caveats: string[]; test: OrgSectorTest;
 }
@@ -113,7 +116,7 @@ export const ORG_SECTORS: Record<OrgSectorId, OrgSector> = {
   "us-credit-unions": {
     layer: "us-credit-unions", noun: "credit union", plural: "credit unions", cadence: "quarterly", inputs: ORG_CU_INPUTS, ref: ORG_CU_REF, refYears: "2006–2014",
     // The 15th and 50th percentiles of surviving credit unions' readings, 2009–2014 failures' controls.
-    cuts: { weak: 32, healthy: 49 }, roll: 4,
+    cuts: { weak: 32, healthy: 49 }, roll: 4, stagesShown: true,
     plain: "Momentum only, from NCUA quarterly filings: growth, efficiency, delinquent loans and the net worth ratio, each read against one fixed reference.",
     caveats: ["Failures are matched to the NCUA's records by name and state: the NCUA's list gives no charter numbers."],
     test: { failures: 70, failedAt1: 60, from: 2015, to: 2026, auc1: 0.87, warning: 2, falseAlarm: 0.23, unit: "quarter" },
@@ -122,11 +125,15 @@ export const ORG_SECTORS: Record<OrgSectorId, OrgSector> = {
     layer: "us-hospitals", noun: "hospital", plural: "hospitals", cadence: "yearly", inputs: ORG_HOSPITAL_INPUTS, ref: ORG_HOSPITAL_REF, refYears: "fiscal years 2011–2018",
     // The 15th and 50th percentiles of surviving hospitals' readings, 2014–2019 closures' controls. Yearly readings: no rolling.
     cuts: { weak: 31, healthy: 53 }, roll: 1,
+    // Measured, not shown: 34–46% of hospitals kept their stage from one year to the next (2021–2024), under ORG_STAGES_MIN_KEPT.
+    stagesShown: false, stagesNote: "Hospital stages aren't shown: hospitals report once a year, and their stage changes too often to be reliable.",
     plain: "Momentum only, from Medicare cost reports: revenue growth, cost to revenue, equity ratio and days cash on hand, each read against one fixed reference.",
     caveats: ["Closures come from CMS termination records, which may still include some mergers.", "Cost reports are filed months after the year ends, so the figures arrive late."],
     test: { failures: 137, failedAt1: 131, from: 2020, to: 2026, auc1: 0.79, warning: 1, falseAlarm: 0.18, unit: "year" },
   },
 };
+/** The least share of organisations keeping their stage from one period to the next for stages to be shown. */
+export const ORG_STAGES_MIN_KEPT = 0.75;
 export const isOrgSector = (id: string): id is OrgSectorId => id in ORG_SECTORS;
 
 /** Said wherever momentum is explained. */

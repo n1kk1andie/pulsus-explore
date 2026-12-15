@@ -95,7 +95,7 @@ test("today's populations stay the layers'; organisations without a reading are 
     assert.equal(s.national.trend.at(-1).median, s.national.median, "the line ends on today's figure");
     assert.equal(s.national.trend.at(-1).n, s.national.n);
     assert.ok(s.national.trend.slice(0, -1).some((x) => x.n > s.national.n), "past periods count every organisation that reported then");
-    assert.ok(s.national.life.n >= 20);
+    if (O.ORG_SECTORS[id].stagesShown) assert.ok(s.national.life.n >= 20);
   }
   assert.equal(ops.org.sectors["us-credit-unions"].organisations, 4219);
   assert.equal(ops.org.sectors["us-hospitals"].organisations, 3896);
@@ -107,7 +107,8 @@ test("the map, cards and headline read credit unions and hospitals on Organisati
     assert.equal(orgFor(ops.org, id), s);
     assert.equal(l.national.ohi, s.national.median);
     assert.equal(l.national.fin, raw.national.ohi, "Financial Health stays its own figure");
-    assert.deepEqual(l.national.states, s.national.life.states);
+    if (O.ORG_SECTORS[id].stagesShown) assert.deepEqual(l.national.states, s.national.life.states);
+    else assert.equal(l.national.states, undefined, `${id}: no stages on the cards`);
     for (const [k, g] of Object.entries(s.regions)) if (!g.hidden) assert.equal(l.regions[k].ohi, g.median, `${id} ${k}`);
   }
   // The headline: each group weighted by its organisations; credit unions and hospitals by those with a reading.
@@ -119,6 +120,23 @@ test("the map, cards and headline read credit unions and hospitals on Organisati
   const app = src("components/MapApp.tsx");
   assert.match(app, /orgHealthOf\(emm, fin \? v : null, fin \? null : v, l\.layer\)/);
   assert.match(app, /const o = orgFor\(ops\.org, layerId\)/);
+});
+
+test("hospital stages are not shown: they change too often year to year; credit unions' stay", () => {
+  const H = O.ORG_SECTORS["us-hospitals"], C = O.ORG_SECTORS["us-credit-unions"], h = ops.org.sectors["us-hospitals"], c = ops.org.sectors["us-credit-unions"];
+  const kept = (s) => s.persistence.map((x) => x.kept / x.n);
+  assert.equal(H.stagesShown, false); assert.equal(C.stagesShown, true);
+  assert.ok(kept(h).every((x) => x < O.ORG_STAGES_MIN_KEPT), "hospitals under the bar");
+  assert.ok(kept(c).every((x) => x >= O.ORG_STAGES_MIN_KEPT), "credit unions over it");
+  assert.equal(h.national.life, undefined);
+  for (const g of Object.values(h.regions)) assert.equal(g.life, undefined);
+  assert.ok(c.national.life);
+  // The front page's stages: no hospital counts; the count line reads against the headline's organisations.
+  const st = stageMix(layers, ops.org), withH = stageMix(layers, { ...ops.org, sectors: { ...ops.org.sectors, "us-hospitals": { ...h, national: { ...h.national, life: { n: 1, states: { Steady: 1 }, outlook: {} } } } } });
+  assert.equal(withH.n - st.n, 1);
+  assert.match(src("components/MapApp.tsx"), /Stages for \{n0\(stages\.n\)\} organisations\{stages\.n < orgNow\.n \? ` of \$\{n0\(orgNow\.n\)\}/);
+  assert.equal(H.stagesNote, "Hospital stages aren't shown: hospitals report once a year, and their stage changes too often to be reliable.");
+  assert.match(src("components/readmore/Methodology.tsx"), /filter\(\(S\) => !S\.stagesShown\)\.map\(\(S\) => S\.stagesNote\)/);
 });
 
 test("the one-side note: credit unions and hospitals are momentum only, not directly comparable with US banks", () => {
