@@ -49,7 +49,8 @@ function parseCsv(text) {
 
 // ── credit unions: the raw file ─────────────────────────────────────────────────────────────────────────────────────
 const NCUA_PERIODS = H.quarterEnds("2020-09", "2026-06");
-const NCUA_ACCTS = ["ACCT_010", "ACCT_025B", "ACCT_041B", "ACCT_997", "ACCT_671", "ACCT_115", "ACCT_117", "ACCT_350"];
+// ACCT_661A (net income, year to date) added for 12d's return on assets; the other columns as before.
+const NCUA_ACCTS = ["ACCT_010", "ACCT_025B", "ACCT_041B", "ACCT_997", "ACCT_671", "ACCT_115", "ACCT_117", "ACCT_350", "ACCT_661A"];
 const ncuaUrl = (p) => `https://ncua.gov/files/publications/analysis/call-report-data-${p}.zip`;
 function fetchNcua(RAW, cache) {
   const rows = [];
