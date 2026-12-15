@@ -7,6 +7,7 @@
 // aggregates in lib/atlas/data (no institution is named, none of the method).
 
 import { useTheme as useSharedTheme } from "./useTheme";
+import { trackOnce } from "../lib/track";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExploreData, Mover, Hotspot } from "../lib/atlas/explore";
 import type { AtlasGroup, AtlasLayer } from "../lib/atlas/layers";
@@ -712,7 +713,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   useEffect(() => {
     const v = (q || dirQ).trim();
     if (v.length < 2) return;
-    const t = setTimeout(() => { try { (window as unknown as { pzt?: (e: string) => void }).pzt?.("search"); } catch { /* never in the way */ } }, 1500);
+    const t = setTimeout(() => { try { (window as unknown as { pzt?: (e: string) => void }).pzt?.("search"); } catch { /* never in the way */ } trackOnce("searchUsed"); }, 1500);
     return () => clearTimeout(t);
   }, [q, dirQ]);
   const allGroups = useMemo(() => {
@@ -1008,7 +1009,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     </div>
   );
   const logo = <a href="/"><img src={theme === "light" ? "/pulsus-explore-lockup.png" : "/pulsus-explore-lockup-night.png"} alt="Pulsus Explore — Live. Signal. Clarity." width={777} height={242} /></a>;
-  const you = <button className="xa-you" onClick={() => setSheet(sheet === "you" ? "" : "you")}>Compare your organisation →</button>;
+  const you = <button className="xa-you" data-count="scoreToolUsed" onClick={() => setSheet(sheet === "you" ? "" : "you")}>Compare your organisation →</button>;
   const brand = <div className="xa-brand">{logo}{you}</div>;
   /** Open a place on the map, with its card. */
   const open = (layerId: string, region: string | null) => { setView("map"); choose(layerId, region); };

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./explore.css";
+import CountUsage from "../components/CountUsage";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://explore.pulsus.tech"),
@@ -50,6 +51,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body style={{ margin: 0 }}>
         {children}
         <script dangerouslySetInnerHTML={{ __html: SW }} />
+        {/* Anonymous daily totals of visits and button uses (lib/track.ts): no cookies, nothing that identifies anyone. */}
+        <CountUsage />
         {/* Visit counter (no cookies; no IP address is kept): executive.pulsus.tech/t.js */}
         <script src="https://executive.pulsus.tech/t.js" async />
       </body>
