@@ -1,0 +1,310 @@
+{
+ "run": "2026-12-15",
+ "fiscalYears": [
+  2011,
+  2024
+ ],
+ "split": "2020-01-01",
+ "controlsPerClosure": 50,
+ "closures": {
+  "terminationsSince2014": 1487,
+  "kept": 340,
+  "in": {
+   "withRowAt1": 191,
+   "withAnyRow": 197
+  },
+  "out": {
+   "withRowAt1": 133,
+   "withAnyRow": 136
+  },
+  "why": {
+   "code 07 (left out)": 252,
+   "kept: code 01": 310,
+   "no cost report in Explore's population (left out)": 499,
+   "cross-reference or related provider (merger, left out)": 310,
+   "code 04 (left out)": 36,
+   "address still served by an active CCN (left out)": 49,
+   "kept: code 05": 18,
+   "still filing after the date (left out)": 1,
+   "kept: code 06": 5,
+   "kept: code 03": 7
+  },
+  "all": {
+   "withRowAt1": 324,
+   "withAnyRow": 333
+  }
+ },
+ "ref": {
+  "growth": {
+   "median": 3.463458219569482,
+   "scale": 7.980340031015849,
+   "n": 31534
+  },
+  "efficiency": {
+   "median": 95.69520597982338,
+   "scale": 8.49056649289873,
+   "n": 36583
+  },
+  "capital": {
+   "median": 53.424535872943586,
+   "scale": 33.947680624846754,
+   "n": 33875
+  },
+  "liquidity": {
+   "median": 24.11148031574414,
+   "scale": 48.95961420584509,
+   "n": 32740
+  }
+ },
+ "cuts": [
+  31,
+  53
+ ],
+ "thresholds": {
+  "fin": 28,
+  "d2": 35,
+  "d2s": 35
+ },
+ "byScore": {
+  "fin": {
+   "label": "Financial Health (as built)",
+   "threshold": 28,
+   "in": {
+    "auc": {
+     "1": {
+      "auc": 0.69,
+      "failed": 156,
+      "survived": 8666
+     },
+     "2": {
+      "auc": 0.68,
+      "failed": 139,
+      "survived": 7078
+     },
+     "3": {
+      "auc": 0.62,
+      "failed": 99,
+      "survived": 5482
+     }
+    },
+    "medianWarning": 0,
+    "flaggedAtAll": 70,
+    "failed": 175,
+    "flaggedAt1": 70,
+    "falseAlarm": 0.2
+   },
+   "out": {
+    "auc": {
+     "1": {
+      "auc": 0.71,
+      "failed": 105,
+      "survived": 6086
+     },
+     "2": {
+      "auc": 0.67,
+      "failed": 111,
+      "survived": 5905
+     },
+     "3": {
+      "auc": 0.65,
+      "failed": 112,
+      "survived": 5907
+     }
+    },
+    "medianWarning": 0,
+    "flaggedAtAll": 56,
+    "failed": 129,
+    "flaggedAt1": 56,
+    "falseAlarm": 0.22
+   },
+   "all": {
+    "auc": {
+     "1": {
+      "auc": 0.7,
+      "failed": 261,
+      "survived": 14752
+     },
+     "2": {
+      "auc": 0.67,
+      "failed": 250,
+      "survived": 12983
+     },
+     "3": {
+      "auc": 0.64,
+      "failed": 211,
+      "survived": 11389
+     }
+    },
+    "medianWarning": 0,
+    "flaggedAtAll": 126,
+    "failed": 304,
+    "flaggedAt1": 126,
+    "falseAlarm": 0.21
+   }
+  },
+  "d2": {
+   "label": "D2-style: growth, cost to revenue, equity ratio, days cash; stages",
+   "threshold": 35,
+   "in": {
+    "auc": {
+     "1": {
+      "auc": 0.77,
+      "failed": 188,
+      "survived": 9501
+     },
+     "2": {
+      "auc": 0.72,
+      "failed": 184,
+      "survived": 9151
+     },
+     "3": {
+      "auc": 0.68,
+      "failed": 170,
+      "survived": 8449
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 128,
+    "failed": 197,
+    "flaggedAt1": 128,
+    "falseAlarm": 0.29
+   },
+   "out": {
+    "auc": {
+     "1": {
+      "auc": 0.79,
+      "failed": 131,
+      "survived": 6605
+     },
+     "2": {
+      "auc": 0.74,
+      "failed": 128,
+      "survived": 6354
+     },
+     "3": {
+      "auc": 0.73,
+      "failed": 125,
+      "survived": 6358
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 95,
+    "failed": 135,
+    "flaggedAt1": 95,
+    "falseAlarm": 0.33
+   },
+   "all": {
+    "auc": {
+     "1": {
+      "auc": 0.78,
+      "failed": 319,
+      "survived": 16106
+     },
+     "2": {
+      "auc": 0.72,
+      "failed": 312,
+      "survived": 15505
+     },
+     "3": {
+      "auc": 0.7,
+      "failed": 295,
+      "survived": 14807
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 223,
+    "failed": 332,
+    "flaggedAt1": 223,
+    "falseAlarm": 0.31
+   }
+  },
+  "d2s": {
+   "label": "D2-style score alone (no stages)",
+   "threshold": 35,
+   "in": {
+    "auc": {
+     "1": {
+      "auc": 0.77,
+      "failed": 188,
+      "survived": 9501
+     },
+     "2": {
+      "auc": 0.72,
+      "failed": 184,
+      "survived": 9151
+     },
+     "3": {
+      "auc": 0.68,
+      "failed": 170,
+      "survived": 8449
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 120,
+    "failed": 197,
+    "flaggedAt1": 120,
+    "falseAlarm": 0.2
+   },
+   "out": {
+    "auc": {
+     "1": {
+      "auc": 0.79,
+      "failed": 131,
+      "survived": 6605
+     },
+     "2": {
+      "auc": 0.74,
+      "failed": 128,
+      "survived": 6354
+     },
+     "3": {
+      "auc": 0.73,
+      "failed": 125,
+      "survived": 6358
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 89,
+    "failed": 135,
+    "flaggedAt1": 89,
+    "falseAlarm": 0.18
+   },
+   "all": {
+    "auc": {
+     "1": {
+      "auc": 0.78,
+      "failed": 319,
+      "survived": 16106
+     },
+     "2": {
+      "auc": 0.72,
+      "failed": 312,
+      "survived": 15505
+     },
+     "3": {
+      "auc": 0.7,
+      "failed": 295,
+      "survived": 14807
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 209,
+    "failed": 332,
+    "flaggedAt1": 209,
+    "falseAlarm": 0.19
+   }
+  }
+ },
+ "sources": [
+  {
+   "what": "CMS Provider of Services File, Hospital & Non-Hospital Facilities, Q3 2026",
+   "url": "https://data.cms.gov/sites/default/files/2026-10/e5a8afbb-a1f4-4d3b-bdb9-3968e194da0e/Hospital_and_other.DATA.Q3_2026.csv",
+   "licence": "US Government work (17 U.S.C. § 105), public domain"
+  },
+  {
+   "what": "CMS Hospital Provider Cost Report (HCRIS), fiscal years 2011–2024",
+   "url": "https://data.cms.gov/provider-compliance/cost-report/hospital-provider-cost-report",
+   "licence": "US Government work (17 U.S.C. § 105), public domain"
+  }
+ ]
+}
