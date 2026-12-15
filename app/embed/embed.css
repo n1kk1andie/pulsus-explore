@@ -1,0 +1,19 @@
+/* The embeddable card (/embed/<slug>): small, self-contained, light or dark (?theme=dark). Contrast checked on both. */
+html[data-embed], html[data-embed] body { margin: 0; background: var(--em-bg); }
+html[data-embed="light"], html:not([data-embed]) { --em-bg: #ffffff; --em-ink: #0a0f2c; --em-ink2: #3d4466; --em-line: #d5dbea; --em-link: #a4002a; }
+html[data-embed="dark"] { --em-bg: #0a0f2c; --em-ink: #eef1ff; --em-ink2: #c6cae3; --em-line: #2a3566; --em-link: #ff8aa0; }
+.em { box-sizing: border-box; font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--em-ink); background: var(--em-bg); padding: 12px 14px; border: 1px solid var(--em-line); border-radius: 12px; max-width: 100%; min-height: 100vh; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.em p { margin: 0; }
+.em-where { font-family: Sora, system-ui, sans-serif; font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.em-row { display: flex; align-items: center; gap: 12px; }
+.em-score { font-family: Sora, system-ui, sans-serif; font-size: 44px; font-weight: 800; line-height: 1; }
+.em-what { display: grid; gap: 1px; min-width: 0; }
+.em-what span { font-weight: 600; font-size: 14px; }
+.em-what small { color: var(--em-ink2); font-size: 12.5px; }
+.em-spark { width: 100%; height: 34px; display: block; }
+.em-src { font-size: 12px; color: var(--em-ink2); margin-top: auto !important; }
+.em-src a { color: var(--em-link); font-weight: 600; }
+.em-score { color: var(--em-day, var(--em-ink)); }
+html[data-embed="dark"] .em-score { color: var(--em-night, var(--em-ink)); }
+.em-line { stroke: var(--em-day); }
+html[data-embed="dark"] .em-line { stroke: var(--em-night); }

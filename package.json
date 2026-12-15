@@ -9,7 +9,9 @@
     "start": "next start",
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.mjs",
     "sync-data": "node scripts/sync-data.mjs",
-    "test:a11y": "node --test --test-concurrency=1 tests/e2e/a11y.e2e.mjs"
+    "test:a11y": "node --test --test-concurrency=1 tests/e2e/a11y.e2e.mjs",
+    "test:tools": "node --test --test-concurrency=1 tests/e2e/tools.e2e.mjs",
+    "sitemap": "node --experimental-strip-types --no-warnings scripts/sitemap.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

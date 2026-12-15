@@ -36,5 +36,8 @@ test("search engines and AI search assistants may read every page, never the API
 test("the sitemap is named and lists every public page", () => {
   assert.ok(robots.includes("Sitemap: https://explore.pulsus.tech/sitemap.xml"));
   const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs, ["/", "/about", "/technology", "/methodology", "/sources", "/privacy", "/calculators", "/calculators/risk", "/calculators/cash", "/calculators/recon", "/calculators/cx", "/calculators/talent"].map((p) => `https://explore.pulsus.tech${p}`));
+  // Every page, then the shareable cards built ahead (tests/share.test.mjs checks those against the data).
+  const pages = locs.filter((l) => !l.includes("/p/"));
+  assert.deepEqual(pages, ["/", "/about", "/technology", "/methodology", "/sources", "/privacy", "/calculators", "/calculators/risk", "/calculators/cash", "/calculators/recon", "/calculators/cx", "/calculators/talent", "/score"].map((p) => `https://explore.pulsus.tech${p}`));
+  assert.ok(locs.slice(pages.length).every((l) => /^https:\/\/explore\.pulsus\.tech\/p\/[a-z0-9-]+$/.test(l)), "the cards come after the pages");
 });

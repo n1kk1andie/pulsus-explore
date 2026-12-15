@@ -22,6 +22,7 @@ export function AboutBody() {
       <p>Platform goes deeper: it reads your organisation through its own systems to show how it performs, operates and evolves.</p>
       <p style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.3, margin: "22px 0", paddingLeft: 14, borderLeft: "4px solid var(--pz-brand-ink, #d0284a)" }}>Explore looks across organisations. Platform looks within yours.</p>
       <p>Explore covers banks, credit unions, insurers, hospitals and government agencies today, country by country and, in the United States, state by state. Anyone can use it, with no account. It names no organisation: every figure is the median of a group. <a className="pz-link-btn" href="https://about.pulsus.tech/demo/?from=explore">See the Platform</a></p>
+      <p>New tools: search by place and sector, see why a place&apos;s score moved, share or embed any card, and <a className="pz-link-btn" href="/score">score your own US bank</a> privately, in your browser.</p>
 
     </>
   );

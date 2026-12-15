@@ -21,14 +21,19 @@ import { OPS_SOURCES, OP_SOURCE, type OpsGroup, type OpsPublicGroup, type OpsSec
 import { BASIS_O, COUNTRY, NamedOnPlatform, OP_PLAIN, PlaceOpsCard, SAME_COUNTRY, TwoBases, UsBanksSignals, UsStateOpsCard, medianLabel, shadeText, type OpsData } from "./Ops";
 import type { BasisFigure, UsBanksGroup } from "../lib/atlas/operational";
 import { STATE_NAME } from "../lib/atlas/place-names";
-import { GOV_NOTE, ORG_ENGAGEMENT_NOTE, ORG_NOTE, orgHealthOf, orgTogether, type OrgHealth } from "../lib/atlas/orgHealth";
+import { GOV_NOTE, ORG_ENGAGEMENT_NOTE } from "../lib/atlas/orgHealth";
 import { LENSES, NO_FINANCIAL, financialView, lensFromSearch, orgMix, orgSeries, stageMix, withOrgHealth, type LensId } from "../lib/atlas/orgLayer";
-import type { LifeCounts } from "../lib/atlas/operational";
 import { States, LIFE } from "./States";
 import ReadMore, { type ReadMoreItem } from "./ReadMore";
 import { ABOUT_PAGES } from "./AboutNav";
 // The front card's stages bar: the same order and colours as the stage cards.
 const FC_STAGES = LIFE;
+import { allCards, cardLine, cardSummary, orgAtOf, slugOf, type CardCtx, type OrgView } from "../lib/atlas/cards";
+import { searchIndex, wordsOf, type SearchEntry } from "../lib/atlas/search";
+import { whyFor, type WhyExtras } from "../lib/atlas/why";
+import orgExtras from "../lib/atlas/data/org-extras.json";
+import { ShareEmbed, WhyMoved } from "./CardTools";
+import SearchBox from "./SearchBox";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
 export interface World { w: number; h: number; countries: { id: string; name: string; d: string }[] }
@@ -95,7 +100,6 @@ type PlaceOps = { g: Pick<OpsGroup, "n" | "listed" | "hidden" | "median">; word:
   bases?: { complaints?: BasisFigure; operating?: BasisFigure; cWord?: string; where: string } };
 /** A place's Organisational Health as a card shows it (lib/atlas/orgHealth.ts): "emm" (momentum minus disorder, US banks),
  *  one side only, or "mixed" across sectors. `financial`: the Financial Health shown beside it. */
-type OrgView = Omit<OrgHealth, "basis"> & { basis: OrgHealth["basis"] | "mixed"; single: boolean; n?: number; financial?: number | null; life?: LifeCounts };
 /** What the momentum-minus-disorder reading is, in plain words. */
 const EMM_PLAIN = "Momentum (the financial side, from FDIC filings) minus disorder (complaints, where the CFPB publishes them for the bank), each read against one fixed reference, the two sides with equal weight.";
 /** Organisational Health first, then, published separately, the Financial Health score (and Operational Health, below). */
@@ -424,42 +428,11 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     }
     return null;
   };
-  /** US banks' Organisational Health (momentum minus disorder) for a place: the US as a whole, or a state. Medians only. */
-  const emmAt = (layerId: string, region: string | null) => (layerId !== "us-banks" || !ops.org ? undefined : region === null ? ops.org.national : ops.org.regions[region]);
-  /** A place's Organisational Health (lib/atlas/orgHealth.ts): for US banks, momentum minus disorder; for every other group,
-   *  the side it has, alone, with a note. All sectors and a sector across sources: each group on its own, weighted by its
-   *  number of organisations, as their medians are. Today's reading only: an earlier quarter shows the published score. */
-  const orgAt = (layerId: string, region: string | null, atP: string | null): OrgView => {
-    const def = defs.find((d) => d.id === layerId);
-    const one = (d: LayerDef, l: AtlasLayer, g: AtlasGroup | null | undefined, r: string | null) => {
-      const v = g?.fin !== undefined && atP === null ? g.fin : valueAt(g ?? undefined, "ohi", atP), fin = d.evidence === "financial";
-      const e = atP === null ? emmAt(l.layer, r) : undefined;
-      // An earlier quarter of US banks: the layer's own line is already Organisational Health's (lib/atlas/orgLayer.ts).
-      const past = atP !== null && l.layer === "us-banks" ? valueAt(g ?? undefined, "ohi", atP) : undefined;
-      const emm = past !== undefined ? past : e && !e.hidden ? e.median : null;
-      return { n: emm !== null && emm !== undefined ? (e?.n ?? g!.n) : v === undefined ? 0 : g!.n, org: orgHealthOf(emm, fin ? v : null, fin ? null : v), fin: fin ? v ?? null : null, life: e?.life };
-    };
-    if (layerId !== ALL && !layerId.startsWith("sector-")) {
-      const l = layersOrg[layerId]; if (!def || !l) return { score: null, basis: null, single: true };
-      const x = one(def, l, region === null ? l.national : l.regions[region], region);
-      return { ...x.org, single: true, n: x.n, life: x.life };
-    }
-    const members = realDefs.filter((d) => (layerId === ALL || `sector-${d.sector}` === layerId) && !isCountryTotals(realOrg[d.id]));
-    const parts = members.map((d) => {
-      const l = realOrg[d.id];
-      if (region === null) return one(d, l, l.national, null);
-      if (region.startsWith("US-")) return l.regionKind === "state" && l.countries.includes("840") ? one(d, l, l.regions[region.slice(3)], region.slice(3)) : null;
-      // A layer read by state covers its one country as a whole: its national group (as All sectors reads it).
-      return one(d, l, countryGroup(l, region), l.regionKind === "state" ? null : region);
-    }).filter((p): p is NonNullable<typeof p> => !!p && p.n > 0 && p.org.score !== null);
-    const t = orgTogether(parts);
-    const fin = parts.filter((p) => p.fin !== null), finN = fin.reduce((a, p) => a + p.n, 0);
-    const financial = finN ? Math.round(fin.reduce((a, p) => a + p.n * (p.fin as number), 0) / finN) : null;
-    const basis = !t.n ? null : t.financialOnly === t.n ? "financial" : t.operationalOnly === t.n ? "operational" : t.emm === t.n ? "emm" : "mixed";
-    const note = basis === "financial" ? ORG_NOTE.financial : basis === "operational" ? ORG_NOTE.operational : basis === "mixed"
-      ? `Each group read on its own, then weighted by its number of organisations: ${[t.emm && `${n0(t.emm)} US banks on momentum minus disorder`, t.financialOnly && `${n0(t.financialOnly)} organisations on financial data only`, t.operationalOnly && `${n0(t.operationalOnly)} on operational data only (financial measures aren't used for government agencies yet)`].filter(Boolean).join(", ")}. ${t.emm ? ORG_ENGAGEMENT_NOTE : ""}` : undefined;
-    return { score: t.score, basis, note, single: false, n: t.n, financial };
-  };
+  /** The cards' shared reading (lib/atlas/cards.ts): the share pages, pictures and embeds read the same. */
+  const cctx = useMemo<CardCtx>(() => ({ realDefs, realOrg, layersOrg, defs, org: ops.org }), [realDefs, realOrg, layersOrg, defs, ops]);
+  /** A place's Organisational Health (lib/atlas/cards.ts, orgAtOf): for US banks, momentum minus disorder; for every other
+   *  group, the side it has, alone, with a note; All sectors and a sector across sources, each group weighted by its size. */
+  const orgAt = (layerId: string, region: string | null, atP: string | null): OrgView => orgAtOf(cctx, layerId, region, atP);
   const setLens = (k: Lens) => { setLensRaw(k); setSel(null); setPlaying(false); };
   /** The US grid of states for a sector, when it is read by state: the map opens on it. */
   const usGridFor = (sec: Sector): string | null => {
@@ -511,6 +484,17 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     if (!g) return null;
     return { def, l, g, title: isCountryTotals(l) ? `${place(l, s.region)}: insurance, country totals` : `${place(l, s.region)}: ${NOUN[def.sector]}` };
   }, [layers, defs, place]);
+
+  // ── shareable cards and search (lib/atlas/cards.ts, lib/atlas/search.ts) ──
+  const cardRefs = useMemo(() => allCards(cctx, cname), [cctx, cname]);
+  /** A card's address and what it says, for Share and Embed. */
+  const shareOf = (s: NonNullable<Sel>) => {
+    const l = layersOrg[s.layerId]; if (!l) return null;
+    const slug = slugOf(l, s.region, cname);
+    const sum = cardSummary(cctx, { slug, layerId: s.layerId, region: slug === l.layer ? null : s.region }, cname);
+    return sum ? { slug, title: sum.title, line: cardLine(sum) } : null;
+  };
+  const sIndex = useMemo(() => searchIndex(cctx, cname), [cctx, cname]);
 
   // Each country's reading in the sector (the first layer that covers it).
   const atCountry = useCallback((iso: string) => { for (const { def, l } of inSector) { const g = countryGroup(l, iso); if (g) return { def, l, g }; } return null; }, [inSector]);
@@ -916,6 +900,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
           )}
           <p className="xa-note">Not ranked or compared, and not counted in any median or total: a country-level reading from EIOPA&apos;s published country totals.</p>
           {l.terms && <Terms t={l.terms} />}
+          {(() => { const sh = shareOf(sel); return sh ? <ShareEmbed key={sh.slug} {...sh} /> : null; })()}
         </div>
       );
     }
@@ -982,6 +967,8 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         <div className="xa-cmp-note" role="status" aria-live="polite">
           {pinNote && <><span>{pinNote.text}</span>{pinNote.view && <button className="xa-linkbtn" onClick={viewComparison}>View comparison</button>}</>}
         </div>
+        {!g.hidden && !g.nofin && <WhyMoved why={whyFor(orgExtras as unknown as WhyExtras, l.layer, sel.region, sel.region === null ? layersOrg[l.layer]?.national : layersOrg[l.layer]?.regions[sel.region])} yearly={l.cadence === "yearly"} />}
+        {(() => { const sh = shareOf(sel); return sh ? <ShareEmbed key={sh.slug} {...sh} /> : null; })()}
         <p className="xa-note">{def.id === ALL ? <>Each sector&apos;s median, weighted by how many organisations it has; a country-level reading from country totals (European insurance) is listed but not part of it. No institution is named in the financial figures.</> : <>{def.publisher}. No institution is named in the financial figures.</>}</p>
       </div>
     );
@@ -1025,6 +1012,26 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     setSector(id); setStates(null); setView("map"); setSheet(""); setSel({ layerId, region: null });
     setTimeout(() => { if (own.length === 1 && layers[layerId].countries.length === 1) flyToCountry(layers[layerId].countries[0]); else flyTo(home); }, 30);
   };
+
+  /** A search pick: a card on the map, a sector's card, or Operational Health for a country or a US state. */
+  const pickSearch = (e: SearchEntry) => {
+    const t = e.target;
+    if (t.kind === "card") open(t.layerId, t.region);
+    else if (t.kind === "sector") openSectorCard(t.sector as Sector);
+    else if (t.kind === "ops") openOps(t.iso);
+    else { setLensRaw("ops"); setSector("banks"); setView("map"); setStates(null); setSheet(""); setSel({ layerId: "ops-us", region: t.state }); setTimeout(() => flyToCountry("840"), 30); }
+  };
+  /** A pick in the Directory's search: a sector filters the list; a place opens its card. */
+  const pickDirectory = (e: SearchEntry) => { if (e.target.kind === "sector") { setSector(e.target.sector as Sector); setDirQ(""); } else pickSearch(e); };
+  // A shared card's link (/p/<slug> → /?card=<slug>): open the app on that card, then take the word out of the address.
+  useEffect(() => {
+    try {
+      const u = new URL(window.location.href); const k = u.searchParams.get("card"); if (!k) return;
+      u.searchParams.delete("card"); window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+      const r = cardRefs.find((x) => x.slug === k); if (r) setTimeout(() => open(r.layerId, r.region), 60);
+    } catch { /* the front page, as usual */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── Overview (the Pulse tab): the world of business at a glance ──────────────────────────────────────
   // The front page always reads Organisational Health, whatever lens the map is on.
@@ -1102,6 +1109,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   };
   const overview = (
     <div className="xa-ov">
+      <div className="xa-ov-search"><SearchBox ctx={cctx} index={sIndex} onPick={pickSearch} /></div>
       <section className="xa-panel xa-hero xa-hb">
         <p className="xa-tagline">Understand your industry. Benchmark your organisation. Improve your operations.</p>
         <p className="xa-label">The world of business at a glance · {when(allL, allL.asOf)}</p>
@@ -1156,6 +1164,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         <h2 id="xa-calcs-h" className="xa-box-h"><Ico d={I_CALC} size={18} /> Free calculators</h2>
         <p className="xa-sub">Put a yearly figure on five everyday costs, from your own numbers. They run in your browser: no sign-up, and nothing you type is sent or kept.</p>
         <ul className="xa-calc-list">
+          <li><a href="/score"><b>Score your organisation</b><small>US banks · Organisational Health, privately</small></a></li>
           {CALCULATORS.map((c) => <li key={c.id}><a href={`/calculators/${c.id}`}><b>{c.title.replace(/ calculator$/, "")}</b><small>{c.app}</small></a></li>)}
         </ul>
         <div className="xa-btns"><a className="xa-btn ghost" href="/calculators">All calculators ›</a></div>
@@ -1212,7 +1221,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [allGroups, layers, defs, measure, ops, lens]);
   const shown = useMemo(() => {
-    const words = fold(dirQ).split(" ").filter(Boolean);
+    const words = wordsOf(dirQ);
     const out = rows.filter((r) => (sector === "all" || r.def.sector === sector)
       && (!dirKind || (dirKind === "state") === (r.region !== null && r.l.regionKind === "state"))
       && words.every((w) => r.hay.includes(w) || fold(r.def.title).includes(w)));
@@ -1234,7 +1243,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     }
     if (ops.usBanks && (sec === null || sec === "banks") && dirKind !== "country")
       for (const [st, b] of Object.entries(ops.usBanks.regions)) { const g = b.operating ?? { n: b.n, hidden: true as const }; out.push({ key: `840|banks|${st}`, iso: "840", sector: "banks", state: st, label: `${stateName(st)}: banks`, basis: "operating signals (FDIC filings)", g: { n: g.n, hidden: !!g.hidden, median: g.median } }); }
-    const words = fold(dirQ).split(" ").filter(Boolean);
+    const words = wordsOf(dirQ);
     const hit = out.filter((r) => words.every((w) => fold(`${r.label} ${r.sector}`).includes(w)));
     const az = (a: Row, b: Row) => a.label.localeCompare(b.label);
     // Scores compare institutions within the same country only: a sort by score orders each
@@ -1249,7 +1258,8 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   const directory = (
     <div className="xa-dir">
       <div className="xa-dir-tools">
-        <label className="xa-dir-q"><Ico d={I_SEARCH} size={18} /><input value={dirQ} onChange={(e) => setDirQ(e.target.value)} placeholder="Search a country, state or sector" aria-label="Search the directory" /></label>
+        <SearchBox ctx={cctx} index={sIndex} value={dirQ} onChange={setDirQ} onPick={pickDirectory} label="Search the directory" placeholder="Search a place, a state or a sector" />
+        <p className="xa-muted small xa-new-tools">New: search by place and sector, see why a place&apos;s score moved, share or embed any card, and <a href="/score">score your own bank privately</a>.</p>
         {chips}
         <div className="xa-seg xa-kind">{([["", "Everywhere"], ["country", "Countries"], ["state", "US states"]] as ["" | "country" | "state", string][]).map(([k, w]) => <button key={k || "all"} className={dirKind === k ? "on" : ""} onClick={() => setDirKind(k)}>{w}</button>)}</div>
         <div className="xa-dir-row">
@@ -1608,6 +1618,11 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
           )}
           {sheet === "you" && (
             <div className="xa-you-in">
+              <div className="xa-you-score">
+                <h3>Score your organisation</h3>
+                <p>A US bank can enter its own figures and see its Organisational Health, worked out the same way as every bank here, and where it sits among them. Nothing you enter leaves your device or is saved.</p>
+                <div className="xa-btns"><a className="xa-btn" href="/score">Score your organisation ›</a></div>
+              </div>
               <p className="xa-free"><b>Explore is free, and stays free.</b> Public data from regulators, scored by fixed, published rules, open to everyone. Nothing here is for sale.</p>
               <h3>Want to see where your own organisation stands?</h3>
               <p className="xa-muted">Pulsus <span className="xa-red">Platform</span> reads your organisation from its own data, through the same engine, and places it among these institutions. That comparison, built on your data, is the paid service; the public data in Explore never is.</p>

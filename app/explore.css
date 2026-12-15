@@ -1165,3 +1165,8 @@ html[data-pz-theme="dark"] .pz-app .pzc-logo-night { display: block; }
 .pz-app .pzc-tabs a:focus-visible { outline: 2px solid var(--pz-focus); outline-offset: -4px; border-radius: 8px; }
 .pz-app .pz-xp-main { overflow-wrap: break-word; }
 @media print { .pz-app .pzc-tabs, .pz-app .pzc-brand { display: none !important; } .pz-app { padding-bottom: 0; } }
+
+/* A shared card's own page (/p/<slug>), seen only for a moment, or without scripts. */
+.pz .pz-share-big { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 12px; }
+.pz .pz-share-big b { font-family: var(--pz-num); font-size: 56px; font-weight: 700; line-height: 1; }
+.pz .pz-share-big span { color: var(--pz-ink-3); }
