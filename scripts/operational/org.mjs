@@ -164,3 +164,62 @@ export function historyTrend(rows, past, periods, now, min, med) {
   const all = [...rows, ...past];
   return periods.map((p) => { const xs = (p === now ? rows : all).map((r) => r.orgSer?.[p]).filter(Number.isFinite); return { period: p, n: xs.length, median: xs.length >= min ? Math.round(med(xs)) : null }; });
 }
+
+// ── Explore's extras: why a place's reading moved, and where a reading sits (aggregates only) ───────────────────────
+// For each place (the US and each state) with a median: each input's median a year earlier and now, and what each input's
+// change added, by the shipped method (lib/atlas/orgHealth.ts, orgParts, read on those medians and weighted by the share
+// of banks with complaints data). An input is kept only where at least `min`
+// banks have it at both dates, so no single bank's figure is ever shown. And the national, state and size-band spread of
+// today's readings as percentile points (5th to 95th; never the lowest or highest reading), for groups of `rank` or more,
+// so the score tool can place a reading in the browser. No bank is named or listed.
+const { orgParts } = await import("../../lib/atlas/orgHealth.ts");
+const { sizeBandOf, SIZE_BANDS } = await import("../../lib/atlas/operational.ts");
+export const EXTRA_INPUTS = ["growth", "efficiency", "loanQuality", "capital", "complaints"];
+export const PCT_POINTS = Array.from({ length: 19 }, (_, k) => 5 * (k + 1));
+/** The value at percentile p (0–100) of sorted values, by linear interpolation. */
+export const quantile = (s, p) => { const i = ((s.length - 1) * p) / 100, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
+const r2 = (x) => Math.round(x * 100) / 100;
+export function whyGroup(orgRaw, rows, past, now, then, trend, min, med) {
+  const at = (p, certs) => { const m = orgRaw.get(p); return certs.map((c) => m?.get(c)).filter(Boolean); };
+  const nowX = at(now, rows.map((r) => r.cert)), thenX = at(then, [...rows, ...past].map((r) => r.cert));
+  const inputs = {};
+  for (const id of EXTRA_INPUTS) {
+    const a = thenX.map((x) => x[id]).filter(Number.isFinite), b = nowX.map((x) => x[id]).filter(Number.isFinite);
+    if (a.length >= min && b.length >= min) inputs[id] = { then: r2(med(a)), now: r2(med(b)), n: Math.min(a.length, b.length) };
+  }
+  // What each input's change adds, by the shipped method (orgParts) read on the group's medians, so each part moves the
+  // same way as the medians shown: a bank with complaints data has half its weight on them, one without has none, so the
+  // parts are weighted by the share of the banks here with complaints data (the momentum-only and both-sides readings).
+  const share = inputs.complaints ? nowX.filter((x) => Number.isFinite(x.complaints)).length / Math.max(1, nowX.length) : 0;
+  const fin = (k) => Object.fromEntries(["growth", "efficiency", "loanQuality", "capital"].filter((id) => inputs[id]).map((id) => [id, inputs[id][k]]));
+  const mixed = (k) => {
+    const a = orgParts(fin(k)), b = inputs.complaints ? orgParts({ ...fin(k), complaints: inputs.complaints[k] }) : null;
+    if (!a) return null;
+    return Object.fromEntries(EXTRA_INPUTS.filter((id) => a[id] !== undefined || b?.[id] !== undefined).map((id) => [id, (1 - share) * (a[id] ?? 0) + share * (b?.[id] ?? 0)]));
+  };
+  const m0 = mixed("then"), m1 = mixed("now"), contrib = {};
+  if (m0 && m1) for (const id of EXTRA_INPUTS) if (m1[id] !== undefined && m0[id] !== undefined) contrib[id] = r2(m1[id] - m0[id]);
+  const both = rows.filter((r) => orgParts(orgRaw.get(then)?.get(r.cert) ?? {}) && orgParts(orgRaw.get(now)?.get(r.cert) ?? {}));
+  const t0 = trend?.find((t) => t.period === then)?.median ?? null, t1 = trend?.find((t) => t.period === now)?.median ?? null;
+  return { then, now, score: { then: t0, now: t1 }, n: both.length, inputs, contrib };
+}
+export function distOf(values, rank) {
+  const s = values.filter(Number.isFinite).sort((a, b) => a - b);
+  return s.length < rank ? null : { n: s.length, q: PCT_POINTS.map((p) => Math.round(quantile(s, p) * 10) / 10) };
+}
+export function orgExtras({ orgRaw, rows, pastRows, now, fdic, groups, min, rank, med }) {
+  const then = pOf(mIdx(now) - 12);
+  const why = { national: whyGroup(orgRaw, rows, pastRows, now, then, groups.national.trend, min, med), regions: {} };
+  for (const [k, g] of Object.entries(groups.regions)) {
+    if (g.hidden) continue;
+    why.regions[k] = whyGroup(orgRaw, rows.filter((r) => r.region === k), pastRows.filter((r) => r.region === k), now, then, g.trend, min, med);
+  }
+  const scored = rows.filter((r) => Number.isFinite(r.org));
+  const states = {}, sizes = {};
+  for (const k of [...new Set(scored.map((r) => r.region))].sort()) { const d = distOf(scored.filter((r) => r.region === k).map((r) => r.org), rank); if (d) states[k] = d; }
+  for (const b of SIZE_BANDS) {
+    const d = distOf(scored.filter((r) => { const a = fdic.get(now)?.get(r.cert)?.ASSET; return a > 0 && sizeBandOf(a) === b.id; }).map((r) => r.org), rank);
+    if (d) sizes[b.id] = d;
+  }
+  return { asOf: now, then, points: PCT_POINTS, dist: { national: distOf(scored.map((r) => r.org), rank), states, sizes }, why };
+}

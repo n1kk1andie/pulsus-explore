@@ -86,6 +86,20 @@ export function orgScore(raw: Partial<Record<OrgInputId, number>>, ref = ORG_REF
   const W = ORG_SIDE_WEIGHTS;
   return { score: Math.round((100 * (W.financial * momentum + W.operational * (1 - disorder))) / (W.financial + W.operational)), momentum, disorder };
 }
+/** The same reading split into what each input adds, in points out of 100 (orgScore's own scaling and weights, unrounded):
+ *  the parts sum to the score before rounding. Null where orgScore gives no reading. Used to say why a reading moved
+ *  (each input's part now minus its part a year earlier) and to show a reading's make-up; it changes nothing in orgScore. */
+export function orgParts(raw: Partial<Record<OrgInputId, number>>, ref = ORG_REF): Partial<Record<OrgInputId, number>> | null {
+  const fin = ORG_INPUTS.filter((d) => d.side === "financial").map((d) => [d.id, raw[d.id] === undefined ? undefined : scaled(d.id, raw[d.id] as number, ref)] as const)
+    .filter((x): x is readonly [OrgInputId, number] => Number.isFinite(x[1]));
+  if (fin.length < ORG_MIN_FINANCIAL) return null;
+  const disorder = raw.complaints === undefined ? undefined : scaled("complaints", raw.complaints, ref);
+  const W = ORG_SIDE_WEIGHTS, wf = disorder === undefined ? 1 : W.financial / (W.financial + W.operational);
+  const out: Partial<Record<OrgInputId, number>> = {};
+  for (const [id, s] of fin) out[id] = (100 * wf * s) / fin.length;
+  if (disorder !== undefined) out.complaints = (100 * W.operational * (1 - disorder)) / (W.financial + W.operational);
+  return out;
+}
 /** A reading mapped onto the engine's own levels before the engine reads it for a stage (ORG_CUTS → 65 and 82). */
 export function stageMap(v: number, cuts: { weak: number; healthy: number } = ORG_CUTS): number {
   const { weak: w, healthy: h } = cuts;

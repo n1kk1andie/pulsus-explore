@@ -29,7 +29,7 @@ import { readXlsx } from "./xlsx.mjs";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS, INDICATORS, GROUP_WEIGHTS, MIN_OP_INDICATORS, OP_SOURCE, OPS_SOURCES } = await import("../../lib/atlas/operational.ts");
 import { gzipSync } from "node:zlib";
-const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
+const { SHOW_MIN, RANK_MIN } = await import("../../lib/atlas/bands.ts");
 const { ORG_STATES_SHOWN, ORG_ROLL, ORG_REF, stageMap } = await import("../../lib/atlas/orgHealth.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
@@ -429,6 +429,11 @@ for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBank
 }
 orgUs.persistence = orgPersist;
 orgUs.history = { from: O.ORG_PERIODS[ORG_ROLL - 1], to: ORG_NOW, rolling: ORG_ROLL, buffer: H.OP_BUFFER };
+// Explore's extras (scripts/operational/org.mjs, orgExtras): why each place's reading moved, and the spread of today's
+// readings as percentile points for the score tool. Aggregates only; written beside operational.json.
+const orgExtras = O.orgExtras({ orgRaw, rows: usBankRows, pastRows, now: ORG_NOW, fdic: fdicHist, groups: orgUs, min: SHOW_MIN, rank: RANK_MIN, med });
+writeFileSync(join(ROOT, "lib/atlas/data/org-extras.json"), JSON.stringify(orgExtras));
+console.log(`  extras: why it moved for ${1 + Object.keys(orgExtras.why.regions).length} places · spread for the US, ${Object.keys(orgExtras.dist.states).length} states, ${Object.keys(orgExtras.dist.sizes).length} size bands`);
 
 // How steady the operating states are: of the banks with a state at both of two consecutive quarter ends, how many kept it
 // (the last four quarters). Published as counts, beside the method.
