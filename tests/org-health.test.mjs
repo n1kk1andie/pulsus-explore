@@ -63,8 +63,10 @@ test("map and card agree for US banks: the layer the map colours carries the sam
   // Other layers are unchanged.
   const cu = JSON.parse(src("lib/atlas/data/us-credit-unions.json"));
   assert.equal(withOrgHealth(cu, ops.org), cu);
-  // The card reads the same figure: orgAt takes US banks' medians from ops.org (emmAt).
-  assert.match(src("components/MapApp.tsx"), /const emmAt = \(layerId: string, region: string \| null\) => \(layerId !== "us-banks" \|\| !ops\.org \? undefined : region === null \? ops\.org\.national : ops\.org\.regions\[region\]\);/);
+  // The card reads the same figure: orgAt (lib/atlas/cards.ts, orgAtOf, which the map, share pages and embeds all call)
+  // takes US banks' medians from ops.org (emmAt).
+  assert.match(src("lib/atlas/cards.ts"), /const emmAt = \(org: OrgPublic \| undefined, layerId: string, region: string \| null\) => \(layerId !== "us-banks" \|\| !org \? undefined : region === null \? org\.national : org\.regions\[region\]\);/);
+  assert.match(src("components/MapApp.tsx"), /const orgAt = \(layerId: string, region: string \| null, atP: string \| null\): OrgView => orgAtOf\(cctx, layerId, region, atP\);/);
 });
 
 test("one side only: that side alone, with the note", () => {
