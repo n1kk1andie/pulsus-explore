@@ -82,12 +82,12 @@ export function flooredRun<L extends { state: string }>(lives: Record<string, L>
   return out;
 }
 /** The floor's back-test (analysis by Pulsus QA, 15 Dec 2026): settings fixed on earlier failures, scored on later ones
- *  not used to set them. `flagged`: the share of those failures shown as Drift or worse one period before failure, before
+ *  not used to set them, on the published stage path (the 3-point buffer, then the floor; no stage stays no stage). `flagged`: the share of those failures shown as Drift or worse one period before failure, before
  *  and with the floor; `survivors`: the share of similar surviving organisations shown so; `auc`: the stage's AUC one and
  *  four periods before (banks and credit unions). Analysis only: not a figure Explore computes. */
 export const ORG_FLOOR_TEST = {
-  "us-banks": { failures: 45, from: 2015, to: 2026, flagged: [0.61, 0.82], survivors: [0.107, 0.124], auc1: [0.867, 0.884], auc4: [0.815, 0.832] },
-  "us-credit-unions": { failures: 69, from: 2015, to: 2026, flagged: [0.62, 0.78], survivors: [0.21, 0.237], auc1: [0.838, 0.865], auc4: [0.716, 0.729] },
+  "us-banks": { failures: 45, from: 2015, to: 2026, flagged: [0.63, 0.79], survivors: [0.062, 0.083], auc1: [0.878, 0.884], auc4: [0.833, 0.833] },
+  "us-credit-unions": { failures: 69, from: 2015, to: 2026, flagged: [0.65, 0.77], survivors: [0.16, 0.191], auc1: [0.851, 0.860], auc4: [0.708, 0.717] },
   "us-hospitals": { failures: 135, from: 2020, to: 2026, flagged: [0.53, 0.66], survivors: [0.28, 0.305] },
 } as const;
 /** The test on failures it had not seen (scripts/operational/backtest-oos.mjs, 14 Dec 2026): US bank failures 2015–2026,
@@ -95,7 +95,7 @@ export const ORG_FLOOR_TEST = {
  *  chance a failing bank reads lower than a similar surviving one (of `failedAt1` failures with a reading then);
  *  `warning`: the median number of quarters in a row it was flagged before failing; `falseAlarm`: the share of the
  *  surviving banks flagged at the same threshold. */
-export const ORG_TEST = { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.15 } as const;
+export const ORG_TEST = { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.12 } as const;
 
 // ── Credit unions and hospitals: the same score (orgScore), momentum alone, with each sector's input map ───────────────
 // Fixed the same way as the banks' (scripts/operational/backtest-cu.mjs and backtest-hospitals.mjs, 15 Dec 2026): each

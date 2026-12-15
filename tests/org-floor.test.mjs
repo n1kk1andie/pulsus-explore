@@ -70,8 +70,8 @@ test("the method page says it plainly, with the back-test as analysis only", () 
   assert.match(m, /analysis only/);
   assert.doesNotMatch(m.replace(/does not guarantee anonymity/g, ""), /\b(proven|guarantee[sd]?)\b/i, "a limit said plainly is not a claim");
   const t = O.ORG_FLOOR_TEST;
-  assert.deepEqual(t["us-banks"].flagged, [0.61, 0.82]);
-  assert.deepEqual(t["us-credit-unions"].flagged, [0.62, 0.78]);
+  assert.deepEqual(t["us-banks"].flagged, [0.63, 0.79]);
+  assert.deepEqual(t["us-credit-unions"].flagged, [0.65, 0.77]);
   assert.deepEqual(t["us-hospitals"].flagged, [0.53, 0.66]);
 });
 

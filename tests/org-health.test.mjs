@@ -88,7 +88,7 @@ test("the front page and the method page: the tagline, the parts shown separatel
   assert.equal(O.ORG_ENGAGEMENT_NOTE, "Staff engagement isn't public, so momentum is built from financial throughput and soundness.");
   assert.match(meth, /\{ id: "organisational", title: <>Organisational Health: momentum minus disorder<\/>/);
   assert.match(meth, /that were not used to set it up/);
-  assert.deepEqual({ ...O.ORG_TEST }, { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.15 });
+  assert.deepEqual({ ...O.ORG_TEST }, { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.12 });
   for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "components/readmore/Methodology.tsx", "app/technology/page.tsx", "lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts"]) {
     assert.doesNotMatch(src(f), /\b(certified|compliant|proven|validated)\b/i, f);
   }
