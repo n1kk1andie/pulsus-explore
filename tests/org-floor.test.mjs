@@ -72,7 +72,8 @@ test("the method page says it plainly, with the back-test as analysis only", () 
   const t = O.ORG_FLOOR_TEST;
   assert.deepEqual(t["us-banks"].flagged, [0.63, 0.79]);
   assert.deepEqual(t["us-credit-unions"].flagged, [0.65, 0.77]);
-  assert.deepEqual(t["us-hospitals"].flagged, [0.53, 0.66]);
+  assert.deepEqual(t["us-hospitals"].flagged, [0.565, 0.618]);
+  assert.deepEqual(t["us-hospitals"].survivors, [0.265, 0.278]);
 });
 
 // A card where the floor changes what the card says, read from the published files (/data/cards.json and the card's own

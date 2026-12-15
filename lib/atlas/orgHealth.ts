@@ -88,7 +88,7 @@ export function flooredRun<L extends { state: string }>(lives: Record<string, L>
 export const ORG_FLOOR_TEST = {
   "us-banks": { failures: 45, from: 2015, to: 2026, flagged: [0.63, 0.79], survivors: [0.062, 0.083], auc1: [0.878, 0.884], auc4: [0.833, 0.833] },
   "us-credit-unions": { failures: 69, from: 2015, to: 2026, flagged: [0.65, 0.77], survivors: [0.16, 0.191], auc1: [0.851, 0.860], auc4: [0.708, 0.717] },
-  "us-hospitals": { failures: 135, from: 2020, to: 2026, flagged: [0.53, 0.66], survivors: [0.28, 0.305] },
+  "us-hospitals": { failures: 135, from: 2020, to: 2026, flagged: [0.565, 0.618], survivors: [0.265, 0.278] },
 } as const;
 /** The test on failures it had not seen (scripts/operational/backtest-oos.mjs, 14 Dec 2026): US bank failures 2015–2026,
  *  each against up to 50 surviving banks of the same size in the same quarter. `auc1`: one quarter before failure, the
