@@ -11,7 +11,7 @@ const { coreCards, cardCtx, SITE } = await import("../lib/atlas/cards.ts");
 const root = new URL("../", import.meta.url);
 const json = (p) => JSON.parse(readFileSync(new URL(p, root), "utf8"));
 
-export const PAGES = ["/", "/about", "/technology", "/methodology", "/sources", "/privacy", "/calculators", "/calculators/risk", "/calculators/cash", "/calculators/recon", "/calculators/cx", "/calculators/talent", "/score"];
+export const PAGES = ["/", "/about", "/technology", "/methodology", "/history", "/sources", "/privacy", "/calculators", "/calculators/risk", "/calculators/cash", "/calculators/recon", "/calculators/cx", "/calculators/talent", "/score"];
 export function coreCardPaths() {
   const layers = LAYERS.map((d) => withLimited(json(`lib/atlas/data/${d.id}.json`)));
   const names = new Map(json("lib/atlas/world.json").countries.map((c) => [c.id, c.name]));

@@ -497,6 +497,10 @@ if (groups["840"]?.banks?.complaintsBasis && usBanks.national.complaints.life) g
 for (const s of Object.keys(groups["826"] || {})) lifeOn(groups["826"][s].complaintsBasis, institutions.filter((i) => i.country === "826" && (s === "all" || i.sector === s)).map((i) => i.life));
 const out = { built, cfpbWindow: [CFPB_FROM, CFPB_TO], cfpbLicenceInApi: cfpbList.meta.license, raw, groups, usBanks, history, org: orgUs };
 writeFileSync(join(ROOT, "lib/atlas/data/operational.json"), JSON.stringify(out));
+// The stage log: today's group stage counts (hospitals: score bands), appended; past entries are never rewritten.
+const SL = await import("./stage-log.mjs");
+const slog = SL.appendStageLog(built, orgUs);
+console.log(`  stage log: ${slog.added ? `added ${built}` : `${built} already there, kept`} · ${slog.log.entries.length} entries`);
 // Named: for Pulsus Platform members only, written into the Ops checkout (never into Explore).
 // Every institution with its published figures and its score; every other US bank Explore
 // reads with its operating signals and score ("operating data only").

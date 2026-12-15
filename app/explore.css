@@ -1170,3 +1170,35 @@ html[data-pz-theme="dark"] .pz-app .pzc-logo-night { display: block; }
 .pz .pz-share-big { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 12px; }
 .pz .pz-share-big b { font-family: var(--pz-num); font-size: 56px; font-weight: 700; line-height: 1; }
 .pz .pz-share-big span { color: var(--pz-ink-3); }
+
+/* History (/history): the track record, one idea per tab (components/history/HistoryTabs.tsx). Tap targets of 44px or
+   more; the tabs wrap rather than scroll, and wide tables scroll inside their own box, so the page never scrolls sideways. */
+.pz .pz-history-btn { min-height: 44px; padding: 10px 16px; font-size: 14px; text-decoration: none; }
+.pz-hist { margin-top: 14px; }
+.pz-hist-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border-radius: 16px; background: var(--pz-surface-2, var(--pz-surface)); border: 1px solid var(--pz-line); }
+.pz-hist-tabs button { flex: 1 1 auto; min-height: 44px; min-width: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: transparent; color: var(--pz-ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pz-hist-tabs button.on { background: var(--pz-ink); color: var(--pz-bg); }
+.pz-hist-tabs button:focus-visible, .pz-hist-panel:focus-visible { outline: 2px solid var(--pz-focus); outline-offset: 2px; }
+.pz-hist-panel { padding-top: 16px; min-width: 0; }
+.pz-hist-h { font-family: var(--pz-num); font-size: 19px; font-weight: 700; letter-spacing: -0.01em; margin: 4px 0 6px; }
+.pz-hist-tests { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 14px; }
+.pz-hist-tests > li { min-width: 0; }
+.pz-hist-tests p + p, .pz-hist-tests .pz-table-wrap + p { margin-top: 8px; }
+.pz-hist-date { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pz-brand-ink); }
+.pz-hist-fig caption, .pz-hist-logt caption { caption-side: top; text-align: left; font-size: 12.5px; padding: 0 0 4px; }
+.pz-hist-fig th[scope="row"] { font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--pz-ink); text-align: left; }
+.pz-hist-fig td { white-space: nowrap; }
+.pz-hist-log { margin-top: 14px; min-width: 0; }
+.pz-hist-logt th, .pz-hist-logt td { padding: 6px 6px; }
+.pz-hist-logt th[scope="row"] { text-align: left; font-weight: 600; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--pz-ink); }
+.pz-hist-logt small { display: block; font-size: 11px; font-weight: 400; color: var(--pz-ink-3); }
+.pz-hist-states { margin-top: 10px; }
+.pz-hist-states summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 14px; }
+.pz-hist-panel ul { padding-left: 20px; display: grid; gap: 6px; margin: 10px 0; }
+.pz-hist-panel > p { margin: 10px 0; }
+.pz-hist-logt thead th small { text-transform: none; letter-spacing: 0; }
+.pz-hist-logt thead th time { white-space: nowrap; }
+.pz-hist-logt td.pz-hist-few { text-align: left; font-size: 12px; }
+.pz-hist-statet th, .pz-hist-statet td { padding: 6px 4px; font-size: 12.5px; }
+.pz-hist-statet th[scope="row"] { font-size: 12.5px; }
+@media (max-width: 480px) { .pz-hist-statet thead th { font-size: 10px; letter-spacing: 0; } }

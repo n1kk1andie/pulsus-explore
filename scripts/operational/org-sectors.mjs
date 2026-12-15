@@ -27,6 +27,7 @@ import { register } from "node:module";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { orgScore, orgParts, stageMap, flooredRun, ORG_SECTORS, ORG_STATES_SHOWN } = await import("../../lib/atlas/orgHealth.ts");
 const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
+const { bandCounts } = await import("../../lib/atlas/stageLog.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
 
@@ -191,6 +192,8 @@ function sectorFigures(engine, S, inputs, periods, today, regionKeys) {
     if (!g.hidden) {
       g.trend = O.historyTrend(rs, ps, periods, now, SHOW_MIN, med);
       const l = H.lifeGroup(engine, rs.map((r) => r.orgLife)); if (l) Object.defineProperty(g, "life", { value: l, enumerable: ORG_STATES_SHOWN && S.stagesShown });
+      // Today's readings in score bands, for the stage log (stage-log.mjs) only: kept off operational.json, so it is unchanged.
+      Object.defineProperty(g, "bands", { value: bandCounts(v), enumerable: false });
     }
     return g;
   };
