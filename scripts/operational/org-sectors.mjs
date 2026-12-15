@@ -25,7 +25,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { register } from "node:module";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
-const { orgScore, orgParts, stageMap, ORG_SECTORS, ORG_STATES_SHOWN } = await import("../../lib/atlas/orgHealth.ts");
+const { orgScore, orgParts, stageMap, flooredRun, ORG_SECTORS, ORG_STATES_SHOWN } = await import("../../lib/atlas/orgHealth.ts");
 const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
@@ -178,7 +178,9 @@ function sectorFigures(engine, S, inputs, periods, today, regionKeys) {
     if (!ser || !Number.isFinite(ser[now])) { unscored.push(id); continue; }
     const sm = S.roll > 1 ? O.rolling(ser, periods, S.roll) : ser;
     const mapped = Object.fromEntries(Object.entries(sm).map(([p, v]) => [p, Math.round(stageMap(v, S.cuts))]));
-    const lives = H.lifeRun(engine, mapped, periods, periods[S.roll - 1], H.OP_BUFFER);
+    // The stage: the engine's, with the floor from each period's own reading (orgHealth.ts, ORG_STAGE_FLOOR); hospitals'
+    // stages stay unpublished (stagesShown) all the same.
+    const lives = flooredRun(H.lifeRun(engine, mapped, periods, periods[S.roll - 1], H.OP_BUFFER), ser);
     rows.push({ id, region, org: ser[now], orgSer: ser, orgLives: lives, orgLife: lives[now] ?? null });
   }
   const todayIds = new Set(today.map((t) => t.id));

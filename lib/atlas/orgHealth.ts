@@ -51,6 +51,45 @@ export const ORG_CUTS = { weak: 31, healthy: 50 } as const;
 export const ORG_ROLL = 4;
 /** Whether the stages are published. */
 export const ORG_STATES_SHOWN = true;
+/** The method's version. Any change to a definition here that changes a reading or a stage is a new version; Pulsus
+ *  Platform's port (lib/atlas/emmD2.ts, METHOD_VERSION) carries the same one. D2-2026-12b: the complaints reference from
+ *  Q4 2012 – Q4 2014. D2-2026-12c: the stage floor (ORG_STAGE_FLOOR). */
+export const ORG_METHOD_VERSION = "D2-2026-12c";
+/** The stage floor: the stage shown is never better than the score for the period allows. Below `drift` it is at least
+ *  Drift; below `decay` it is Decay (the engine's Distress). Read from the organisation's own score for the period shown
+ *  (its quarterly or yearly reading), not the rolling average the engine reads. The same for every sector; the score, the
+ *  cut points and the inputs are unchanged. Set on earlier failures and tested on later ones (ORG_FLOOR_TEST). */
+export const ORG_STAGE_FLOOR = { drift: 30, decay: 25 } as const;
+/** How bad each stage is, for the floor: Decay (Distress) worst, then Drift, then every other stage alike. */
+const STAGE_SEVERITY: Record<string, number> = { Distress: 2, Drift: 1 };
+/** The stage the floor allows for a score: "Distress" below ORG_STAGE_FLOOR.decay, "Drift" below .drift, else none. */
+export function floorOf(score: number | null | undefined): "Distress" | "Drift" | null {
+  if (typeof score !== "number" || !Number.isFinite(score)) return null;
+  return score < ORG_STAGE_FLOOR.decay ? "Distress" : score < ORG_STAGE_FLOOR.drift ? "Drift" : null;
+}
+/** The stage shown: the worse of the engine's stage and the floor's. No stage from the engine stays no stage (an
+ *  organisation without the history for a stage gets none from the floor either); no score, no floor. */
+export function flooredStage<S extends string>(stage: S | null | undefined, score: number | null | undefined): S | "Distress" | "Drift" | null {
+  if (!stage) return null;
+  const f = floorOf(score);
+  return f && STAGE_SEVERITY[f] > (STAGE_SEVERITY[stage] ?? 0) ? f : stage;
+}
+/** A run of stages by period (history.mjs lifeRun) with the floor applied at each period, from the score for that period.
+ *  The engine's run itself (and its buffer, which reads the stage before) is left as the engine gave it. */
+export function flooredRun<L extends { state: string }>(lives: Record<string, L>, scores: Record<string, number | null | undefined>): Record<string, L> {
+  const out: Record<string, L> = {};
+  for (const [p, l] of Object.entries(lives)) { const st = flooredStage(l.state, scores[p]); out[p] = st === l.state ? l : { ...l, state: st as string }; }
+  return out;
+}
+/** The floor's back-test (analysis by Pulsus QA, 15 Dec 2026): settings fixed on earlier failures, scored on later ones
+ *  not used to set them. `flagged`: the share of those failures shown as Drift or worse one period before failure, before
+ *  and with the floor; `survivors`: the share of similar surviving organisations shown so; `auc`: the stage's AUC one and
+ *  four periods before (banks and credit unions). Analysis only: not a figure Explore computes. */
+export const ORG_FLOOR_TEST = {
+  "us-banks": { failures: 45, from: 2015, to: 2026, flagged: [0.61, 0.82], survivors: [0.107, 0.124], auc1: [0.867, 0.884], auc4: [0.815, 0.832] },
+  "us-credit-unions": { failures: 69, from: 2015, to: 2026, flagged: [0.62, 0.78], survivors: [0.21, 0.237], auc1: [0.838, 0.865], auc4: [0.716, 0.729] },
+  "us-hospitals": { failures: 135, from: 2020, to: 2026, flagged: [0.53, 0.66], survivors: [0.28, 0.305] },
+} as const;
 /** The test on failures it had not seen (scripts/operational/backtest-oos.mjs, 14 Dec 2026): US bank failures 2015–2026,
  *  each against up to 50 surviving banks of the same size in the same quarter. `auc1`: one quarter before failure, the
  *  chance a failing bank reads lower than a similar surviving one (of `failedAt1` failures with a reading then);

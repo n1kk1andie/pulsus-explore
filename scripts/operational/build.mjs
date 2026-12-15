@@ -30,7 +30,7 @@ register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS, INDICATORS, GROUP_WEIGHTS, MIN_OP_INDICATORS, OP_SOURCE, OPS_SOURCES } = await import("../../lib/atlas/operational.ts");
 import { gzipSync } from "node:zlib";
 const { SHOW_MIN, RANK_MIN } = await import("../../lib/atlas/bands.ts");
-const { ORG_STATES_SHOWN, ORG_ROLL, ORG_REF, stageMap } = await import("../../lib/atlas/orgHealth.ts");
+const { ORG_STATES_SHOWN, ORG_ROLL, ORG_REF, stageMap, flooredRun } = await import("../../lib/atlas/orgHealth.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
 const OS = await import("./org-sectors.mjs");
@@ -392,7 +392,8 @@ for (const r of usBankRows) {
   r.org = ser[ORG_NOW]; r.orgSer = ser;
   const sm = O.rolling(ser, O.ORG_PERIODS);
   const mapped = Object.fromEntries(Object.entries(sm).map(([p, v]) => [p, Math.round(stageMap(v))]));
-  r.orgLives = H.lifeRun(engine, mapped, O.ORG_PERIODS, O.ORG_PERIODS[ORG_ROLL - 1], H.OP_BUFFER);
+  // The stage shown: the engine's, with the floor from each quarter's own reading (orgHealth.ts, ORG_STAGE_FLOOR).
+  r.orgLives = flooredRun(H.lifeRun(engine, mapped, O.ORG_PERIODS, O.ORG_PERIODS[ORG_ROLL - 1], H.OP_BUFFER), ser);
   r.orgLife = r.orgLives[ORG_NOW] ?? null;
 }
 const orgPersist = H.persistence(usBankRows.map((r) => r.orgLives), O.ORG_PERIODS).slice(-4);
