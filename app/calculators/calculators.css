@@ -94,3 +94,24 @@
   .pzc-print th { font-weight: 600; width: 50%; }
   .pzc-print section, .pzc-print table { break-inside: avoid; }
 }
+
+/* Score your organisation (/score) */
+.pzc .pzc-private { padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--pz-good, #2e9e6b) 40%, transparent); background: color-mix(in srgb, var(--pz-good, #2e9e6b) 10%, transparent); margin: 0 0 12px; }
+.pzc .pzc-state { margin-top: 14px; max-width: 360px; }
+.pzc .pzc-state select { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 0; background: transparent; color: var(--pz-ink); outline: none; }
+.pzc .pzc-state select option { color: #111; }
+.pzc .pzc-scroll { max-width: 100%; overflow-x: auto; }
+.pzc .pzc-table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+.pzc .pzc-table th, .pzc .pzc-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--pz-line); vertical-align: top; }
+.pzc .pzc-table thead th { font-size: 12.5px; color: var(--pz-ink-3); font-weight: 600; }
+.pzc .pzc-table td { font-family: var(--pz-num); white-space: nowrap; }
+@media (max-width: 480px) { .pzc .pzc-table { font-size: 13px; } .pzc .pzc-table th, .pzc .pzc-table td { padding: 6px 5px; } .pzc .pzc-table td { white-space: normal; } }
+.pzc .pzc-places { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 10px; }
+.pzc .pzc-places li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--pz-surface-2); }
+.pzc .pzc-more { margin-top: 10px; }
+.pzc .pzc-more summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+.pzc .pzc-q { border: 1px solid var(--pz-line); border-radius: 12px; padding: 10px 12px 12px; margin: 10px 0; min-width: 0; }
+.pzc .pzc-q legend { font-weight: 600; padding: 0 4px; }
+.pzc .pzc-four { margin-top: 12px; }
+.pzc .pzc-cta-card { border-color: var(--pz-brand); }
+.pzc .small { font-size: 13px; }

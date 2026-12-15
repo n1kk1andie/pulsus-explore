@@ -20,6 +20,13 @@ export default function Calculators() {
     <CalcPage path="/calculators" name={TITLE} description={DESCRIPTION} title="Calculators" back={{ href: "/", label: "← Explore" }}
       lead={<p>Put a yearly figure on five everyday costs, from your own numbers. Each calculator shows its formula, prints as one page for your finance team, and sets the result beside the published price of the Pulsus app built for that work.</p>}>
       <ul className="pzc-index">
+        <li>
+          <a className="pz-card pzc-tile" href="/score">
+            <span className="pzc-tile-title">Score your organisation</span>
+            <span className="pzc-tile-lead">For a US bank: its Organisational Health from its own figures, by the same method as every bank on Explore, and where it sits among them. Nothing you enter leaves your device or is saved.</span>
+            <span className="pzc-tile-app">Organisational Health · Open →</span>
+          </a>
+        </li>
         {CALCULATORS.map((c) => (
           <li key={c.id}>
             <a className="pz-card pzc-tile" href={`/calculators/${c.id}`}>
