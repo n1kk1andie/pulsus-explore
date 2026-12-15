@@ -32,7 +32,7 @@ import { ABOUT_PAGES } from "./AboutNav";
 const FC_STAGES = LIFE;
 import { CardFollow, FollowingSettings, SinceBanner, SinceProvider } from "./follow/Follow";
 import { targetKey } from "../lib/follow";
-import { stageOf } from "../lib/sinceLastVisit";
+import { cardsOf } from "../lib/cards";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
 export interface World { w: number; h: number; countries: { id: string; name: string; d: string }[] }
@@ -518,15 +518,9 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
 
   // Follow and "since your last visit" (components/follow/Follow.tsx): a card's Organisational Health figures,
   // whatever lens is on, by its key ("us-banks:tx"); the newest period in the figures.
-  const figOf = useCallback((key: string) => {
-    const [id, r] = key.split(":"); const l = realOrg[id];
-    if (!l || !r) return null;
-    const k = r === "all" ? null : Object.keys(l.regions).find((x) => x.toLowerCase() === r) ?? null;
-    const g = r === "all" || (l.regionKind === "country" && l.countries.length === 1 && l.countries[0] === k) ? l.national : k ? l.regions[k] : undefined;
-    if (!g || g.hidden) return null;
-    const v = valueAt(g, "ohi", null);
-    return { score: v ?? null, stage: stageOf(g.states), period: l.asOf.slice(0, 7) };
-  }, [realOrg]);
+  // The same figures /data/cards.json publishes for the alert emails (lib/cards.ts).
+  const cards = useMemo(() => cardsOf(data.layers, ops.org, cname).cards, [data, ops, cname]);
+  const figOf = useCallback((key: string) => { const c = cards[key]; return c ? { score: c.score, stage: c.stageId, period: c.period } : null; }, [cards]);
   const latestPeriod = useMemo(() => data.layers.map((l) => l.asOf.slice(0, 7)).sort().at(-1) ?? "", [data]);
 
   // Each country's reading in the sector (the first layer that covers it).
@@ -999,8 +993,8 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         <div className="xa-cmp-note" role="status" aria-live="polite">
           {pinNote && <><span>{pinNote.text}</span>{pinNote.view && <button className="xa-linkbtn" onClick={viewComparison}>View comparison</button>}</>}
         </div>
-        {(() => { const tk = targetKey(def.id, sel.region); const fig = LAYERS.some((d) => d.id === def.id) && !g.hidden ? figOf(tk) : null;
-          return fig ? <CardFollow target={tk} label={sel.region === null && l.regionKind === "state" ? `${cname(l.countries[0])}: ${NOUN[def.sector]}` : title} fig={fig} /> : null; })()}
+        {(() => { const tk = targetKey(def.id, sel.region); const c = cards[tk]; const fig = c ? figOf(tk) : null;
+          return c && fig ? <CardFollow target={tk} label={c.label} fig={fig} /> : null; })()}
         <p className="xa-note">{def.id === ALL ? <>Each sector&apos;s median, weighted by how many organisations it has; a country-level reading from country totals (European insurance) is listed but not part of it. No institution is named in the financial figures.</> : <>{def.publisher}. No institution is named in the financial figures.</>}</p>
       </div>
     );
