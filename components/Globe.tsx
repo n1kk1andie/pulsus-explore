@@ -11,6 +11,19 @@ const R = Math.PI / 180;
 const DOTS = (dotsFile as unknown as { dots: [number, number, string][] }).dots;
 const TILT = 20;    // the globe leans a little, so the northern hemisphere faces the reader
 
+/** Markers close together (Europe and the United Kingdom) are moved apart vertically, so each button keeps a whole
+ *  target of at least 24px (WCAG 2.5.8) instead of lying under its neighbour. */
+const GAP = 28;
+function spread<T extends { x: number; y: number; front: boolean }>(ms: T[]): T[] {
+  const out = ms.map((m) => ({ ...m }));
+  const front = out.filter((m) => m.front).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < front.length; i++) for (let j = 0; j < i; j++) {
+    const a = front[j], b = front[i];
+    if (Math.abs(a.x - b.x) < 160 && b.y - a.y < GAP) b.y = a.y + GAP;
+  }
+  return out;
+}
+
 export default function Globe({ places, mapHref = "/" }: { places: GlobePlace[]; mapHref?: string }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -82,7 +95,7 @@ export default function Globe({ places, mapHref = "/" }: { places: GlobePlace[];
       }
       g.globalAlpha = 1;
       // The markers' places, for the buttons laid over the canvas (a few times a second is enough).
-      if (++tick % 6 === 0) setMarks(centres.current.map((m) => { const s = toScreen(m.lat, m.lon, rad, c); return { id: m.id, x: s.x, y: s.y, front: s.z > 0.12 }; }));
+      if (++tick % 6 === 0) setMarks(spread(centres.current.map((m) => { const s = toScreen(m.lat, m.lon, rad, c); return { id: m.id, x: s.x, y: s.y, front: s.z > 0.12 }; })));
     };
     raf = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };

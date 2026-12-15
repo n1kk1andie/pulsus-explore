@@ -48,6 +48,8 @@ const SCREENS = [
   { name: "A card, with why it moved and share open", path: "/?card=us-tx-banks", go: async (p) => { await p.waitForTimeout(700); await p.locator(".xa-why-moved summary").click(); await p.locator(".xa-share").getByRole("button", { name: "More ways to share" }).click(); } },
   { name: "Search with suggestions", path: "/", go: async (p) => { await p.locator(".xa-ov-search input").click(); await p.keyboard.type("banks in tex"); } },
   { name: "Embed", path: "/embed/us-tx-banks" },
+  { name: "A shared card", path: "/p/us-tx-banks", go: async (p) => { await p.waitForURL((u) => !u.pathname.startsWith("/p/")); await p.waitForTimeout(700); } },
+  { name: "Settings", path: "/#settings" },
 ];
 async function open(ctx, s, theme) {
   await ctx.addInitScript((t) => { try { localStorage.setItem("pz-theme", t); } catch {} }, theme);

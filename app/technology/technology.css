@@ -201,3 +201,5 @@ html[data-pz-theme="dark"] .tk-logo-night { display: block !important; }
 .tk .pzc-tabs a.on { color: var(--tk-red, #ff4d6d); }
 .tk .pzc-tabs a:focus-visible { outline: 3px solid var(--tk-focus); outline-offset: -4px; border-radius: 8px; }
 @media print { .tk .pzc-tabs { display: none !important; } .tk { padding-bottom: 0; } }
+/* Each place on the globe: a target of at least 24px (WCAG 2.5.8). */
+.gl-mark { min-height: 24px; min-width: 24px; }

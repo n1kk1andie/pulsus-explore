@@ -115,18 +115,18 @@ export function TwoBases({ complaints, operating, cWord = "banks", where = "here
       <div className="xa-ops-score">
         <dt>{BASIS_C}</dt>
         <dd>{fig(complaints)}</dd>
-        {complaints && !complaints.hidden && <p className={`xa-sample is-${bandOf(complaints.n)}`}>{sampleText(complaints.n, `${cWord} with complaints data`, cWord === "banks" ? "bank with complaints data" : "institution with complaints data")}</p>}
+        <dd className="xa-mnote">{complaints && !complaints.hidden && <p className={`xa-sample is-${bandOf(complaints.n)}`}>{sampleText(complaints.n, `${cWord} with complaints data`, cWord === "banks" ? "bank with complaints data" : "institution with complaints data")}</p>}
         <p>{!complaints ? "No complaints data covers these banks." : complaints.hidden || complaints.median === undefined
           ? <>{count(complaints.n, cWord)} {where} with complaints data. {TOO_FEW_COMPLAINTS}</>
-          : <>The median of the {count(complaints.n, cWord)} {where} with complaints data (the CFPB&apos;s Consumer Complaint Database). {SAME_COUNTRY}</>}</p>
+          : <>The median of the {count(complaints.n, cWord)} {where} with complaints data (the CFPB&apos;s Consumer Complaint Database). {SAME_COUNTRY}</>}</p></dd>
       </div>
       <div className="xa-ops-score">
         <dt>{BASIS_O}</dt>
         <dd>{fig(operating)}</dd>
-        {operating && !operating.hidden && <p className={`xa-sample is-${bandOf(operating.n)}`}>{sampleText(operating.n, "banks with operating signals", "bank with operating signals")}</p>}
+        <dd className="xa-mnote">{operating && !operating.hidden && <p className={`xa-sample is-${bandOf(operating.n)}`}>{sampleText(operating.n, "banks with operating signals", "bank with operating signals")}</p>}
         <p>{!operating ? "No operating signals here." : operating.hidden || operating.median === undefined
           ? <>{count(operating.n, "banks")} {where} with operating signals: too few for a median.</>
-          : <>The median of the {count(operating.n, "banks")} {where} scored on operating signals.</>} {OP_READS_HIGH}</p>
+          : <>The median of the {count(operating.n, "banks")} {where} scored on operating signals.</>} {OP_READS_HIGH}</p></dd>
       </div>
     </dl>
   );
@@ -192,8 +192,8 @@ export function PlaceOpsCard({ country, g, sectorLabel, usBanks, onClose }: { co
             <div className="xa-ops-score">
               <dt>Operational Health</dt>
               <dd>{g.hidden ? <b className="xa-dash">—</b> : <><b style={{ color: shadeText(g.median!) }}>{g.median}</b><span>/100</span></>}</dd>
-              <p>{g.hidden ? "No median: too few institutions here have a score." : `The ${medianLabel(g.n)}.`} {SAME_COUNTRY}</p>
-              {!g.hidden && g.upheld !== undefined && <p className="xa-ops-upheld"><b>{UPHELD_LABEL} (median): {g.upheld.toFixed(1)}%</b> · {UPHELD_NOTE}</p>}
+              <dd className="xa-mnote"><p>{g.hidden ? "No median: too few institutions here have a score." : `The ${medianLabel(g.n)}.`} {SAME_COUNTRY}</p>
+              {!g.hidden && g.upheld !== undefined && <p className="xa-ops-upheld"><b>{UPHELD_LABEL} (median): {g.upheld.toFixed(1)}%</b> · {UPHELD_NOTE}</p>}</dd>
             </div>
           </dl>
           <p className={`xa-sample is-${bandOf(g.n)}`}>{g.hidden && <b>{BAND_LABEL.insufficient} · </b>}{sampleText(g.n, "scored institutions", "scored institution")}</p>

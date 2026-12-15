@@ -734,3 +734,14 @@ button.xa-mx-c{cursor:pointer}button.xa-mx-c:hover,button.xa-mx-c:focus-visible{
 .xa-share .xa-seg{margin:0;max-width:220px}
 .xa-you-score{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px}
 .xa-you-score h3{margin:0 0 6px}
+
+/* A measure's note and sample sit in their own <dd> (a <dl> group holds only <dt> and <dd>), looking as before. */
+.xa-measures dd.xa-mnote{margin:0}
+.xa-measures dd.xa-mnote b{font:inherit;font-weight:700}
+.xa-measures dd.xa-mnote span{font-size:inherit;color:inherit;margin-left:0}
+/* The front card's links: targets of at least 24px (WCAG 2.5.8), and a focus ring on the link itself. */
+.xa-fc-go{min-height:24px;align-items:center}
+.xa-fc-card h3 .xa-fc-go{min-height:28px}
+.xa-fc-cty{display:inline-flex;align-items:center;min-height:28px;min-width:24px}
+.xa-fc-stretch:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.xa-fc-card.is-link:has(.xa-fc-stretch:focus-visible){outline:none}
