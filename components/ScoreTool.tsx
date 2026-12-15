@@ -34,6 +34,7 @@ const LATEST: FieldDef<Q>[] = [
 ];
 const EARLIER: FieldDef<Q>[] = LATEST.map((d) => ({ ...d, example: "", hint: undefined, label: d.label.replace("latest quarter", "that quarter").replace("same quarter a year earlier", "a year before that quarter").replace("in the last 12 months", "in the 12 months to that quarter") }));
 const INPUT_WORD: Record<OrgInputId, { name: string; unit: (v: number) => string }> = {
+  liquidity: { name: "Liquidity (days cash on hand; hospitals only, not a bank input)", unit: (v) => `${Math.round(v)} days` },
   growth: { name: "Growth (total assets over the year)", unit: (v) => `${f1(v)}%` },
   efficiency: { name: "Efficiency ratio", unit: (v) => `${f1(v)}%` },
   loanQuality: { name: "Noncurrent loans to loans", unit: (v) => `${f2(v)}%` },
@@ -111,7 +112,7 @@ export default function ScoreTool() {
               <thead><tr><th scope="col">Input</th><th scope="col">Yours</th><th scope="col">Reference median</th><th scope="col">Adds</th></tr></thead>
               <tbody>{own.reads.map((x) => (
                 <tr key={x.id}><th scope="row">{INPUT_WORD[x.id].name}</th><td>{INPUT_WORD[x.id].unit(x.value)}</td>
-                  <td>{x.id === "complaints" ? f1(10 ** ORG_REF.complaints.median) : INPUT_WORD[x.id].unit(ORG_REF[x.id].median)}</td>
+                  <td>{x.id === "complaints" ? f1(10 ** ORG_REF.complaints!.median) : INPUT_WORD[x.id].unit(ORG_REF[x.id]!.median)}</td>
                   <td>{f1(own.parts[x.id] ?? 0)} pts</td></tr>
               ))}</tbody>
             </table></div>
@@ -157,7 +158,7 @@ export default function ScoreTool() {
 
       <section className="pz-card pzc-card" aria-labelledby="sc-other-h">
         <h2 id="sc-other-h" className="pz-h3">Not a US bank?</h2>
-        <p>The full Organisational Health score is for US banks today: its inputs and reference come from US bank filings. A Financial Health reading for other sectors is coming.</p>
+        <p>The full Organisational Health score is for US banks today: its inputs and reference come from US bank filings. Explore reads US credit unions and hospitals on momentum alone, from their own filings and against their own reference (<a href="/methodology#organisational">how</a>); this tool does not work those out yet. A Financial Health reading for other sectors is coming.</p>
       </section>
 
       <section className="pz-card pzc-card pzc-cta-card" aria-labelledby="sc-cta-h">

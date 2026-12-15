@@ -33,6 +33,7 @@ const { SHOW_MIN, RANK_MIN } = await import("../../lib/atlas/bands.ts");
 const { ORG_STATES_SHOWN, ORG_ROLL, ORG_REF, stageMap } = await import("../../lib/atlas/orgHealth.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
+const OS = await import("./org-sectors.mjs");
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const RAW = join(ROOT, "data/operational/raw");
@@ -429,9 +430,12 @@ for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBank
 }
 orgUs.persistence = orgPersist;
 orgUs.history = { from: O.ORG_PERIODS[ORG_ROLL - 1], to: ORG_NOW, rolling: ORG_ROLL, buffer: H.OP_BUFFER };
+// US credit unions and hospitals: the same score, momentum alone, each with its own inputs and reference (org-sectors.mjs).
+orgUs.sectors = OS.buildSectors({ RAW, FETCH, ops: resolve(ops), engine, layers: Object.fromEntries(["us-credit-unions", "us-hospitals"].map((id) => [id, JSON.parse(readFileSync(join(ROOT, "lib/atlas/data", `${id}.json`), "utf8"))])) });
 // Explore's extras (scripts/operational/org.mjs, orgExtras): why each place's reading moved, and the spread of today's
 // readings as percentile points for the score tool. Aggregates only; written beside operational.json.
 const orgExtras = O.orgExtras({ orgRaw, rows: usBankRows, pastRows, now: ORG_NOW, fdic: fdicHist, groups: orgUs, min: SHOW_MIN, rank: RANK_MIN, med });
+orgExtras.sectors = OS.sectorsWhy(orgUs.sectors);
 writeFileSync(join(ROOT, "lib/atlas/data/org-extras.json"), JSON.stringify(orgExtras));
 console.log(`  extras: why it moved for ${1 + Object.keys(orgExtras.why.regions).length} places · spread for the US, ${Object.keys(orgExtras.dist.states).length} states, ${Object.keys(orgExtras.dist.sizes).length} size bands`);
 
@@ -448,7 +452,7 @@ const history = {
 
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
-for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE, O.REF_CFPB_FILE, O.REF_FDIC_FILE, O.PLACES_FILE]) raw[f] = sha(join(RAW, f));
+for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE, O.REF_CFPB_FILE, O.REF_FDIC_FILE, O.PLACES_FILE, OS.NCUA_FILE, OS.HCRIS_FILE]) raw[f] = sha(join(RAW, f));
 const built = new Date().toISOString().slice(0, 10);
 // Public: anonymous groups only. Each country's sectors, and "all", where complaints data covers some institutions.
 const groups = {};

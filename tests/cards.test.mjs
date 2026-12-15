@@ -44,3 +44,25 @@ test("the app's cards and the published file are one source; the file is static 
   assert.match(route, /export const dynamic = "force-static"/);
   assert.match(route, /cardsOf\(exploreData\(\)\.layers, opsData\(\)\.org/);
 });
+
+test("credit union and hospital cards carry their Organisational Health (momentum alone), the file's shape unchanged", () => {
+  const org = opsData().org, keysOf = (c) => Object.keys(c).sort().join(",");
+  const shape = keysOf(file.cards["us-banks:tx"]);
+  for (const id of ["us-credit-unions", "us-hospitals"]) {
+    const s = org.sectors[id], l = withOrgHealth(exploreData().layers.find((x) => x.layer === id), org);
+    let checked = 0;
+    for (const [k, g] of Object.entries(s.regions)) {
+      const c = file.cards[`${id}:${k.toLowerCase()}`];
+      if (g.hidden || !c) continue;
+      assert.equal(keysOf(c), shape, `${id} ${k}: same fields`);
+      assert.equal(c.score, g.median, `${id} ${k}: the Organisational Health median`);
+      assert.equal(c.score, valueAt(l.regions[k], "ohi", null), `${id} ${k}: what the map shows`);
+      assert.equal(c.n, g.n, `${id} ${k}`);
+      if (id === "us-hospitals") assert.equal(c.stageId, null, `${k}: hospital stages are not shown`);
+      checked++;
+    }
+    assert.ok(checked >= 30, `${id}: ${checked} states checked`);
+    const us = Object.entries(file.cards).find(([k]) => k.startsWith(`${id}:`) && !/:[a-z]{2}$/.test(k));
+    if (us) assert.equal(us[1].score, s.national.median, `${id}: the US as a whole`);
+  }
+});

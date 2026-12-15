@@ -8,7 +8,7 @@ import { countryGroup, isCountryTotals, medianLayers } from "./layers";
 import { ALL, ALL_DEF, allSectors, valueAt } from "./allSectors";
 import { LAYERS, SECTORS, type LayerDef } from "./catalog";
 import { ORG_ENGAGEMENT_NOTE, ORG_NOTE, orgHealthOf, orgTogether, type OrgHealth } from "./orgHealth";
-import { withOrgHealth } from "./orgLayer";
+import { orgFor, withOrgHealth } from "./orgLayer";
 import type { LifeCounts, OrgPublic } from "./operational";
 import { STATE_NAME } from "./place-names";
 import { fold } from "./places";
@@ -42,8 +42,9 @@ export function cardCtx(layers: AtlasLayer[], org: OrgPublic | undefined): CardC
   return { realDefs, realOrg, layersOrg: layersOf(realOrg, realDefs, sectorDefs), defs: [...realDefs, ...sectorDefs, ALL_DEF], org };
 }
 
-/** US banks' Organisational Health (momentum minus disorder) for a place: the US as a whole, or a state. Medians only. */
-const emmAt = (org: OrgPublic | undefined, layerId: string, region: string | null) => (layerId !== "us-banks" || !org ? undefined : region === null ? org.national : org.regions[region]);
+/** Organisational Health for a place where Explore reads it (US banks: momentum minus disorder; US credit unions and
+ *  hospitals: momentum alone, lib/atlas/orgLayer.ts orgFor): the US as a whole, or a state. Medians only. */
+const emmAt = (org: OrgPublic | undefined, layerId: string, region: string | null) => { const o = orgFor(org, layerId); return !o ? undefined : region === null ? o.national : o.regions[region]; };
 /** A place's Organisational Health (lib/atlas/orgHealth.ts): for US banks, momentum minus disorder; for every other group,
  *  the side it has, alone, with a note. All sectors and a sector across sources: each group on its own, weighted by its
  *  number of organisations, as their medians are. Today's reading only: an earlier quarter shows the published score. */
@@ -52,10 +53,10 @@ export function orgAtOf(c: CardCtx, layerId: string, region: string | null, atP:
   const one = (d: LayerDef, l: AtlasLayer, g: AtlasGroup | null | undefined, r: string | null) => {
     const v = g?.fin !== undefined && atP === null ? g.fin : valueAt(g ?? undefined, "ohi", atP), fin = d.evidence === "financial";
     const e = atP === null ? emmAt(c.org, l.layer, r) : undefined;
-    // An earlier quarter of US banks: the layer's own line is already Organisational Health's (lib/atlas/orgLayer.ts).
-    const past = atP !== null && l.layer === "us-banks" ? valueAt(g ?? undefined, "ohi", atP) : undefined;
+    // An earlier quarter of US banks, credit unions or hospitals: the layer's own line is already Organisational Health's (lib/atlas/orgLayer.ts).
+    const past = atP !== null && orgFor(c.org, l.layer) ? valueAt(g ?? undefined, "ohi", atP) : undefined;
     const emm = past !== undefined ? past : e && !e.hidden ? e.median : null;
-    return { n: emm !== null && emm !== undefined ? (e?.n ?? g!.n) : v === undefined ? 0 : g!.n, org: orgHealthOf(emm, fin ? v : null, fin ? null : v), fin: fin ? v ?? null : null, life: e?.life };
+    return { n: emm !== null && emm !== undefined ? (e?.n ?? g!.n) : v === undefined ? 0 : g!.n, org: orgHealthOf(emm, fin ? v : null, fin ? null : v, l.layer), fin: fin ? v ?? null : null, life: e?.life };
   };
   if (layerId !== ALL && !layerId.startsWith("sector-")) {
     const l = c.layersOrg[layerId]; if (!def || !l) return { score: null, basis: null, single: true };
@@ -73,9 +74,9 @@ export function orgAtOf(c: CardCtx, layerId: string, region: string | null, atP:
   const t = orgTogether(parts);
   const fin = parts.filter((p) => p.fin !== null), finN = fin.reduce((a, p) => a + p.n, 0);
   const financial = finN ? Math.round(fin.reduce((a, p) => a + p.n * (p.fin as number), 0) / finN) : null;
-  const basis = !t.n ? null : t.financialOnly === t.n ? "financial" : t.operationalOnly === t.n ? "operational" : t.emm === t.n ? "emm" : "mixed";
-  const note = basis === "financial" ? ORG_NOTE.financial : basis === "operational" ? ORG_NOTE.operational : basis === "mixed"
-    ? `Each group read on its own, then weighted by its number of organisations: ${[t.emm && `${n0(t.emm)} US banks on momentum minus disorder`, t.financialOnly && `${n0(t.financialOnly)} organisations on financial data only`, t.operationalOnly && `${n0(t.operationalOnly)} on operational data only (financial measures aren't used for government agencies yet)`].filter(Boolean).join(", ")}. ${t.emm ? ORG_ENGAGEMENT_NOTE : ""}` : undefined;
+  const basis = !t.n ? null : t.financialOnly === t.n ? "financial" : t.operationalOnly === t.n ? "operational" : t.emm === t.n ? "emm" : t.momentum === t.n ? "momentum" : "mixed";
+  const note = basis === "financial" ? ORG_NOTE.financial : basis === "operational" ? ORG_NOTE.operational : basis === "momentum" ? ORG_NOTE.momentum : basis === "mixed"
+    ? `Each group read on its own, then weighted by its number of organisations: ${[t.emm && `${n0(t.emm)} US banks on momentum minus disorder`, t.momentum && `${n0(t.momentum)} US credit unions and hospitals on momentum alone (no complaints side)`, t.financialOnly && `${n0(t.financialOnly)} organisations on financial data only`, t.operationalOnly && `${n0(t.operationalOnly)} on operational data only (financial measures aren't used for government agencies yet)`].filter(Boolean).join(", ")}. ${t.emm || t.momentum ? ORG_ENGAGEMENT_NOTE : ""}` : undefined;
   return { score: t.score, basis, note, single: false, n: t.n, financial };
 }
 

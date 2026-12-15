@@ -1,0 +1,351 @@
+{
+ "run": "2026-12-15",
+ "quarters": [
+  "2004-03",
+  "2026-09"
+ ],
+ "split": "2015-01-01",
+ "controlsPerFailure": 50,
+ "failures": {
+  "listed": 205,
+  "matchedIn": 121,
+  "matchedOut": 70,
+  "byType": {
+   "Involuntary Liquidation": 149,
+   "Merger With NCUA Assistance": 56
+  },
+  "matched": 191,
+  "creditUnions": 191,
+  "in": {
+   "withRowAt1": 110,
+   "withAnyRow": 121
+  },
+  "out": {
+   "withRowAt1": 60,
+   "withAnyRow": 69
+  },
+  "unmatched": 14,
+  "all": {
+   "withRowAt1": 170,
+   "withAnyRow": 190
+  }
+ },
+ "ref": {
+  "growth": {
+   "median": 2.6973736549629868,
+   "scale": 6.7405504871035955,
+   "n": 271842
+  },
+  "efficiency": {
+   "median": 84.51577299961458,
+   "scale": 15.078421221928313,
+   "n": 271900
+  },
+  "loanQuality": {
+   "median": 1.038385022222661,
+   "scale": 1.3438113359274628,
+   "n": 272532
+  },
+  "capital": {
+   "median": 12.130277036562797,
+   "scale": 4.897511290094607,
+   "n": 272867
+  }
+ },
+ "cuts": [
+  32,
+  49
+ ],
+ "thresholds": {
+  "fin": 32,
+  "d2": 35,
+  "d2s": 35
+ },
+ "byScore": {
+  "fin": {
+   "label": "Financial Health (as built)",
+   "threshold": 32,
+   "in": {
+    "auc": {
+     "1": {
+      "auc": 0.76,
+      "failed": 110,
+      "survived": 5500
+     },
+     "2": {
+      "auc": 0.71,
+      "failed": 119,
+      "survived": 5950
+     },
+     "4": {
+      "auc": 0.71,
+      "failed": 118,
+      "survived": 5900
+     },
+     "8": {
+      "auc": 0.63,
+      "failed": 119,
+      "survived": 5950
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 74,
+    "failed": 121,
+    "flaggedAt1": 74,
+    "falseAlarm": 0.23
+   },
+   "out": {
+    "auc": {
+     "1": {
+      "auc": 0.76,
+      "failed": 60,
+      "survived": 3000
+     },
+     "2": {
+      "auc": 0.72,
+      "failed": 66,
+      "survived": 3300
+     },
+     "4": {
+      "auc": 0.66,
+      "failed": 68,
+      "survived": 3400
+     },
+     "8": {
+      "auc": 0.65,
+      "failed": 68,
+      "survived": 3400
+     }
+    },
+    "medianWarning": 0,
+    "flaggedAtAll": 33,
+    "failed": 69,
+    "flaggedAt1": 33,
+    "falseAlarm": 0.16
+   },
+   "all": {
+    "auc": {
+     "1": {
+      "auc": 0.76,
+      "failed": 170,
+      "survived": 8500
+     },
+     "2": {
+      "auc": 0.71,
+      "failed": 185,
+      "survived": 9250
+     },
+     "4": {
+      "auc": 0.69,
+      "failed": 186,
+      "survived": 9300
+     },
+     "8": {
+      "auc": 0.63,
+      "failed": 187,
+      "survived": 9350
+     }
+    },
+    "medianWarning": 1,
+    "flaggedAtAll": 107,
+    "failed": 190,
+    "flaggedAt1": 107,
+    "falseAlarm": 0.2
+   }
+  },
+  "d2": {
+   "label": "D2: momentum (growth, efficiency, delinquency, net worth), stages",
+   "threshold": 35,
+   "in": {
+    "auc": {
+     "1": {
+      "auc": 0.88,
+      "failed": 110,
+      "survived": 5500
+     },
+     "2": {
+      "auc": 0.82,
+      "failed": 119,
+      "survived": 5950
+     },
+     "4": {
+      "auc": 0.77,
+      "failed": 118,
+      "survived": 5900
+     },
+     "8": {
+      "auc": 0.67,
+      "failed": 119,
+      "survived": 5950
+     }
+    },
+    "medianWarning": 5,
+    "flaggedAtAll": 97,
+    "failed": 121,
+    "flaggedAt1": 97,
+    "falseAlarm": 0.27
+   },
+   "out": {
+    "auc": {
+     "1": {
+      "auc": 0.87,
+      "failed": 60,
+      "survived": 3000
+     },
+     "2": {
+      "auc": 0.79,
+      "failed": 66,
+      "survived": 3300
+     },
+     "4": {
+      "auc": 0.73,
+      "failed": 68,
+      "survived": 3400
+     },
+     "8": {
+      "auc": 0.66,
+      "failed": 68,
+      "survived": 3400
+     }
+    },
+    "medianWarning": 3,
+    "flaggedAtAll": 51,
+    "failed": 69,
+    "flaggedAt1": 51,
+    "falseAlarm": 0.28
+   },
+   "all": {
+    "auc": {
+     "1": {
+      "auc": 0.88,
+      "failed": 170,
+      "survived": 8500
+     },
+     "2": {
+      "auc": 0.81,
+      "failed": 185,
+      "survived": 9250
+     },
+     "4": {
+      "auc": 0.75,
+      "failed": 186,
+      "survived": 9300
+     },
+     "8": {
+      "auc": 0.67,
+      "failed": 187,
+      "survived": 9350
+     }
+    },
+    "medianWarning": 4.5,
+    "flaggedAtAll": 148,
+    "failed": 190,
+    "flaggedAt1": 148,
+    "falseAlarm": 0.27
+   }
+  },
+  "d2s": {
+   "label": "D2 score alone (no stages)",
+   "threshold": 35,
+   "in": {
+    "auc": {
+     "1": {
+      "auc": 0.88,
+      "failed": 110,
+      "survived": 5500
+     },
+     "2": {
+      "auc": 0.82,
+      "failed": 119,
+      "survived": 5950
+     },
+     "4": {
+      "auc": 0.77,
+      "failed": 118,
+      "survived": 5900
+     },
+     "8": {
+      "auc": 0.67,
+      "failed": 119,
+      "survived": 5950
+     }
+    },
+    "medianWarning": 5,
+    "flaggedAtAll": 94,
+    "failed": 121,
+    "flaggedAt1": 94,
+    "falseAlarm": 0.2
+   },
+   "out": {
+    "auc": {
+     "1": {
+      "auc": 0.87,
+      "failed": 60,
+      "survived": 3000
+     },
+     "2": {
+      "auc": 0.79,
+      "failed": 66,
+      "survived": 3300
+     },
+     "4": {
+      "auc": 0.73,
+      "failed": 68,
+      "survived": 3400
+     },
+     "8": {
+      "auc": 0.66,
+      "failed": 68,
+      "survived": 3400
+     }
+    },
+    "medianWarning": 2,
+    "flaggedAtAll": 50,
+    "failed": 69,
+    "flaggedAt1": 50,
+    "falseAlarm": 0.23
+   },
+   "all": {
+    "auc": {
+     "1": {
+      "auc": 0.88,
+      "failed": 170,
+      "survived": 8500
+     },
+     "2": {
+      "auc": 0.81,
+      "failed": 185,
+      "survived": 9250
+     },
+     "4": {
+      "auc": 0.75,
+      "failed": 186,
+      "survived": 9300
+     },
+     "8": {
+      "auc": 0.67,
+      "failed": 187,
+      "survived": 9350
+     }
+    },
+    "medianWarning": 4,
+    "flaggedAtAll": 144,
+    "failed": 190,
+    "flaggedAt1": 144,
+    "falseAlarm": 0.21
+   }
+  }
+ },
+ "sources": [
+  {
+   "what": "NCUA conservatorships and liquidations",
+   "url": "https://ncua.gov/support-services/conservatorships-liquidations",
+   "licence": "US Government work (17 U.S.C. § 105), public domain"
+  },
+  {
+   "what": "NCUA quarterly call report data (5300), 2004 Q1 – 2026 Q3",
+   "url": "https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data",
+   "licence": "US Government work (17 U.S.C. § 105), public domain"
+  }
+ ]
+}

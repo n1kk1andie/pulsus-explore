@@ -55,10 +55,26 @@ test("a card with inputs: the change and the ranked lines; without: the change a
   assert.ok(us.change && us.lines.length >= 4);
   assert.equal(us.change.to, JSON.parse(readFileSync(new URL("../lib/atlas/data/operational.json", import.meta.url), "utf8")).org.national.median);
   const g = { n: 50, ohi: 60, trend: [{ period: "2025-06", ohi: 57, oh: null }, { period: "2025-09", ohi: 58, oh: null }, { period: "2026-06", ohi: 60, oh: null }] };
-  const other = W.whyFor(x, "us-credit-unions", null, g);
+  const other = W.whyFor(x, "eu-banks", null, g);
   assert.deepEqual(other.change, { from: 57, to: 60, since: "2025-06", until: "2026-06" });
   assert.equal(other.lines.length, 0);
   assert.match(other.note, /No breakdown by input is published/);
-  assert.match(W.whyFor(x, "us-hospitals", null, { n: 5 }).note, /No reading a year earlier/);
+  assert.match(W.whyFor(x, "co-banks", null, { n: 5 }).note, /No reading a year earlier/);
+  // US credit unions and hospitals have their inputs (momentum alone): the change is their Organisational Health's.
+  const ops = JSON.parse(readFileSync(new URL("../lib/atlas/data/operational.json", import.meta.url), "utf8"));
+  const cu = W.whyFor(x, "us-credit-unions", null, undefined), h = W.whyFor(x, "us-hospitals", null, undefined);
+  assert.equal(cu.change.to, ops.org.sectors["us-credit-unions"].national.median);
+  assert.equal(h.change.to, ops.org.sectors["us-hospitals"].national.median);
+  assert.deepEqual(cu.lines.map((l) => l.id).sort(), ["capital", "efficiency", "growth", "loanQuality"]);
+  assert.deepEqual(h.lines.map((l) => l.id).sort(), ["capital", "efficiency", "growth", "liquidity"]);
+  assert.ok(cu.lines.some((l) => /net worth ratio/.test(l.text)) && cu.lines.some((l) => /delinquent loans/.test(l.text)));
+  assert.ok(h.lines.some((l) => /days cash on hand \d+ days → \d+ days/.test(l.text)));
+  assert.match(cu.note, /across the credit unions here, Q2 2025 and Q2 2026[\s\S]*no complaints side/);
+  assert.match(h.note, /across the hospitals here, FY2023 and FY2024/);
+  for (const id of ["us-credit-unions", "us-hospitals"]) for (const [k, g2] of Object.entries(ops.org.sectors[id].regions)) {
+    if (g2.hidden) continue;
+    const w = W.whyFor(x, id, k, undefined);
+    assert.equal(w.change?.to ?? g2.median, g2.median, `${id} ${k}`);
+  }
   assert.equal(W.changeWords({ from: 64, to: 61, since: "2025-09", until: "2026-09" }), "Down 3 points, 64 → 61 (Q3 2025 to Q3 2026)");
 });
