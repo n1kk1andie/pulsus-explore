@@ -30,6 +30,9 @@ import ReadMore, { type ReadMoreItem } from "./ReadMore";
 import { ABOUT_PAGES } from "./AboutNav";
 // The front card's stages bar: the same order and colours as the stage cards.
 const FC_STAGES = LIFE;
+import { CardFollow, FollowingSettings, SinceBanner, SinceProvider } from "./follow/Follow";
+import { targetKey } from "../lib/follow";
+import { stageOf } from "../lib/sinceLastVisit";
 import { ASK_URL, MEASURE_NAME, coversText, explainEmpty, findPlaceIn, findSector, fold, institutionCoverage, isosOf, layerCoverage, sayEmpty } from "../lib/atlas/places";
 
 export interface World { w: number; h: number; countries: { id: string; name: string; d: string }[] }
@@ -513,6 +516,19 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     return { def, l, g, title: isCountryTotals(l) ? `${place(l, s.region)}: insurance, country totals` : `${place(l, s.region)}: ${NOUN[def.sector]}` };
   }, [layers, defs, place]);
 
+  // Follow and "since your last visit" (components/follow/Follow.tsx): a card's Organisational Health figures,
+  // whatever lens is on, by its key ("us-banks:tx"); the newest period in the figures.
+  const figOf = useCallback((key: string) => {
+    const [id, r] = key.split(":"); const l = realOrg[id];
+    if (!l || !r) return null;
+    const k = r === "all" ? null : Object.keys(l.regions).find((x) => x.toLowerCase() === r) ?? null;
+    const g = r === "all" || (l.regionKind === "country" && l.countries.length === 1 && l.countries[0] === k) ? l.national : k ? l.regions[k] : undefined;
+    if (!g || g.hidden) return null;
+    const v = valueAt(g, "ohi", null);
+    return { score: v ?? null, stage: stageOf(g.states), period: l.asOf.slice(0, 7) };
+  }, [realOrg]);
+  const latestPeriod = useMemo(() => data.layers.map((l) => l.asOf.slice(0, 7)).sort().at(-1) ?? "", [data]);
+
   // Each country's reading in the sector (the first layer that covers it).
   const atCountry = useCallback((iso: string) => { for (const { def, l } of inSector) { const g = countryGroup(l, iso); if (g) return { def, l, g }; } return null; }, [inSector]);
 
@@ -983,6 +999,8 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         <div className="xa-cmp-note" role="status" aria-live="polite">
           {pinNote && <><span>{pinNote.text}</span>{pinNote.view && <button className="xa-linkbtn" onClick={viewComparison}>View comparison</button>}</>}
         </div>
+        {(() => { const tk = targetKey(def.id, sel.region); const fig = LAYERS.some((d) => d.id === def.id) && !g.hidden ? figOf(tk) : null;
+          return fig ? <CardFollow target={tk} label={sel.region === null && l.regionKind === "state" ? `${cname(l.countries[0])}: ${NOUN[def.sector]}` : title} fig={fig} /> : null; })()}
         <p className="xa-note">{def.id === ALL ? <>Each sector&apos;s median, weighted by how many organisations it has; a country-level reading from country totals (European insurance) is listed but not part of it. No institution is named in the financial figures.</> : <>{def.publisher}. No institution is named in the financial figures.</>}</p>
       </div>
     );
@@ -1300,6 +1318,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   // ── About ────────────────────────────────────────────────────────────────
   const about = (
     <div className="xa-ab">
+      <FollowingSettings />
       <section className="xa-panel">
         <h2 className="xa-h2">Plans &amp; Billing</h2>
         <dl className="xa-plans">
@@ -1363,6 +1382,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
   );
 
   return (
+    <SinceProvider latest={latestPeriod} current={figOf}>
     <div className={`xa${theme === "light" ? " is-light" : ""}${wide ? " is-wide" : ""}${sel ? " has-card" : ""} on-${view}`} style={{ "--maptop": `${mapTop}px` } as React.CSSProperties}>
     <a className="xa-skip" href="#xa-main">Skip to content</a>
     <div className="xa-stage" ref={box} id={view === "map" ? "xa-main" : undefined} tabIndex={view === "map" ? -1 : undefined}>
@@ -1487,6 +1507,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         {chips}
         {lensSeg}
         </div>
+        {view === "map" && !sel && <SinceBanner />}
       </header>
 
       {/* the side buttons */}
@@ -1549,6 +1570,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
             {brand}
             {view === "settings" && <h1 className="xa-h1">Settings</h1>}
           </header>
+          <SinceBanner />
           {view === "overview" && overview}
           {view === "directory" && directory}
           {view === "settings" && about}
@@ -1628,6 +1650,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
       )}
     </nav>
     </div>
+    </SinceProvider>
   );
 }
 
