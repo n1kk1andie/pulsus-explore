@@ -90,14 +90,19 @@ test("frame-ancestors: /embed/* for any site; the rest of Explore only for itsel
   assert.equal((emb.csp.match(/frame-ancestors/g) || []).length, 1, "one policy, not two");
   assert.equal(emb.robots, "noindex");
   // And in a browser: another site's page frames the embed, but not the app.
-  const ctx = await browser.newContext();
-  await ctx.route("http://another-site.test/", (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<iframe id="a" src="${BASE}/embed/us-tx-banks"></iframe><iframe id="b" src="${BASE}/"></iframe>` }));
+  // A browser without the local-network check, which would block any page framing a local server, whatever its policy.
+  const lb = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks"] });
+  const ctx = await lb.newContext();
+  // Another origin on the same machine (so the browser's private-network rules don't get in the way): localhost and
+  // 127.0.0.1 are different sites to it.
+  const other = BASE.includes("localhost") ? BASE.replace("localhost", "127.0.0.1") : BASE.replace("127.0.0.1", "localhost");
+  await ctx.route(`${other}/__another-site`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<iframe id="a" src="${BASE}/embed/us-tx-banks"></iframe><iframe id="b" src="${BASE}/"></iframe>` }));
   const page = await ctx.newPage();
-  await page.goto("http://another-site.test/");
+  await page.goto(`${other}/__another-site`);
   await page.waitForTimeout(2500);
   const embedOk = await page.frameLocator("#a").locator(".em-score").count();
   const appOk = await page.frameLocator("#b").locator(".xa").count().catch(() => 0);
-  await ctx.close();
+  await ctx.close(); await lb.close();
   assert.equal(embedOk, 1, "the embed shows inside another site");
   assert.equal(appOk, 0, "the app does not");
 });
@@ -125,7 +130,15 @@ test("screenshots: why it moved, search, share, embed (phone, 2×)", { skip: !SH
   await page.waitForTimeout(900);
   assert.ok(await page.locator(".xa-card h2", { hasText: "Texas" }).count(), "Enter opens the card");
   await page.close();
-  ({ page } = await visit(ctx, "/embed/us-tx-banks"));
-  await page.screenshot({ path: `${SHOTS}/10x-embed.png` });
   await ctx.close();
+  // The embed as a site shows it: the snippet's iframe (320×220), light and dark, on another origin's page.
+  const lb = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks"] });
+  const c2 = await lb.newContext(PHONE);
+  const other = BASE.includes("localhost") ? BASE.replace("localhost", "127.0.0.1") : BASE.replace("127.0.0.1", "localhost");
+  const frame = (t) => `<iframe src="${BASE}/embed/us-tx-banks${t === "dark" ? "?theme=dark" : ""}" title="Texas: banks: Organisational Health, Pulsus Explore" width="320" height="220" style="border:0;max-width:100%" loading="lazy"></iframe>`;
+  await c2.route(`${other}/__site`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><meta name="viewport" content="width=device-width"><body style="font:16px system-ui;margin:16px;background:#f4f4f6"><h1 style="font-size:20px">A site's page</h1><p>Light:</p>${frame("light")}<p>Dark (?theme=dark):</p>${frame("dark")}</body>` }));
+  const p2 = await c2.newPage();
+  await p2.goto(`${other}/__site`); await p2.waitForTimeout(2000);
+  await p2.screenshot({ path: `${SHOTS}/10x-embed.png` });
+  await lb.close();
 });

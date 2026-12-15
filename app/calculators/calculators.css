@@ -115,3 +115,6 @@
 .pzc .pzc-four { margin-top: 12px; }
 .pzc .pzc-cta-card { border-color: var(--pz-brand); }
 .pzc .small { font-size: 13px; }
+/* The example tag, darker by day so it reads on its pale ground (4.5:1). */
+html[data-pz-theme="light"] .pzc .pzc-ex-tag { color: #6b4b00; }
+.pzc .pzc-dl dt { color: var(--pz-ink-2); }
