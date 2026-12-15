@@ -8,6 +8,8 @@
  "controlsPerFailure": 50,
  "failures": {
   "listed": 205,
+  "matchedIn": 121,
+  "matchedOut": 70,
   "byType": {
    "Involuntary Liquidation": 149,
    "Merger With NCUA Assistance": 56

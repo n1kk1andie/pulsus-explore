@@ -336,7 +336,14 @@ export interface OpsPublic {
 }
 export interface OrgPublic { asOf: string; national: OrgFigure; regions: Record<string, OrgFigure>;
   inputs: Record<string, { n: number; median: number | null }>; persistence: { from: string; to: string; n: number; kept: number }[];
-  history: { from: string; to: string; rolling: number; buffer: number } }
+  history: { from: string; to: string; rolling: number; buffer: number };
+  /** US credit unions' and hospitals' Organisational Health (momentum alone, lib/atlas/orgHealth.ts ORG_SECTORS), by layer:
+   *  scripts/operational/org-sectors.mjs. `organisations`: today's, as the layer reads them; `unscored`: of those, how many
+   *  lack three of the four inputs today (left out of every median). */
+  sectors?: Record<string, OrgSectorPublic> }
+export interface OrgSectorPublic { asOf: string; cadence: "quarterly" | "yearly"; organisations: number; unscored: number;
+  national: OrgFigure; regions: Record<string, OrgFigure>; inputs: Record<string, { n: number; median: number | null }>;
+  persistence: { from: string; to: string; n: number; kept: number }[]; history: { from: string; to: string; rolling: number; buffer: number; past: number } }
 /** A place's Organisational Health: its median, its line (each quarter's median) and its stages. */
 export interface OrgFigure extends BasisFigure { trend?: { period: string; n?: number; median: number | null }[] }
 /** Where the names are: Pulsus Platform, for its members. Shown wherever Explore used to name institutions. */

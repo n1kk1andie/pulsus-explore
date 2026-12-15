@@ -60,11 +60,11 @@ test("map and card agree for US banks: the layer the map colours carries the sam
     assert.equal(l.regions[k].n, g.n, k);
     assert.equal(l.regions[k].fin, usBanks.regions[k]?.hidden ? undefined : usBanks.regions[k]?.ohi, `${k}: the financial score kept beside it`);
   }
-  // Other layers are unchanged.
-  const cu = JSON.parse(src("lib/atlas/data/us-credit-unions.json"));
-  assert.equal(withOrgHealth(cu, ops.org), cu);
-  // The card reads the same figure: orgAt takes US banks' medians from ops.org (emmAt).
-  assert.match(src("components/MapApp.tsx"), /const emmAt = \(layerId: string, region: string \| null\) => \(layerId !== "us-banks" \|\| !ops\.org \? undefined : region === null \? ops\.org\.national : ops\.org\.regions\[region\]\);/);
+  // Layers without Organisational Health figures are unchanged (US credit unions and hospitals have theirs: tests/org-sectors.test.mjs).
+  const eu = JSON.parse(src("lib/atlas/data/eu-banks.json"));
+  assert.equal(withOrgHealth(eu, ops.org), eu);
+  // The card reads the same figure: orgAt takes the medians from ops.org (emmAt, through orgFor).
+  assert.match(src("components/MapApp.tsx"), /const emmAt = \(layerId: string, region: string \| null\) => \{ const o = orgFor\(ops\.org, layerId\); return !o \? undefined : region === null \? o\.national : o\.regions\[region\]; \};/);
 });
 
 test("one side only: that side alone, with the note", () => {

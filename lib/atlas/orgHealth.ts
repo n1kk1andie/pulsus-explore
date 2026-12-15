@@ -19,7 +19,7 @@
 /** Financial (momentum) and operational (disorder) carry equal weight. */
 export const ORG_SIDE_WEIGHTS = { financial: 50, operational: 50 } as const;
 
-export type OrgInputId = "growth" | "efficiency" | "loanQuality" | "capital" | "complaints";
+export type OrgInputId = "growth" | "efficiency" | "loanQuality" | "capital" | "liquidity" | "complaints";
 export interface OrgInput { id: OrgInputId; side: "financial" | "operational"; label: string; better: "higher" | "lower"; source: string; log?: true }
 /** The inputs: equal weights within each side. No staff measure: in the back-tests it added noise, not warning. */
 export const ORG_INPUTS: OrgInput[] = [
@@ -34,7 +34,8 @@ export const ORG_INPUTS: OrgInput[] = [
  *  2011), so theirs is the matched banks' complaints over the 12 months to each quarter end from Q4 2012 to Q4 2014, per
  *  $1bn of total assets, on a log scale (243 bank-quarters, 30 banks; scripts/operational/org.mjs, complaintsReference):
  *  the earliest years the CFPB published, ending with the same 2014 as the other measures. */
-export const ORG_REF: Record<OrgInputId, { median: number; scale: number }> = {
+export type OrgRef = Partial<Record<OrgInputId, { median: number; scale: number }>>;
+export const ORG_REF: OrgRef = {
   growth: { median: 4.17325, scale: 7.89339 },
   efficiency: { median: 70.46696, scale: 16.34270 },
   loanQuality: { median: 1.03087, scale: 1.61674 },
@@ -57,6 +58,77 @@ export const ORG_STATES_SHOWN = true;
  *  surviving banks flagged at the same threshold. */
 export const ORG_TEST = { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.15 } as const;
 
+// ── Credit unions and hospitals: the same score (orgScore), momentum alone, with each sector's input map ───────────────
+// Fixed the same way as the banks' (scripts/operational/backtest-cu.mjs and backtest-hospitals.mjs, 15 Dec 2026): each
+// input's reference from the in-sample years only, the stage lines from in-sample surviving organisations' readings, then
+// tested on later failures it had not seen. There is no complaints side for either (the CFPB publishes complaints for few
+// credit unions, and none for hospitals), so each is one side only and not directly comparable with US banks' two sides.
+export type OrgSectorId = "us-credit-unions" | "us-hospitals";
+export interface OrgSectorTest {
+  /** Failures (credit unions) or closures (hospitals) in the unseen period, and how many had a reading one period before. */
+  failures: number; failedAt1: number; from: number; to: number;
+  /** One period before failure: the chance a failing organisation read lower than a similar surviving one. */
+  auc1: number;
+  /** The median number of periods in a row the score flagged a failing organisation (score alone, no stages). */
+  warning: number;
+  /** The share of similar surviving organisations flagged at the same level (score alone). */
+  falseAlarm: number;
+  unit: "quarter" | "year";
+}
+export interface OrgSector {
+  layer: OrgSectorId; noun: string; plural: string; cadence: "quarterly" | "yearly";
+  inputs: OrgInput[]; ref: OrgRef; cuts: { weak: number; healthy: number }; roll: number; refYears: string;
+  /** What the reading is, in plain words, for the cards. */
+  plain: string; caveats: string[]; test: OrgSectorTest;
+}
+/** US credit unions: the NCUA's closest equivalents of the banks' four inputs. */
+export const ORG_CU_INPUTS: OrgInput[] = [
+  { id: "growth", side: "financial", label: "Growth: total assets, change over the year (%)", better: "higher", source: "NCUA call reports (5300, total assets)" },
+  { id: "efficiency", side: "financial", label: "Efficiency: non-interest expense to net interest income plus non-interest income (%)", better: "lower", source: "NCUA call reports (5300)" },
+  { id: "loanQuality", side: "financial", label: "Loan quality: delinquent loans (two months or more) to loans (%)", better: "lower", source: "NCUA call reports (5300)" },
+  { id: "capital", side: "financial", label: "Capital: net worth ratio (%)", better: "higher", source: "NCUA call reports (5300)" },
+];
+/** Every US credit-union quarter 2006 Q1 – 2014 Q4 (NCUA call reports): median and spread, as ORG_REF. */
+export const ORG_CU_REF: OrgRef = {
+  growth: { median: 2.69737, scale: 6.74055 },
+  efficiency: { median: 84.51577, scale: 15.07842 },
+  loanQuality: { median: 1.03839, scale: 1.34381 },
+  capital: { median: 12.13028, scale: 4.89751 },
+};
+/** US hospitals: no loan quality; growth, cost to revenue, and two readings of capital and liquidity (Medicare cost reports). */
+export const ORG_HOSPITAL_INPUTS: OrgInput[] = [
+  { id: "growth", side: "financial", label: "Growth: total revenue (net patient revenue plus other income), change over the year (%)", better: "higher", source: "CMS Medicare cost reports (HCRIS)" },
+  { id: "efficiency", side: "financial", label: "Efficiency: total operating expense to total revenue (%)", better: "lower", source: "CMS Medicare cost reports (HCRIS)" },
+  { id: "capital", side: "financial", label: "Capital: equity ratio, fund balances to total assets (%)", better: "higher", source: "CMS Medicare cost reports (HCRIS)" },
+  { id: "liquidity", side: "financial", label: "Liquidity: days cash on hand, cash and temporary investments over daily operating expense less depreciation", better: "higher", source: "CMS Medicare cost reports (HCRIS)" },
+];
+/** Every US hospital-year, fiscal years 2011–2018 (HCRIS): median and spread. */
+export const ORG_HOSPITAL_REF: OrgRef = {
+  growth: { median: 3.46346, scale: 7.98034 },
+  efficiency: { median: 95.69521, scale: 8.49057 },
+  capital: { median: 53.42454, scale: 33.94768 },
+  liquidity: { median: 24.11148, scale: 48.95961 },
+};
+export const ORG_SECTORS: Record<OrgSectorId, OrgSector> = {
+  "us-credit-unions": {
+    layer: "us-credit-unions", noun: "credit union", plural: "credit unions", cadence: "quarterly", inputs: ORG_CU_INPUTS, ref: ORG_CU_REF, refYears: "2006–2014",
+    // The 15th and 50th percentiles of surviving credit unions' readings, 2009–2014 failures' controls.
+    cuts: { weak: 32, healthy: 49 }, roll: 4,
+    plain: "Momentum only, from NCUA quarterly filings: growth, efficiency, delinquent loans and the net worth ratio, each read against one fixed reference.",
+    caveats: ["Failures are matched to the NCUA's records by name and state: the NCUA's list gives no charter numbers."],
+    test: { failures: 70, failedAt1: 60, from: 2015, to: 2026, auc1: 0.87, warning: 2, falseAlarm: 0.23, unit: "quarter" },
+  },
+  "us-hospitals": {
+    layer: "us-hospitals", noun: "hospital", plural: "hospitals", cadence: "yearly", inputs: ORG_HOSPITAL_INPUTS, ref: ORG_HOSPITAL_REF, refYears: "fiscal years 2011–2018",
+    // The 15th and 50th percentiles of surviving hospitals' readings, 2014–2019 closures' controls. Yearly readings: no rolling.
+    cuts: { weak: 31, healthy: 53 }, roll: 1,
+    plain: "Momentum only, from Medicare cost reports: revenue growth, cost to revenue, equity ratio and days cash on hand, each read against one fixed reference.",
+    caveats: ["Closures come from CMS termination records, which may still include some mergers.", "Cost reports are filed months after the year ends, so the figures arrive late."],
+    test: { failures: 137, failedAt1: 131, from: 2020, to: 2026, auc1: 0.79, warning: 1, falseAlarm: 0.18, unit: "year" },
+  },
+};
+export const isOrgSector = (id: string): id is OrgSectorId => id in ORG_SECTORS;
+
 /** Said wherever momentum is explained. */
 export const ORG_ENGAGEMENT_NOTE = "Staff engagement isn't public, so momentum is built from financial throughput and soundness.";
 /** Government agencies' Organisational Health, said plainly wherever it is shown. */
@@ -65,23 +137,28 @@ export const GOV_NOTE = "For government agencies this is a limited operational m
 export const ORG_NOTE = {
   operational: "Based on operational data only, so not directly comparable with scores that combine both sides. Financial measures aren't used for government agencies yet.",
   financial: "Based on financial data only, so not directly comparable with scores that combine both sides.",
+  momentum: "Momentum only (no complaints side), so not directly comparable with US banks' score, which adds complaints where the CFPB publishes them.",
 } as const;
 
 const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
-/** An input's value read against its fixed reference, 0–1, turned so that 1 is stronger (momentum) or more disordered (complaints). */
-export function scaled(id: OrgInputId, v: number, ref: Record<OrgInputId, { median: number; scale: number }> = ORG_REF): number | undefined {
-  if (!Number.isFinite(v) || (ORG_INPUTS.find((d) => d.id === id)!.log && v <= 0)) return undefined;
-  const r = ref[id], x = ORG_INPUTS.find((d) => d.id === id)!.log ? Math.log10(v) : v;
+/** An input's value read against its fixed reference, 0–1, turned so that 1 is stronger (momentum) or more disordered (complaints).
+ *  `inputs`: the sector's input map (ORG_INPUTS for US banks, ORG_SECTORS[…].inputs for the others). */
+export function scaled(id: OrgInputId, v: number, ref: OrgRef = ORG_REF, inputs: OrgInput[] = ORG_INPUTS): number | undefined {
+  const d = inputs.find((x) => x.id === id), r = ref[id];
+  if (!d || !r || !Number.isFinite(v) || (d.log && v <= 0)) return undefined;
+  const x = d.log ? Math.log10(v) : v;
   const p = 0.5 * (1 + erf(Math.max(-6, Math.min(6, (x - r.median) / r.scale)) / Math.SQRT2));
   if (id === "complaints") return p;   // more complaints, more disorder
-  return ORG_INPUTS.find((d) => d.id === id)!.better === "higher" ? p : 1 - p;
+  return d.better === "higher" ? p : 1 - p;
 }
-/** A bank's reading from its raw inputs (any may be missing). Null with fewer than ORG_MIN_FINANCIAL financial inputs. */
-export function orgScore(raw: Partial<Record<OrgInputId, number>>, ref = ORG_REF): { score: number | null; momentum?: number; disorder?: number } {
-  const m = ORG_INPUTS.filter((d) => d.side === "financial").map((d) => (raw[d.id] === undefined ? undefined : scaled(d.id, raw[d.id] as number, ref))).filter((x): x is number => Number.isFinite(x));
+/** An organisation's reading from its raw inputs (any may be missing). Null with fewer than ORG_MIN_FINANCIAL financial inputs.
+ *  The one definition for every sector: US banks with their defaults; credit unions and hospitals with their own input map
+ *  and reference (ORG_SECTORS), momentum alone. */
+export function orgScore(raw: Partial<Record<OrgInputId, number>>, ref: OrgRef = ORG_REF, inputs: OrgInput[] = ORG_INPUTS): { score: number | null; momentum?: number; disorder?: number } {
+  const m = inputs.filter((d) => d.side === "financial").map((d) => (raw[d.id] === undefined ? undefined : scaled(d.id, raw[d.id] as number, ref, inputs))).filter((x): x is number => Number.isFinite(x));
   if (m.length < ORG_MIN_FINANCIAL) return { score: null };
   const momentum = m.reduce((a, b) => a + b, 0) / m.length;
-  const disorder = raw.complaints === undefined ? undefined : scaled("complaints", raw.complaints, ref);
+  const disorder = raw.complaints === undefined || !inputs.some((d) => d.id === "complaints") ? undefined : scaled("complaints", raw.complaints, ref, inputs);
   if (disorder === undefined) return { score: Math.round(100 * momentum), momentum };
   const W = ORG_SIDE_WEIGHTS;
   return { score: Math.round((100 * (W.financial * momentum + W.operational * (1 - disorder))) / (W.financial + W.operational)), momentum, disorder };
@@ -107,9 +184,12 @@ export function emmScore(s: Partial<Record<"growth" | "efficiency" | "complaints
   return { score: Math.round(100 * (0.5 * mo + 0.5 * (1 - di))) };
 }
 
-/** A group's Organisational Health as Explore shows it: the momentum-minus-disorder median where Explore reads it (US banks), else the side the group has. */
-export interface OrgHealth { score: number | null; basis: "emm" | "financial" | "operational" | null; note?: string }
-export function orgHealthOf(emm: number | null | undefined, financial: number | null | undefined, operational: number | null | undefined): OrgHealth {
+/** A group's Organisational Health as Explore shows it: the momentum-minus-disorder median where Explore reads it (US banks), the
+ *  momentum-only median for credit unions and hospitals, else the side the group has. */
+export interface OrgHealth { score: number | null; basis: "emm" | "momentum" | "financial" | "operational" | null; note?: string }
+/** `sector`: a credit-union or hospital group, whose `emm` is its momentum-only reading (ORG_SECTORS), with its note. */
+export function orgHealthOf(emm: number | null | undefined, financial: number | null | undefined, operational: number | null | undefined, sector?: string): OrgHealth {
+  if (Number.isFinite(emm) && sector && isOrgSector(sector)) return { score: emm as number, basis: "momentum", note: `${ORG_SECTORS[sector].plain} ${ORG_NOTE.momentum}` };
   if (Number.isFinite(emm)) return { score: emm as number, basis: "emm" };
   if (Number.isFinite(financial)) return { score: financial as number, basis: "financial", note: ORG_NOTE.financial };
   if (Number.isFinite(operational)) return { score: operational as number, basis: "operational", note: ORG_NOTE.operational };
@@ -120,5 +200,5 @@ export function orgTogether(groups: { n: number; org: OrgHealth }[]) {
   const vis = groups.filter((g) => g.n > 0 && g.org.score !== null);
   const n = vis.reduce((t, g) => t + g.n, 0);
   const count = (b: OrgHealth["basis"]) => vis.filter((g) => g.org.basis === b).reduce((t, g) => t + g.n, 0);
-  return { score: n ? Math.round(vis.reduce((t, g) => t + g.n * (g.org.score as number), 0) / n) : null, n, emm: count("emm"), financialOnly: count("financial"), operationalOnly: count("operational") };
+  return { score: n ? Math.round(vis.reduce((t, g) => t + g.n * (g.org.score as number), 0) / n) : null, n, emm: count("emm"), momentum: count("momentum"), financialOnly: count("financial"), operationalOnly: count("operational") };
 }

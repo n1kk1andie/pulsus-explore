@@ -189,7 +189,7 @@ function d2At(cu, q) {
   const key = `${cu}|${q}`; if (dCache.has(key)) return dCache.get(key);
   if (q < FIRST) return null;
   const x = inputs(q);
-  const r = ORG.orgScore({ growth: x.growth.get(cu), efficiency: x.efficiency.get(cu), loanQuality: x.loanQuality.get(cu), capital: x.capital.get(cu) }, refShaped());
+  const r = ORG.orgScore({ growth: x.growth.get(cu), efficiency: x.efficiency.get(cu), loanQuality: x.loanQuality.get(cu), capital: x.capital.get(cu) }, refShaped(), ORG.ORG_CU_INPUTS);
   dCache.set(key, r.score); return r.score;
 }
 let CUTS = null;
@@ -231,6 +231,7 @@ log(`rows ${rows.length}`);
 const inCtl = rows.filter((r) => r.period === "in" && !r.failed);
 CUTS = [E.quant(inCtl.map((r) => r.d2), 0.15), E.quant(inCtl.map((r) => r.d2), 0.5)];
 for (const r of rows) r.state = stateOf(r.id, r.q);
+log(`reference (in sample): ${JSON.stringify(refOf())} · shipped ${JSON.stringify(ORG.ORG_CU_REF)} · cut points ${CUTS} · shipped ${JSON.stringify(ORG.ORG_SECTORS["us-credit-unions"].cuts)}`);
 const SCORES = {
   fin: { label: "Financial Health (as built)", get: (r) => r.fin },
   d2: { label: "D2: momentum (growth, efficiency, delinquency, net worth), stages", get: (r) => r.d2, staged: true },
@@ -240,7 +241,7 @@ const TH = Object.fromEntries(Object.entries(SCORES).map(([id, S]) => [id, E.qua
 const ev = E.evaluate(rows, SCORES, KS, WARN, TH);
 const report = {
   run: new Date().toISOString().slice(0, 10), quarters: [FIRST, LAST], split: SPLIT, controlsPerFailure: CONTROLS,
-  failures: { listed: events.length, byType: Object.fromEntries([...FAIL_TYPES].map((t) => [t, events.filter((e) => e.type === t).length])), matched: failures.length, creditUnions: FAILS.length, in: FAILS.filter((f) => f.date < SPLIT).length, out: FAILS.filter((f) => f.date >= SPLIT).length, unmatched: unmatched.length, ...ev.failures },
+  failures: { listed: events.length, matchedIn: FAILS.filter((f) => f.date < SPLIT).length, matchedOut: FAILS.filter((f) => f.date >= SPLIT).length, byType: Object.fromEntries([...FAIL_TYPES].map((t) => [t, events.filter((e) => e.type === t).length])), matched: failures.length, creditUnions: FAILS.length, in: FAILS.filter((f) => f.date < SPLIT).length, out: FAILS.filter((f) => f.date >= SPLIT).length, unmatched: unmatched.length, ...ev.failures },
   ref: refOf(), cuts: CUTS, thresholds: TH, byScore: ev.byScore,
   sources: [
     { what: "NCUA conservatorships and liquidations", url: LIST, licence: "US Government work (17 U.S.C. § 105), public domain" },

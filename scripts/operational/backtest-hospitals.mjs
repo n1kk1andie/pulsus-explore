@@ -144,7 +144,10 @@ function financialAt(ccn, y) {
 // ── (b) D2-style, reference fixed on fiscal years 2011–2018 ──
 const INPUTS = [{ id: "growth", better: "higher" }, { id: "efficiency", better: "lower" }, { id: "capital", better: "higher" }, { id: "liquidity", better: "higher" }];
 const REF = Object.fromEntries(INPUTS.map((d) => [d.id, E.refOfPool([...H.values()].flatMap((h) => Object.entries(h.d).filter(([y]) => y <= 2018).map(([, x]) => x[d.id])))]));
-const d2At = (ccn, y) => { const x = H.get(ccn)?.d[y]; return x ? E.d2Of(x, REF, INPUTS, 3) : null; };
+// The shipped score (lib/atlas/orgHealth.ts, orgScore) with the hospitals' input map; the reference derived here, in sample.
+if (JSON.stringify(INPUTS.map((d) => [d.id, d.better])) !== JSON.stringify(ORG.ORG_HOSPITAL_INPUTS.map((d) => [d.id, d.better]))) throw new Error("hospital inputs differ from the shipped map");
+log(`reference (in sample): ${JSON.stringify(REF)} · shipped ${JSON.stringify(ORG.ORG_HOSPITAL_REF)}`);
+const d2At = (ccn, y) => { const x = H.get(ccn)?.d[y]; return x ? ORG.orgScore(x, REF, ORG.ORG_HOSPITAL_INPUTS).score : null; };
 let CUTS = null;
 const OH_METRIC = [{ id: "oh", name: "Organisational Health", driver: "operations", good: 100, bad: 0 }];
 function stateOf(ccn, y) {
@@ -191,7 +194,7 @@ const TH = Object.fromEntries(Object.entries(SCORES).map(([id, S]) => [id, E.qua
 const ev = E.evaluate(rows, SCORES, KS, WARN, TH);
 const report = {
   run: new Date().toISOString().slice(0, 10), fiscalYears: [YEARS[0], YEARS.at(-1)], split: SPLIT, controlsPerClosure: CONTROLS,
-  closures: { terminationsSince2014: terms.filter((r) => r.TRMNTN_EXPRTN_DT >= FROM.replace(/-/g, "")).length, kept: CLOSED.length, in: CLOSED.filter((c) => c.date < SPLIT).length, out: CLOSED.filter((c) => c.date >= SPLIT).length, why, ...ev.failures },
+  closures: { terminationsSince2014: terms.filter((r) => r.TRMNTN_EXPRTN_DT >= FROM.replace(/-/g, "")).length, kept: CLOSED.length, keptIn: CLOSED.filter((c) => c.date < SPLIT).length, keptOut: CLOSED.filter((c) => c.date >= SPLIT).length, why, ...ev.failures },
   ref: REF, cuts: CUTS, thresholds: TH, byScore: ev.byScore,
   sources: [
     { what: "CMS Provider of Services File, Hospital & Non-Hospital Facilities, Q3 2026", url: BASE + POS, licence: "US Government work (17 U.S.C. § 105), public domain" },

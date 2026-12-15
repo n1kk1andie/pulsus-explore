@@ -10,7 +10,7 @@ import { AppTabs } from "../../components/calculators/AppNav";
 import Globe, { type GlobePlace } from "../../components/Globe";
 import "./technology.css";
 import PageLd from "../../components/PageLd";
-import { GOV_NOTE, ORG_TEST } from "../../lib/atlas/orgHealth";
+import { GOV_NOTE, ORG_SECTORS, ORG_TEST } from "../../lib/atlas/orgHealth";
 
 // How Pulsus Explore works: the public account of its data, score, checks and
 // privacy. Every figure on it is worked out from the layers at build time
@@ -322,6 +322,10 @@ export default function Technology() {
               </ul>
               <h3>How well it predicts</h3>
               <p>A separate question from whether the software works: does the score warn of trouble? Organisational Health for US banks was tested on {ORG_TEST.failures} US bank failures from {ORG_TEST.from} to {ORG_TEST.to} that were not used to set it up. One quarter before failure, a bank that later failed read lower than a similar surviving bank {Math.round(ORG_TEST.auc1 * 100)}% of the time; the score flagged them a median of {ORG_TEST.warning} quarters ahead; about {Math.round(ORG_TEST.falseAlarm * 100)}% of similar surviving banks were also flagged. A test on past failures says how the score has behaved, not how it will. <a href="/methodology#organisational">The test, in full →</a></p>
+              <p>The same test for the two sectors read on momentum alone, on failures not used to set it up, with warnings read from the score:</p>
+              <ul className="tk-checks">
+                {Object.values(ORG_SECTORS).map((S) => <li key={S.layer}>US {S.plural}: {S.test.failures} {S.layer === "us-hospitals" ? "closures" : "failures"}, {S.test.from}–{S.test.to}. One {S.test.unit} before, {Math.round(S.test.auc1 * 100)}% read lower than a similar survivor; flagged a median of {S.test.warning} {S.test.unit}{S.test.warning === 1 ? "" : "s"} ahead; about {Math.round(S.test.falseAlarm * 100)}% of similar survivors also flagged. {S.caveats.join(" ")}</li>)}
+              </ul>
             </section>
 
             <section id="privacy" aria-labelledby="privacy-h">

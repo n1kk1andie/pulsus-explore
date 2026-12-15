@@ -9,14 +9,8 @@
  "closures": {
   "terminationsSince2014": 1487,
   "kept": 340,
-  "in": {
-   "withRowAt1": 191,
-   "withAnyRow": 197
-  },
-  "out": {
-   "withRowAt1": 133,
-   "withAnyRow": 136
-  },
+  "keptIn": 203,
+  "keptOut": 137,
   "why": {
    "code 07 (left out)": 252,
    "kept: code 01": 310,
@@ -28,6 +22,14 @@
    "still filing after the date (left out)": 1,
    "kept: code 06": 5,
    "kept: code 03": 7
+  },
+  "in": {
+   "withRowAt1": 191,
+   "withAnyRow": 197
+  },
+  "out": {
+   "withRowAt1": 133,
+   "withAnyRow": 136
   },
   "all": {
    "withRowAt1": 324,

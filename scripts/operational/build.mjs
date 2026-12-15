@@ -33,6 +33,7 @@ const { SHOW_MIN } = await import("../../lib/atlas/bands.ts");
 const { ORG_STATES_SHOWN, ORG_ROLL, ORG_REF, stageMap } = await import("../../lib/atlas/orgHealth.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
+const OS = await import("./org-sectors.mjs");
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const RAW = join(ROOT, "data/operational/raw");
@@ -429,6 +430,8 @@ for (const k of Object.keys(usBanks.regions)) orgUs.regions[k] = orgGroup(usBank
 }
 orgUs.persistence = orgPersist;
 orgUs.history = { from: O.ORG_PERIODS[ORG_ROLL - 1], to: ORG_NOW, rolling: ORG_ROLL, buffer: H.OP_BUFFER };
+// US credit unions and hospitals: the same score, momentum alone, each with its own inputs and reference (org-sectors.mjs).
+orgUs.sectors = OS.buildSectors({ RAW, FETCH, ops: resolve(ops), engine, layers: Object.fromEntries(["us-credit-unions", "us-hospitals"].map((id) => [id, JSON.parse(readFileSync(join(ROOT, "lib/atlas/data", `${id}.json`), "utf8"))])) });
 
 // How steady the operating states are: of the banks with a state at both of two consecutive quarter ends, how many kept it
 // (the last four quarters). Published as counts, beside the method.
@@ -443,7 +446,7 @@ const history = {
 
 // ── write ──────────────────────────────────────────────────────────────────────
 const raw = {};
-for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE, O.REF_CFPB_FILE, O.REF_FDIC_FILE, O.PLACES_FILE]) raw[f] = sha(join(RAW, f));
+for (const f of [FCA_FILE, "fdic-banks-10bn.json", "cfpb-companies.json", "cfpb-aggregates.json", opFile, brFile, ...histFiles.filter((f) => f !== FCA_FILE), O.EFF_FILE, O.REF_CFPB_FILE, O.REF_FDIC_FILE, O.PLACES_FILE, OS.NCUA_FILE, OS.HCRIS_FILE]) raw[f] = sha(join(RAW, f));
 const built = new Date().toISOString().slice(0, 10);
 // Public: anonymous groups only. Each country's sectors, and "all", where complaints data covers some institutions.
 const groups = {};
