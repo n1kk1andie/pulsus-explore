@@ -359,7 +359,7 @@ export default function Technology() {
             <section id="fits" aria-labelledby="fits-h">
               <p className="tk-num">06</p>
               <h2 id="fits-h">Where it fits</h2>
-              <p>Explore is the free window: whole sectors, read from public data. Pulsus <span className="tk-red">Platform</span> reads an organisation from its own systems. Pulse shows its health and what needs attention today; Executive Intelligence adds the diagnosis, treatments, recovery and where it stands among these peers; Oversight Intelligence watches over many organisations at once.</p>
+              <p>Explore is the free window: whole sectors, read from public data. Pulsus <span className="tk-red">Platform</span> reads an organisation from its own systems. Pulse shows its health and what needs attention today; Executive Intelligence adds the diagnosis, treatments, recovery and where it stands among its peers; Oversight Intelligence watches over many organisations at once.</p>
               <div className="tk-cta">
                 <a className="tk-btn" href={`${ABOUT}/demo/?from=explore`}>Take a peek</a>
                 <a className="tk-btn ghost" href="/">Open Explore</a>

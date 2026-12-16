@@ -1327,7 +1327,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
         <dl className="xa-plans">
           <div><dt>Free</dt><dd>Explore, as you see it here. No account needed.</dd><dd className="xa-price">Free</dd></div>
           <div><dt>Pulse</dt><dd>Your organisation&apos;s health from its own data, and what needs attention today: the daily brief and alerts. One Pulse for everyone you share it with.</dd><dd className="xa-price">Contact us</dd></div>
-          <div><dt>Executive Intelligence</dt><dd>Pulse plus the deeper tools: the diagnosis, treatments, recovery and where you stand among these peers, with the Board Pack.</dd><dd className="xa-price">Contact us</dd></div>
+          <div><dt>Executive Intelligence</dt><dd>Pulse plus the deeper tools: the diagnosis, treatments, recovery and where you stand among your peers, with the Board Pack.</dd><dd className="xa-price">Contact us</dd></div>
           <div><dt>Oversight Intelligence</dt><dd>For those who watch over many organisations at once.</dd><dd className="xa-price">Contact us</dd></div>
         </dl>
         <div className="xa-btns"><a className="xa-btn ghost" href={`${PLATFORM}/signup?product=platform`}>Start a 14-day trial</a></div>
@@ -1335,7 +1335,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
       </section>
       <section className="xa-panel">
         <h2 className="xa-h2">Take a Peek</h2>
-        <p>See Pulsus <span className="xa-red">Platform</span> with a fictional organisation, Meridian Society: every screen, before you sign up.</p>
+        <p>See Pulsus <span className="xa-red">Platform</span> with fictional organisations, such as Meridian Financial Group: every screen, before you sign up.</p>
         <div className="xa-btns"><a className="xa-btn" href={`${ABOUT}/demo/?from=explore`}>Take a peek</a></div>
       </section>
       <section className="xa-panel xa-ab-row">
