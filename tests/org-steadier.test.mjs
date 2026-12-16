@@ -16,7 +16,7 @@ const ops = JSON.parse(src("lib/atlas/data/operational.json"));
 const CU = O.ORG_SECTORS["us-credit-unions"], HO = O.ORG_SECTORS["us-hospitals"];
 
 test("the version and the shared constants", () => {
-  assert.equal(O.ORG_METHOD_VERSION, "D2-2026-12d");
+  assert.equal(O.ORG_METHOD_VERSION, "D2-2026-12e");
   assert.deepEqual(O.ORG_STAGE_FLOOR, {
     "us-banks": { drift: 30, decay: 25, exit: 0 }, "us-credit-unions": { drift: 28, decay: 22, exit: 5 }, "us-hospitals": { drift: 30, decay: 25, exit: 0 },
   });
@@ -166,7 +166,14 @@ test("hospital stages stay hidden: the switch is off, and no hospital stage is i
 
 test("US banks are unchanged: their readings, stages and figures are byte-identical to 12c's", () => {
   const { sectors, ...bank } = ops.org;
-  const h = (x) => createHash("sha256").update(JSON.stringify(x)).digest("hex");
+  // Method D2-2026-12e renamed only the fifth stage's key (Turnaround → Renewal; lib/atlas/stages.ts): hashed with the
+  // old key back in its old place, the figures are still byte-identical.
+  const OLD = ["Growth", "Steady", "Turnaround", "Drift", "Distress"];
+  const legacy = (x) => Array.isArray(x) ? x.map(legacy) : x && typeof x === "object"
+    ? ("Renewal" in x && Object.keys(x).every((k) => k === "Renewal" || OLD.includes(k)) ? Object.fromEntries(OLD.filter((k) => (k === "Turnaround" ? "Renewal" : k) in x).map((k) => [k, x[k === "Turnaround" ? "Renewal" : k]]))
+      : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, legacy(v)])))
+    : x;
+  const h = (x) => createHash("sha256").update(JSON.stringify(legacy(x))).digest("hex");
   assert.equal(h(bank), "a5f99f0dad6f3340e6c444574eb0086781d957d9f96ffcc75df653b0fe7dcc6a", "operational.json org (US banks)");
   assert.equal(h(ops.usBanks), "35aad4871f2bfa37012d8d6c4bf027efebf2c5a87bcf311127fe942adfc76306", "operational.json usBanks");
   assert.equal(h(ops.groups), "b51aa92f8b64ec1604a6d9a24b13701dba45255352714fb3e801b89b2121ec27", "operational.json groups");

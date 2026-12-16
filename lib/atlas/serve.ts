@@ -23,6 +23,7 @@ import type { OpsPublic } from "./operational";
 import { withLimited, type AtlasLayer } from "./layers";
 import { LAYERS } from "./catalog";
 import { exploreAt, type ExploreData } from "./explore";
+import { normStageData } from "./stages";
 
 const BY_ID: Record<string, unknown> = {
   "us-banks": usBanks, "eu-banks": euBanks, "co-banks": coBanks, "br-banks": brBanks, "br-credit-coops": brCreditCoops,
@@ -31,11 +32,13 @@ const BY_ID: Record<string, unknown> = {
 };
 
 // Groups of 10–19 are opened here, on the server, as limited samples; 1–9 keep only their count.
-export const ALL_LAYERS: AtlasLayer[] = LAYERS.map((d) => BY_ID[d.id] as AtlasLayer).filter(Boolean).map(withLimited);
+// Stage keys are read through normStageData: the layers are synced from Pulsus Ops, which may still write the fifth stage's
+// old key ("Turnaround"); Explore reads it as "Renewal" (lib/atlas/stages.ts).
+export const ALL_LAYERS: AtlasLayer[] = LAYERS.map((d) => normStageData(BY_ID[d.id] as AtlasLayer)).filter(Boolean).map(withLimited);
 
 /** Everyone gets everything: Explore is free and needs no account. */
 export const exploreData = (): ExploreData => exploreAt(ALL_LAYERS, "full");
 
 /** Operational Health: anonymous medians only, by country and sector, and US banks by state; and US banks' Organisational
  *  Health (momentum minus disorder) as medians and state counts by place. No institution is named. */
-export const opsData = () => { const o = operational as unknown as OpsPublic; return { built: o.built, groups: o.groups, usBanks: o.usBanks, org: o.org }; };
+export const opsData = () => { const o = normStageData(operational as unknown as OpsPublic); return { built: o.built, groups: o.groups, usBanks: o.usBanks, org: o.org }; };

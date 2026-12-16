@@ -1,4 +1,4 @@
-// Health (D2): momentum (growth, efficiency, loan quality, capital) minus disorder (complaints, where
+// Organisational Health (D2): momentum (growth, efficiency, loan quality, capital) minus disorder (complaints, where
 // present), each input read against one fixed 2006–2014 reference, the two sides with equal weight; stages from the
 // rolling four-quarter average with weak below 31 and healthy from 50. One definition, shared with the back-test.
 // Public Explore names no institution: only medians, lines and stage counts by place.
@@ -60,7 +60,7 @@ test("map and card agree for US banks: the layer the map colours carries the sam
     assert.equal(l.regions[k].n, g.n, k);
     assert.equal(l.regions[k].fin, usBanks.regions[k]?.hidden ? undefined : usBanks.regions[k]?.ohi, `${k}: the financial score kept beside it`);
   }
-  // Layers without Health figures are unchanged (US credit unions and hospitals have theirs: tests/org-sectors.test.mjs).
+  // Layers without Organisational Health figures are unchanged (US credit unions and hospitals have theirs: tests/org-sectors.test.mjs).
   const eu = JSON.parse(src("lib/atlas/data/eu-banks.json"));
   assert.equal(withOrgHealth(eu, ops.org), eu);
   // The card reads the same figure: orgAt (lib/atlas/cards.ts, orgAtOf, which the map, share pages and embeds all call)
@@ -80,13 +80,13 @@ test("one side only: that side alone, with the note", () => {
 
 test("the front page and the method page: the tagline, the parts shown separately, the notes, the plain test sentence", () => {
   const app = src("components/MapApp.tsx"), meth = src("components/readmore/Methodology.tsx");
-  assert.match(app, /<small className="xa-what">Organisations&apos; health\. Measured\.<\/small>/);
+  assert.match(app, /<small className="xa-what">Organisational health\. Measured\.<\/small>/);
   assert.match(app, /const orgNow = orgMix\(data\.layers, ops\.org, null\);/);
   assert.match(app, /<h3><button type="button" className="xa-fc-go xa-fc-stretch" onClick=\{\(\) => goLens\("fin"\)\}>Financial Health</);
   assert.match(app, /<dt>Financial Health<\/dt>/);
   assert.match(app, /\{ORG_ENGAGEMENT_NOTE\}/);
   assert.equal(O.ORG_ENGAGEMENT_NOTE, "Staff engagement isn't public, so momentum is built from financial throughput and soundness.");
-  assert.match(meth, /\{ id: "organisational", title: <>Health: momentum minus disorder<\/>/);
+  assert.match(meth, /\{ id: "organisational", title: <>Organisational Health: momentum minus disorder<\/>/);
   assert.match(meth, /that were not used to set it up/);
   assert.deepEqual({ ...O.ORG_TEST }, { failures: 45, failedAt1: 38, from: 2015, to: 2026, auc1: 0.89, warning: 8, falseAlarm: 0.12 });
   for (const f of ["components/MapApp.tsx", "components/Ops.tsx", "components/readmore/Methodology.tsx", "app/technology/page.tsx", "lib/atlas/orgHealth.ts", "lib/atlas/orgLayer.ts"]) {

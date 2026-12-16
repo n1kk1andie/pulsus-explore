@@ -1,5 +1,5 @@
 // What each place and sector card shows, by its follow key ("us-banks:tx"): the card's title, the period, the
-// Health median (the figure on the map and the card), the stage most of its organisations are
+// Organisational Health median (the figure on the map and the card), the stage most of its organisations are
 // in (Explore's display name), and how many organisations it describes. Medians and counts only, all public.
 //
 // The published file /data/cards.json (built at build time), which Pulsus Platform reads to check follow keys and
@@ -10,6 +10,7 @@ import type { AtlasLayer } from "./atlas/layers";
 import { isCountryTotals } from "./atlas/layers";
 import type { OrgPublic } from "./atlas/operational";
 import { allCards, cardCtx, cardSummary, STAGE_LABEL } from "./atlas/cards";
+import { legacyStage, stageLabel } from "./atlas/stages";
 
 export const CARDS_VERSION = 1;
 /** Explore's names for the engine's stage keys. */
@@ -21,10 +22,14 @@ export interface Card {
   /** The layer's latest period ("2026-09"), and as the card writes it ("Q3 2026", "FY2025"). */
   period: string;
   periodLabel: string;
-  /** The Health median the card shows, 0 to 100. */
+  /** The Organisational Health median the card shows, 0 to 100. */
   score: number;
-  /** The stage most of its organisations are in: the engine's key and Explore's name; null when none is known. */
+  /** The stage most of its organisations are in, as its key and Explore's name; null when none is known.
+   *  `stageKey`: the key from method D2-2026-12e ("Growth", "Steady", "Drift", "Distress", "Renewal").
+   *  `stageId`: the key as it was before ("Turnaround" where stageKey is "Renewal"; the others the same), kept unchanged
+   *  for a transition period so readers of the old field keep working. New readers use stageKey. */
   stageId: string | null;
+  stageKey: string | null;
   stage: string | null;
   /** How many organisations the median describes. */
   n: number;
@@ -44,7 +49,7 @@ export function cardsOf(raw: AtlasLayer[], org: OrgPublic | undefined, countryNa
     if (!own.has(r.layerId)) continue;
     const s = cardSummary(c, r, countryName);
     if (!s || s.score === null) continue;
-    cards[s.key] = { label: s.label, period: s.period, periodLabel: s.when, score: s.score, stageId: s.stageId, stage: s.stageId ? STAGE_NAME[s.stageId] ?? s.stageId : null, n: s.n };
+    cards[s.key] = { label: s.label, period: s.period, periodLabel: s.when, score: s.score, stageId: legacyStage(s.stageId), stageKey: s.stageId, stage: s.stageId ? stageLabel(s.stageId) : null, n: s.n };
   }
   return { version: CARDS_VERSION, built, periods, cards };
 }

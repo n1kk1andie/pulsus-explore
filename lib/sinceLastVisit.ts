@@ -3,7 +3,10 @@
 // On a return after a new quarter: a banner ("Updated with Q4 2026 since your last visit") and a
 // "changed" badge on each card whose stage changed or whose score moved CHANGE_STEP or more, with the
 // old and new values. "Mark as seen" takes today's figures as the new starting point. Pure apart from
-// the storage passed in, so it is tested directly.
+// the storage passed in, so it is tested directly. A stage saved under its old key ("Turnaround", before method
+// D2-2026-12e) reads as its new one ("Renewal"): the saved data is mapped on read, not rewritten.
+
+import { normStage, topStage } from "./atlas/stages";
 
 export const SEEN_KEY = "pz-seen";
 export const CHANGE_STEP = 3;
@@ -22,7 +25,7 @@ export function readSeen(s: Store): Seen {
     const v = JSON.parse(s?.getItem(SEEN_KEY) || "null") as Partial<Seen> | null;
     if (!v || typeof v !== "object") return empty();
     const cards: Record<string, CardFigure> = {};
-    for (const [k, f] of Object.entries(v.cards ?? {})) if (isFig(f)) cards[k] = { score: typeof f.score === "number" ? f.score : null, stage: typeof f.stage === "string" ? f.stage : null, period: f.period };
+    for (const [k, f] of Object.entries(v.cards ?? {})) if (isFig(f)) cards[k] = { score: typeof f.score === "number" ? f.score : null, stage: typeof f.stage === "string" ? normStage(f.stage) : null, period: f.period };
     return { period: typeof v.period === "string" ? v.period : null, cards };
   } catch { return empty(); }
 }
@@ -32,15 +35,9 @@ export function writeSeen(s: Store, v: Seen): void {
   try { s?.setItem(SEEN_KEY, JSON.stringify({ period: v.period, cards })); } catch { /* this visit only */ }
 }
 
-/** The stage most of a group's organisations are in, from the counts a card shows. Ties go by this fixed order of engine
- *  keys, the same as lib/atlas/cards.ts topStage, so no stage changes; it is not the order stages are listed in. */
-const ORDER = ["Growth", "Steady", "Turnaround", "Drift", "Distress"];
-export function stageOf(states: Record<string, number> | undefined): string | null {
-  if (!states) return null;
-  let best: string | null = null, n = 0;
-  for (const id of ORDER) if ((states[id] ?? 0) > n) { best = id; n = states[id]; }
-  return best;
-}
+/** The stage most of a group's organisations are in, from the counts a card shows (old or new keys), the same as the
+ *  cards (lib/atlas/stages.ts topStage, ties in STAGE_TIE_ORDER), so no stage changes. */
+export const stageOf = (states: Record<string, number> | undefined): string | null => topStage(states);
 
 /** The first visit sets the period; later visits keep the old one until "Mark as seen", so the banner can show. */
 export function startVisit(seen: Seen, latest: string): { seen: Seen; newPeriod: string | null } {
@@ -60,7 +57,7 @@ export function noteCard(seen: Seen, key: string, now: CardFigure): Seen {
 /** What changed for a card since it was last seen, or null. */
 export function changeOf(was: CardFigure | undefined, now: CardFigure): Change | null {
   if (!was || was.period >= now.period) return null;
-  const stageChanged = !!was.stage && !!now.stage && was.stage !== now.stage;
+  const stageChanged = !!was.stage && !!now.stage && normStage(was.stage) !== normStage(now.stage);
   const scoreMoved = was.score !== null && now.score !== null && Math.abs(now.score - was.score) >= CHANGE_STEP;
   return stageChanged || scoreMoved ? { from: was, to: now, stageChanged, scoreMoved } : null;
 }

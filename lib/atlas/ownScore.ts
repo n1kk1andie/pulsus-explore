@@ -53,7 +53,7 @@ export function readQuarter(v: QuarterInput): QuarterRead {
 }
 
 export interface OwnReading { score: number; momentum: number; disorder?: number; parts: Partial<Record<OrgInputId, number>>; reads: { id: OrgInputId; value: number; reading: number }[] }
-/** A quarter's Health with its two sides and what each input adds: orgScore and orgParts, unchanged. */
+/** A quarter's Organisational Health with its two sides and what each input adds: orgScore and orgParts, unchanged. */
 export function ownReading(raw: Partial<Record<OrgInputId, number>>): OwnReading | null {
   const r = orgScore(raw), parts = orgParts(raw);
   if (r.score === null || !parts || r.momentum === undefined) return null;

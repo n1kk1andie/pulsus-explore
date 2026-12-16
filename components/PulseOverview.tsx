@@ -3,7 +3,7 @@
 //   Heartbeat  the overall median, five years of quarters, drawn as a pulse line.
 //   Shapes     every organisation in each sector, as the shape of its scores (0–100).
 //   Matrix     sector by region: one tile per pair, with the rows' and columns' medians.
-// Every figure is Health. No institution is named: the shapes are
+// Every figure is Organisational Health. No institution is named: the shapes are
 // built from anonymous score lists, and every tile is a median.
 import React, { useEffect, useRef, useState } from "react";
 import { shadeText } from "./Ops";
@@ -57,7 +57,7 @@ export function moveLine(points: Beat[]): string {
 
 /** The line, quarter by quarter. Hover or tap it, or focus it and use the arrow keys, to read each quarter's value and
  *  count in the line under it (which keeps its place, so nothing moves). */
-export function Heartbeat({ points, shade, label = "Health" }: { points: Beat[]; shade: Shade; label?: string }) {
+export function Heartbeat({ points, shade, label = "Organisational Health" }: { points: Beat[]; shade: Shade; label?: string }) {
   const [ref, seen] = useSeen<SVGSVGElement>();
   const [narrow, setNarrow] = useState(false);
   const [at, setAt] = useState<number | null>(null);
@@ -205,7 +205,7 @@ export function Matrix({ m, shade, icon, onPick }: { m: MatrixData; shade: Shade
       : <span key={key} role="cell" className={`xa-mx-c${strong ? " is-total" : ""}`} style={style} aria-label={aria}>{body}</span>;
   };
   return (
-    <div ref={ref} className={`xa-mx${seen ? " is-on" : ""}`} style={{ "--cols": m.cols.length } as React.CSSProperties} role="table" aria-label="Median Health by region and sector">
+    <div ref={ref} className={`xa-mx${seen ? " is-on" : ""}`} style={{ "--cols": m.cols.length } as React.CSSProperties} role="table" aria-label="Median Organisational Health by region and sector">
       <div className="xa-mx-r is-head" role="row">
         <span role="columnheader" className="xa-mx-l" />
         {m.cols.map((c) => <span key={c.id} role="columnheader" className="xa-mx-h">{icon(c.icon)}<span>{c.label}</span></span>)}

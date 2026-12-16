@@ -40,7 +40,7 @@ test("states only where there are 3 years or more of readings, never on country 
 });
 
 test("the states card names no organisation and makes no patent claim", () => {
-  // One States component, shared by Health's cards and Operational Health's.
+  // One States component, shared by Organisational Health's cards and Operational Health's.
   const card = readFileSync(new URL("../components/States.tsx", import.meta.url), "utf8");
   for (const f of ["MapApp.tsx", "Ops.tsx"]) assert.match(readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8"), /import \{ States[ ,}]/, f);
   assert.ok(card.includes("no organisation is named"));
@@ -49,8 +49,8 @@ test("the states card names no organisation and makes no patent claim", () => {
 
 test("Explore shows the stages as Growth, Stability, Drift, Strain (Decay) and Renewal, in that cycle order, from ONE label map", async () => {
   const S = await import("../lib/atlas/stages.ts");
-  assert.deepEqual([...S.STAGE_KEYS], ["Growth", "Steady", "Drift", "Distress", "Turnaround"]);
-  assert.deepEqual(S.STAGE_KEYS.map((k) => [k, S.stageLabel(k)]), [["Growth", "Growth"], ["Steady", "Stability"], ["Drift", "Drift"], ["Distress", "Strain (Decay)"], ["Turnaround", "Renewal"]]);
+  assert.deepEqual([...S.STAGE_KEYS], ["Growth", "Steady", "Drift", "Distress", "Renewal"]);
+  assert.deepEqual(S.STAGE_KEYS.map((k) => [k, S.stageLabel(k)]), [["Growth", "Growth"], ["Steady", "Stability"], ["Drift", "Drift"], ["Distress", "Strain (Decay)"], ["Renewal", "Renewal"]]);
   assert.equal(S.STAGE_CYCLE, "Growth → Stability → Drift → Strain (Decay) → Renewal ↺");
   const card = readFileSync(new URL("../components/States.tsx", import.meta.url), "utf8");
   assert.match(card, /STAGE_KEYS\.map\(\(id\) => \(\{ id, label: stageLabel\(id\)/);

@@ -135,7 +135,7 @@ test("screenshots: why it moved, search, share, embed (phone, 2×)", { skip: !SH
   const lb = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks"] });
   const c2 = await lb.newContext(PHONE);
   const other = BASE.includes("localhost") ? BASE.replace("localhost", "127.0.0.1") : BASE.replace("127.0.0.1", "localhost");
-  const frame = (t) => `<iframe src="${BASE}/embed/us-tx-banks${t === "dark" ? "?theme=dark" : ""}" title="Texas: banks: Health, Pulsus Explore" width="320" height="220" style="border:0;max-width:100%" loading="lazy"></iframe>`;
+  const frame = (t) => `<iframe src="${BASE}/embed/us-tx-banks${t === "dark" ? "?theme=dark" : ""}" title="Texas: banks: Organisational Health, Pulsus Explore" width="320" height="220" style="border:0;max-width:100%" loading="lazy"></iframe>`;
   await c2.route(`${other}/__site`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><meta name="viewport" content="width=device-width"><body style="font:16px system-ui;margin:16px;background:#f4f4f6"><h1 style="font-size:20px">A site's page</h1><p>Light:</p>${frame("light")}<p>Dark (?theme=dark):</p>${frame("dark")}</body>` }));
   const p2 = await c2.newPage();
   await p2.goto(`${other}/__site`); await p2.waitForTimeout(2000);

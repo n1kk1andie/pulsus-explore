@@ -1,5 +1,5 @@
 // Operational Health's life states (shown as Growth, Stability, Drift, Strain (Decay), Renewal; keyed by the engine's names) and outlook: read by the
-// same engine as Health from each institution's own run of Operational Health scores, kept
+// same engine as Organisational Health from each institution's own run of Operational Health scores, kept
 // per basis (complaints data; operating signals), never blended, counts only, never for a group under 20.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import { register } from "node:module";
 register("./helpers/resolve-ts.mjs", import.meta.url);
 const { readXlsx } = await import("../scripts/operational/xlsx.mjs");
 
-const STATES = ["Growth", "Steady", "Turnaround", "Drift", "Distress"];
+const STATES = ["Growth", "Steady", "Renewal", "Drift", "Distress"];
 const MIN = 20;
 const root = new URL("../", import.meta.url);
 const ops = JSON.parse(readFileSync(new URL("lib/atlas/data/operational.json", root), "utf8"));

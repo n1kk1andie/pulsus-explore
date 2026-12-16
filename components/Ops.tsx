@@ -24,7 +24,7 @@ export const OP_PLAIN = "Operating signals show how a bank is run (its staffing,
 export const fmtOp = (id: OpIndicatorId, v: number, astempm?: number) =>
   id === "ape" ? `${v.toFixed(2)}× its size band's median${astempm !== undefined ? ` ($${astempm.toFixed(2)}m per employee)` : ""}` : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
 
-/** The same continuous scale as Health: red at 0, amber at 50, green at 100. */
+/** The same continuous scale as Organisational Health: red at 0, amber at 50, green at 100. */
 export const shade = (v: number) => {
   const x = Math.max(0, Math.min(100, v));
   return x <= 50 ? `color-mix(in oklab, var(--watch) ${x * 2}%, var(--bad))` : `color-mix(in oklab, var(--good) ${(x - 50) * 2}%, var(--watch))`;
@@ -96,7 +96,7 @@ export const FROM_C = "each bank's own run of complaints data", FROM_O = "each b
  *  (lib/atlas/operational.ts, OP_ROLL and OP_BUFFER); the build prints how many keep their state, and /methodology shows it. */
 export const OP_STATES_CAVEAT = `Operating stages use a rolling four-quarter average of each signal, and a bank's stage changes only when its score moves at least ${OP_BUFFER} points past the boundary. Most banks read high on operating signals: here Growth means a bank back towards its usual level, not a bank expanding.`;
 /** Where they stand on one basis, never blended with the other: the life states the engine reads from each
- *  institution's own run of Operational Health scores (as Health's), counts only. With a figure
+ *  institution's own run of Operational Health scores (as Organisational Health's), counts only. With a figure
  *  but under 20 with three years of readings, one quiet line says so; with no figure, nothing. */
 export function BasisStates({ basis, many, from, cadence = "quarterly", shown, caveat }: { basis: BasisFigure | null | undefined; many: string; from: string; cadence?: Cadence; shown?: string; caveat?: string }) {
   const label = shown ?? "";
@@ -165,7 +165,7 @@ export function HowOps() {
       <p><b>Complaints</b>, from complaints data that regulators publish by firm, weighted {INDICATORS.map((d) => `${d.label.toLowerCase()} ${d.weight}`).join(", ")}. When an indicator is not published for an institution, its weight is shared among the others (scam reimbursement has no free per-firm source yet, so every complaints reading today is {Math.round(INDICATORS[0].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% complaint rate and {Math.round(INDICATORS[1].weight / (INDICATORS[0].weight + INDICATORS[1].weight) * 100)}% timeliness). It needs at least {MIN_COMPLAINTS} complaints in the period. {UPHELD_LABEL} is shown beside UK medians but is not part of the score: a firm that rejects more complaints would otherwise score higher.</p>
       <p><b>Operating signals, from regulatory filings</b> (US banks only, from FDIC call reports): {OP_INDICATORS.map((d) => d.label.toLowerCase()).join("; ")}, equal weights, at least {MIN_OP_INDICATORS} of the {OP_INDICATORS.length}. {OP_PLAIN}</p>
       <p>A bank with both is read {GROUP_WEIGHTS.complaints}% on complaints and {GROUP_WEIGHTS.operating}% on operating signals; a bank with only one group is read on that group alone. {SAME_COUNTRY}</p>
-      <p>A median needs at least {SHOW_MIN} scored institutions, and is labelled with how many it describes ({SHOW_MIN} to {OPS_MIN_GROUP - 1}: a limited sample); any comparison needs at least {OPS_MIN_GROUP}. The score itself is not placed into bands or categories. For US banks, complaints also make up the disorder side of Health.</p>
+      <p>A median needs at least {SHOW_MIN} scored institutions, and is labelled with how many it describes ({SHOW_MIN} to {OPS_MIN_GROUP - 1}: a limited sample); any comparison needs at least {OPS_MIN_GROUP}. The score itself is not placed into bands or categories. For US banks, complaints also make up the disorder side of Organisational Health.</p>
       <p><a href="/methodology">The full method, its levels and its sources →</a></p>
     </details>
   );

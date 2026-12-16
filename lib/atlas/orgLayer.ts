@@ -1,12 +1,13 @@
-// US banks, credit unions and hospitals on the map and in the cards follow Health (lib/atlas/orgHealth.ts):
-// their layers' groups take the Health medians, line and stages (US banks: momentum minus disorder; credit
+// US banks, credit unions and hospitals on the map and in the cards follow Organisational Health (lib/atlas/orgHealth.ts):
+// their layers' groups take the Organisational Health medians, line and stages (US banks: momentum minus disorder; credit
 // unions and hospitals: momentum alone, org.sectors), and keep the financial score beside them (`fin`), so the map, the
 // directory and the cards all show the same figure for a place. Pure, so it is tested directly.
 import type { AtlasGroup, AtlasLayer } from "./layers";
 import { valueAt } from "./allSectors";
 import type { OrgFigure, OrgPublic } from "./operational";
+import { normStage } from "./stages";
 
-/** The Health figures read for a layer: US banks' (org itself), or a credit-union or hospital layer's
+/** The Organisational Health figures read for a layer: US banks' (org itself), or a credit-union or hospital layer's
  *  (org.sectors); none for any other layer. */
 export function orgFor(org: OrgPublic | undefined, layer: string): { national: OrgFigure; regions: Record<string, OrgFigure> } | undefined {
   if (!org) return undefined;
@@ -15,7 +16,7 @@ export function orgFor(org: OrgPublic | undefined, layer: string): { national: O
 }
 
 type OrgGroup = OrgFigure;
-/** One group: Health's figure, line and stages, and the financial score kept as `fin`. */
+/** One group: Organisational Health's figure, line and stages, and the financial score kept as `fin`. */
 export function orgGroupOf(g: AtlasGroup | undefined, o: OrgGroup | undefined): AtlasGroup {
   const fin = g && !g.hidden ? g.ohi : undefined;
   if (!o) return { ...(g ?? { n: 0 }), hidden: true, ohi: undefined, trend: undefined, states: undefined, outlook: undefined, ...(fin !== undefined ? { fin } : {}) };
@@ -28,7 +29,7 @@ export function orgGroupOf(g: AtlasGroup | undefined, o: OrgGroup | undefined): 
     ...(fin !== undefined ? { fin } : {}),
   };
 }
-/** The us-banks, us-credit-unions and us-hospitals layers read as Health; any other layer unchanged. */
+/** The us-banks, us-credit-unions and us-hospitals layers read as Organisational Health; any other layer unchanged. */
 export function withOrgHealth(l: AtlasLayer, org: OrgPublic | undefined): AtlasLayer {
   const o = orgFor(org, l.layer);
   if (!o) return l;
@@ -46,7 +47,7 @@ export type LensId = (typeof LENSES)[number]["id"];
 export const lensFromSearch = (search: string): LensId => { const p = new URLSearchParams(search).get("lens"); return LENSES.find((x) => x.param && x.param === p)?.id ?? "ohi"; };
 /** What a group shows in the Financial lens when the current method uses no financial measures for it (government agencies). */
 export const NO_FINANCIAL = "Financial measures aren't used for government agencies yet.";
-/** A layer as the Financial lens reads it: its published financial score (as built, before Health); a layer
+/** A layer as the Financial lens reads it: its published financial score (as built, before Organisational Health); a layer
  *  read from operational measures (evidence other than "financial") has no financial score, so every group is greyed. */
 export function financialView(l: AtlasLayer, evidence: string): AtlasLayer {
   if (evidence === "financial") return l;
@@ -54,9 +55,9 @@ export function financialView(l: AtlasLayer, evidence: string): AtlasLayer {
   return { ...l, national: grey(l.national), regions: Object.fromEntries(Object.entries(l.regions).map(([k, g]) => [k, grey(g)])), ...(l.states ? { states: Object.fromEntries(Object.entries(l.states).map(([k, g]) => [k, grey(g)])) } : {}) };
 }
 
-/** The front page's Health, mixed as the headline is: US banks on momentum minus disorder (their median),
+/** The front page's Organisational Health, mixed as the headline is: US banks on momentum minus disorder (their median),
  *  credit unions and hospitals on momentum alone, every other group on the side it has, each weighted by its number of organisations. `at`: a quarter (YYYY-MM), read
- *  from each group's own line (US banks' line is Health's, lib/atlas/orgLayer.ts); null: today. */
+ *  from each group's own line (US banks' line is Organisational Health's, lib/atlas/orgLayer.ts); null: today. */
 export function orgMix(raw: AtlasLayer[], org: OrgPublic | undefined, at: string | null): { score: number | null; n: number } {
   let n = 0, t = 0;
   for (const l0 of raw) {
@@ -75,7 +76,7 @@ export function orgMix(raw: AtlasLayer[], org: OrgPublic | undefined, at: string
   }
   return { score: n ? Math.round(t / n) : null, n };
 }
-/** Health quarter by quarter for the front page's line: from the first quarter US banks have a reading, to
+/** Organisational Health quarter by quarter for the front page's line: from the first quarter US banks have a reading, to
  *  today, whose point is the headline itself (orgMix with at null). */
 export function orgSeries(raw: AtlasLayer[], org: OrgPublic | undefined): { period: string; v: number; n: number }[] {
   const us = org?.national.trend?.filter((x) => x.median !== null).map((x) => x.period) ?? [];
@@ -86,7 +87,7 @@ export function orgSeries(raw: AtlasLayer[], org: OrgPublic | undefined): { peri
 }
 
 /** The front page's stages: how many organisations sit in each stage, mixed as the headline is. US banks, credit unions
- *  and hospitals carry their Health stages; every other group the stages of its own side's scores, where it has them (each one read
+ *  and hospitals carry their Organisational Health stages; every other group the stages of its own side's scores, where it has them (each one read
  *  from the organisation's own run of scores). Groups with no stage for each organisation (too short a history, or a
  *  country-level reading) are left out, never filled in; `n` says how many organisations the shares cover. */
 export function stageMix(raw: AtlasLayer[], org: OrgPublic | undefined): { n: number; counts: Record<string, number> } {
@@ -97,7 +98,7 @@ export function stageMix(raw: AtlasLayer[], org: OrgPublic | undefined): { n: nu
     const of = orgFor(org, l.layer);
     const st = of ? of.national.life?.states : l.national.states;
     if (!st) continue;
-    for (const [k, v] of Object.entries(st)) { counts[k] = (counts[k] ?? 0) + v; n += v; }
+    for (const [k0, v] of Object.entries(st)) { const k = normStage(k0); counts[k] = (counts[k] ?? 0) + v; n += v; }
   }
   return { n, counts };
 }

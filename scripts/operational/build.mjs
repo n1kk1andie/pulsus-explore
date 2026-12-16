@@ -30,6 +30,7 @@ register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { cfpbIndicators, fcaIndicators, scoreOf, opsGroup, opIndicators, MIN_COMPLAINTS, US_TIMELY_RANGE, US_TIMELY_PERCENTILES, OP_INDICATORS, INDICATORS, GROUP_WEIGHTS, MIN_OP_INDICATORS, OP_SOURCE, OPS_SOURCES } = await import("../../lib/atlas/operational.ts");
 import { gzipSync } from "node:zlib";
 const { SHOW_MIN, RANK_MIN } = await import("../../lib/atlas/bands.ts");
+const { STAGE_KEYS } = await import("../../lib/atlas/stages.ts");
 const { ORG_STATES_SHOWN, ORG_ROLL, ORG_REF, stageMap, flooredRun } = await import("../../lib/atlas/orgHealth.ts");
 const H = await import("./history.mjs");
 const O = await import("./org.mjs");
@@ -444,7 +445,7 @@ console.log(`  extras: why it moved for ${1 + Object.keys(orgExtras.why.regions)
 // (the last four quarters). Published as counts, beside the method.
 const opPersist = H.persistence(usBankRows.map((r) => r.opLives), H.OP_PERIODS).slice(-4);
 const history = {
-  engine: "The same engine and stages as Health (Pulsus Ops), reading each institution's own run of scores",
+  engine: "The same engine and stages as Organisational Health (Pulsus Ops), reading each institution's own run of scores",
   complaints: { from: H.CFPB_PERIODS[0], to: H.CFPB_PERIODS.at(-1), cadence: "quarterly", what: "CFPB complaints received over the 12 months to each quarter's end" },
   operating: { from: H.OP_PERIODS[H.OP_ROLL - 1], to: H.OP_PERIODS.at(-1), cadence: "quarterly", what: "FDIC call report data, each quarter against the same quarter a year earlier, each signal averaged over four quarters (rolling each quarter)",
     rolling: H.OP_ROLL, buffer: H.OP_BUFFER, persistence: opPersist },
@@ -550,7 +551,7 @@ for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks
 }
 // Where they stand, on each basis: how the states fall, for the owner's honesty check.
 {
-  const dist = (l) => (l ? `${l.n} with states · ${engine.LIFE_STATES.map((k) => `${k} ${l.states[k]} (${Math.round((100 * l.states[k]) / l.n)}%)`).join(", ")} · outlook ${engine.LIFE_STATES.map((k) => `${k} ${Math.round(100 * l.outlook[k])}%`).join(", ")}` : "no states");
+  const dist = (l) => (l ? `${l.n} with states · ${STAGE_KEYS.map((k) => `${k} ${l.states[k]} (${Math.round((100 * l.states[k]) / l.n)}%)`).join(", ")} · outlook ${STAGE_KEYS.map((k) => `${k} ${Math.round(100 * l.outlook[k])}%`).join(", ")}` : "no states");
   const runs = (xs, min) => xs.filter((x) => x >= min).length;
   console.log(`  history checks (latest period re-read the same as today's score / differently): operating ${check.op.join("/")}, complaints ${check.c.join("/")}, UK ${check.uk.join("/")}`);
   console.log(`  where they stand, US banks from complaints data (${history.complaints.from} – ${history.complaints.to}): ${usBankRows.filter((r) => r.cRun !== undefined).length} scored, ${runs(usBankRows.map((r) => r.cRun ?? 0), 13)} with 13+ quarterly readings · ${dist(usBanks.national.complaints.life)}`);
@@ -563,12 +564,12 @@ for (const [c, s] of [["840", "banks"], ["840", "credit-unions"], ["826", "banks
 // For each basis, the national counts at each of the last five period ends, and, of the institutions in a
 // state one period ago, where they stand now.
 if (process.env.OH_STATES_CHECK) {
-  const L = engine.LIFE_STATES;
+  const L = STAGE_KEYS;
   for (const [name, sers, periods] of [["US complaints", usBankRows.filter((r) => r.cSer).map((r) => r.cSer), H.CFPB_PERIODS], ["US operating", usBankRows.filter((r) => r.opSer).map((r) => r.opSer), H.OP_PERIODS],
     ["UK all", institutions.filter((i) => i.ser).map((i) => i.ser), UK_PERIODS]]) {
     const at = [];
     for (let k = 4; k >= 0; k--) { const ps = periods.slice(0, periods.length - k); at.push({ p: ps.at(-1), rows: sers.map((x) => H.lifeOf(engine, x, ps)) }); }
-    for (const a of at) { const g = engine.statesOf(a.rows.filter(Boolean)); console.log(`  check ${name} ${a.p}: ${a.rows.filter(Boolean).length} · ${L.map((k) => `${k} ${g.states?.[k] ?? 0}`).join(", ")} · outlook ${L.map((k) => `${k} ${Math.round(100 * (g.outlook?.[k] ?? 0))}%`).join(", ")}`); }
+    for (const a of at) { const g = H.statesOf(a.rows.filter(Boolean)); console.log(`  check ${name} ${a.p}: ${a.rows.filter(Boolean).length} · ${L.map((k) => `${k} ${g.states?.[k] ?? 0}`).join(", ")} · outlook ${L.map((k) => `${k} ${Math.round(100 * (g.outlook?.[k] ?? 0))}%`).join(", ")}`); }
     const [prev, now] = at.slice(-2);
     for (const from of L) { const idx = prev.rows.map((r, i) => (r?.state === from ? i : -1)).filter((i) => i >= 0); if (!idx.length) continue; console.log(`    ${from} at ${prev.p} (${idx.length}) → ${now.p}: ${L.map((k) => `${k} ${idx.filter((i) => now.rows[i]?.state === k).length}`).join(", ")}`); }
   }
@@ -576,7 +577,7 @@ if (process.env.OH_STATES_CHECK) {
 // Organisational Health (US banks): the figures and how steady the states are.
 {
   const pr = (xs) => xs.map((x) => `${x.from}→${x.to} ${x.kept}/${x.n} (${((100 * x.kept) / x.n).toFixed(1)}%)`).join(" · ");
-  const dist = (l) => (l ? `${l.n} with states · ${engine.LIFE_STATES.map((k) => `${k} ${l.states[k]} (${Math.round((100 * l.states[k]) / l.n)}%)`).join(", ")} · outlook ${engine.LIFE_STATES.map((k) => `${k} ${Math.round(100 * l.outlook[k])}%`).join(", ")}` : "no states");
+  const dist = (l) => (l ? `${l.n} with states · ${STAGE_KEYS.map((k) => `${k} ${l.states[k]} (${Math.round((100 * l.states[k]) / l.n)}%)`).join(", ")} · outlook ${STAGE_KEYS.map((k) => `${k} ${Math.round(100 * l.outlook[k])}%`).join(", ")}` : "no states");
   console.log(`  Organisational Health, US banks (${ORG_NOW}): median ${orgUs.national.median} of ${orgUs.national.n} · inputs ${JSON.stringify(orgUs.inputs)} · ${dist(orgUs.national.life)}`);
   console.log(`    states with a median: ${Object.values(orgUs.regions).filter((g) => !g.hidden).length} of ${Object.keys(orgUs.regions).length}, with states: ${Object.values(orgUs.regions).filter((g) => g.life).length} · ${["TX", "CA", "NY", "IL", "FL", "IA"].map((k) => `${k} ${orgUs.regions[k]?.median ?? "—"} (${orgUs.regions[k]?.n})`).join(", ")}`);
   console.log(`    kept their state quarter to quarter (rolling, buffer ${H.OP_BUFFER}): ${pr(orgPersist)}`);

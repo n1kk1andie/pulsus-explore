@@ -1,4 +1,4 @@
-// Health: momentum minus disorder, read for each US bank from published figures, with its stage
+// Organisational Health: momentum minus disorder, read for each US bank from published figures, with its stage
 // (Growth, Stability, Drift, Strain (Decay), Renewal; named in lib/atlas/stages.ts) from the same engine as every other reading in Explore. This is the one
 // definition: the build (scripts/operational/org.mjs), the back-tests (scripts/operational/backtest-oos.mjs) and the app
 // all read it, so they cannot drift apart.
@@ -56,8 +56,17 @@ export const ORG_STATES_SHOWN = true;
  *  Q4 2012 – Q4 2014. D2-2026-12c: the stage floor (ORG_STAGE_FLOOR). D2-2026-12d, steadier stages: credit unions read
  *  return on assets in place of efficiency, each ratio averaged over four quarters, stages on a six-quarter average, new
  *  cut points and their own floor with an exit buffer; hospitals' inputs averaged over three years, growth over two
- *  years, a wider buffer and a lower healthy cut. US banks are unchanged. */
-export const ORG_METHOD_VERSION = "D2-2026-12d";
+ *  years, a wider buffer and a lower healthy cut. US banks are unchanged. D2-2026-12e: the stage key Turnaround is now
+ *  Renewal; no score or stage changes. */
+export const ORG_METHOD_VERSION = "D2-2026-12e";
+/** Every method version, newest first, with its date and what changed. D2-2026-12e changes no score and no stage: the
+ *  fifth stage's key is "Renewal" (it was "Turnaround"), written so by the build and read either way (lib/atlas/stages.ts). */
+export const METHOD_VERSIONS: readonly { version: string; date: string; what: string }[] = [
+  { version: "D2-2026-12e", date: "2026-12-16", what: "The Renewal stage's key in the data is now Renewal, as its name. No score or stage changes." },
+  { version: "D2-2026-12d", date: "2026-12-15", what: "Steadier stages for US credit unions and hospitals. US banks unchanged." },
+  { version: "D2-2026-12c", date: "2026-12-15", what: "The stage floor." },
+  { version: "D2-2026-12b", date: "2026-12-14", what: "The complaints reference from Q4 2012 – Q4 2014." },
+];
 /** The sectors with a stage floor: US banks and the two in ORG_SECTORS. */
 export type OrgFloorSector = "us-banks" | "us-credit-unions" | "us-hospitals";
 /** The stage floor, per sector: the stage shown is never better than the score for the period allows. Below `drift` it is
@@ -282,8 +291,8 @@ export const isOrgSector = (id: string): id is OrgSectorId => id in ORG_SECTORS;
 
 /** Said wherever momentum is explained. */
 export const ORG_ENGAGEMENT_NOTE = "Staff engagement isn't public, so momentum is built from financial throughput and soundness.";
-/** Government agencies' Health, said plainly wherever it is shown. */
-export const GOV_NOTE = "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of an organisation's health.";
+/** Government agencies' Organisational Health, said plainly wherever it is shown. */
+export const GOV_NOTE = "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of organisational health.";
 /** Where a group has one side only: that side alone, with a short note. */
 export const ORG_NOTE = {
   operational: "Based on operational data only, so not directly comparable with scores that combine both sides. Financial measures aren't used for government agencies yet.",
@@ -349,7 +358,7 @@ export function emmScore(s: Partial<Record<"growth" | "efficiency" | "complaints
   return { score: Math.round(100 * (0.5 * mo + 0.5 * (1 - di))) };
 }
 
-/** A group's Health as Explore shows it: the momentum-minus-disorder median where Explore reads it (US banks), the
+/** A group's Organisational Health as Explore shows it: the momentum-minus-disorder median where Explore reads it (US banks), the
  *  momentum-only median for credit unions and hospitals, else the side the group has. */
 export interface OrgHealth { score: number | null; basis: "emm" | "momentum" | "financial" | "operational" | null; note?: string }
 /** `sector`: a credit-union or hospital group, whose `emm` is its momentum-only reading (ORG_SECTORS), with its note. */

@@ -20,13 +20,13 @@ test("every card has one address, and the address finds it again", () => {
   assert.ok(bySlug.get("germany-eu-banks"));
 });
 
-test("a shared card says what the map's card says: Health, its stage and quarter, medians only", () => {
+test("a shared card says what the map's card says: Organisational Health, its stage and quarter, medians only", () => {
   const tx = cards.cardSummary(ctx, bySlug.get("us-tx-banks"), nameOf);
   assert.equal(tx.score, json("lib/atlas/data/operational.json").org.regions.TX.median);
   assert.equal(tx.score, cards.orgAtOf(ctx, "us-banks", "TX", null).score);
   assert.equal(tx.place, "Texas"); assert.equal(tx.sector, "banks"); assert.equal(tx.when, "Q3 2026");
   assert.equal(tx.stage.label, "Stability");
-  assert.match(cards.cardLine(tx), /^Texas · banks · Health \d+ · Most in Stability · Q3 2026$/);
+  assert.match(cards.cardLine(tx), /^Texas · banks · Organisational Health \d+ · Most in Stability · Q3 2026$/);
   for (const r of refs) { const s = cards.cardSummary(ctx, r, nameOf); assert.equal(s.score, cards.orgAtOf(ctx, r.layerId, r.region, null).score, r.slug); }
 });
 
@@ -57,8 +57,8 @@ test("share pages: Open Graph and X tags with the card's picture (built output)"
   const html = readFileSync(f, "utf8");
   const meta = (attr, k) => html.match(new RegExp(`<meta ${attr}="${k.replace(/[:]/g, "\\:")}" content="([^"]*)"`))?.[1];
   assert.equal(meta("property", "og:url"), "https://explore.pulsus.tech/p/us-tx-banks");
-  assert.match(meta("property", "og:title"), /^Texas · banks · Health \d+ · Pulsus Explore$/);
-  assert.match(meta("property", "og:description"), /Texas · banks · Health \d+ · Most in Stability · Q3 2026/);
+  assert.match(meta("property", "og:title"), /^Texas · banks · Organisational Health \d+ · Pulsus Explore$/);
+  assert.match(meta("property", "og:description"), /Texas · banks · Organisational Health \d+ · Most in Stability · Q3 2026/);
   assert.equal(meta("property", "og:image"), "https://explore.pulsus.tech/p/us-tx-banks/image/wide");
   assert.equal(meta("property", "og:image:width"), "1200"); assert.equal(meta("property", "og:image:height"), "630");
   assert.ok(html.includes('content="https://explore.pulsus.tech/p/us-tx-banks/image/square"'));
@@ -103,7 +103,8 @@ test("one card source: every /data/cards.json key has exactly one slug, and back
     assert.ok(!slugs.has(r.slug), `${k}: one slug per key`); slugs.add(r.slug);
     assert.equal(cards.cardKey(bySlugAll(all).get(r.slug).layerId, bySlugAll(all).get(r.slug).region), k, `${r.slug} → ${k}`);
     const s = cards.cardSummary(ctx, r, world);
-    assert.deepEqual(c, { label: s.label, period: s.period, periodLabel: s.when, score: s.score, stageId: s.stageId, stage: s.stageId ? cards.STAGE_LABEL[s.stageId] : null, n: s.n }, k);
+    // stageKey: the card's key (D2-2026-12e); stageId: the same key as before, "Turnaround" for "Renewal" (transition).
+    assert.deepEqual(c, { label: s.label, period: s.period, periodLabel: s.when, score: s.score, stageId: s.stageId === "Renewal" ? "Turnaround" : s.stageId, stageKey: s.stageId, stage: s.stageId ? cards.STAGE_LABEL[s.stageId] : null, n: s.n }, k);
   }
   assert.deepEqual(file.cards["us-banks:tx"].label, "Texas, US: banks");
   assert.equal(byKey.get("us-banks:tx").slug, "us-tx-banks");

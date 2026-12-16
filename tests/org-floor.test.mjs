@@ -16,7 +16,7 @@ test("the constants: 30 and 25 for US banks and hospitals (credit unions' own si
   assert.deepEqual(O.ORG_STAGE_FLOOR["us-banks"], { drift: 30, decay: 25, exit: 0 });
   assert.deepEqual(O.ORG_STAGE_FLOOR["us-hospitals"], { drift: 30, decay: 25, exit: 0 });
   assert.deepEqual(O.ORG_FLOOR_TEST_LINES, { drift: 30, decay: 25 }, "the lines the floor's back-test read, in every sector");
-  assert.equal(O.ORG_METHOD_VERSION, "D2-2026-12d");
+  assert.equal(O.ORG_METHOD_VERSION, "D2-2026-12e");
   // Unchanged by the floor.
   assert.deepEqual({ ...O.ORG_CUTS }, { weak: 31, healthy: 50 });
   assert.equal(O.ORG_STATES_SHOWN, true);
@@ -103,7 +103,7 @@ test("a card the floor changes: us-credit-unions:ga (Georgia, US: credit unions)
   const s = C.cardSummary(ctx, ref, name);
   assert.equal(s.slug, "us-ga-credit-unions");
   assert.deepEqual(s.stage, { label: "Stability", share: 92, n: 71 }, "79% in Stability before the floor, 75% with it (12c)");
-  assert.deepEqual(ctx.layersOrg["us-credit-unions"].regions[ref.region].states, { Growth: 0, Steady: 65, Turnaround: 0, Drift: 1, Distress: 5 });
+  assert.deepEqual(ctx.layersOrg["us-credit-unions"].regions[ref.region].states, { Growth: 0, Steady: 65, Drift: 1, Distress: 5, Renewal: 0 });
   // Hospitals: the floor is applied, and their stages are still published nowhere.
   const ops = JSON.parse(src("lib/atlas/data/operational.json"));
   assert.equal(ops.org.sectors["us-hospitals"].national.life, undefined);

@@ -1,4 +1,4 @@
-// "Why it moved": a card's Health against the same quarter a year earlier, and, for US banks, credit unions
+// "Why it moved": a card's Organisational Health against the same quarter a year earlier, and, for US banks, credit unions
 // and hospitals, each input's group median then and now, ranked by what its change adds (worked out at build time by the
 // shipped method on those medians, scripts/operational/org.mjs → whyGroup and org-sectors.mjs → sectorWhy; aggregates only). Pure, so it is tested directly (tests/why.test.mjs).
 

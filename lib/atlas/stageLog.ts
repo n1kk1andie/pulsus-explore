@@ -1,4 +1,4 @@
-// The stage log: a dated record of the stages Health shows, so anyone can check a call against what
+// The stage log: a dated record of the stages Organisational Health shows, so anyone can check a call against what
 // happened later. Group level only, as everything Explore publishes: for each sector, the US and each US state, how many
 // organisations sit in each stage (hospitals: how many in each score band, as their stages aren't shown), with the method
 // version that read them. Never anything about a named organisation.
@@ -8,8 +8,12 @@
 // removed (appendEntry refuses, and tests/stage-log.test.mjs checks the committed file against its earlier versions).
 // It starts on its first date: no history before it is filled in. Pure.
 
-/** The engine's stage keys, in the order the log stores them (never changed: the log is append-only); shown as STAGE_LABEL (lib/atlas/stages.ts) names them, in its cycle order. */
-export const LOG_STAGES = ["Growth", "Steady", "Turnaround", "Drift", "Distress"] as const;
+import { normStageCounts } from "./stages";
+
+/** The stage keys, in the order a new entry stores them; shown as STAGE_LABEL (lib/atlas/stages.ts) names them, in its
+ *  cycle order. From method D2-2026-12e a new entry writes "Renewal"; entries before it keep "Turnaround" (the log is
+ *  append-only and never rewritten) and are read through normStageCounts, so both read as Renewal. */
+export const LOG_STAGES = ["Growth", "Steady", "Renewal", "Drift", "Distress"] as const;
 export type LogStage = (typeof LOG_STAGES)[number];
 /** Hospitals' score bands: fixed 20-point bands of the 0–100 score, the same every date. */
 export const LOG_SCORE_BANDS = [["0-19", 0, 19], ["20-39", 20, 39], ["40-59", 40, 59], ["60-79", 60, 79], ["80-100", 80, 100]] as const;
@@ -43,7 +47,8 @@ function groupOf(g: BuiltGroup, kind: "stages" | "bands"): LogGroup {
   if (g.hidden) return { n: g.n, hidden: true };
   if (kind === "stages") {
     if (!g.life) return { n: g.n };   // shown, but too few with a stage yet: the count alone, as on the map
-    return { n: g.life.n, states: Object.fromEntries(LOG_STAGES.map((k) => [k, g.life!.states[k] ?? 0])) as Record<LogStage, number> };
+    const st = normStageCounts(g.life.states);
+    return { n: g.life.n, states: Object.fromEntries(LOG_STAGES.map((k) => [k, st[k] ?? 0])) as Record<LogStage, number> };
   }
   if (!g.bands) throw new Error("a shown hospital group without score bands");
   const bands = Object.fromEntries(LOG_SCORE_BANDS.map(([k]) => [k, g.bands![k] ?? 0])) as Record<LogBand, number>;

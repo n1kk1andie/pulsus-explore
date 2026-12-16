@@ -353,7 +353,7 @@
 .xa-how p{margin:6px 0}
 @media (max-width:420px){.xa-ind dl{grid-template-columns:1fr}}
 .xa-ind .xa-ctx-h{margin-top:12px}
-/* Both measures on a card: Health, and Operational Health (—) */
+/* Both measures on a card: Organisational Health, and Operational Health (—) */
 .xa-measures{margin:0 0 12px;display:grid;gap:8px}
 .xa-measures>div{background:var(--panel2);border-radius:12px;padding:9px 12px}
 .xa-measures dt{color:var(--mute);font-size:11.5px}

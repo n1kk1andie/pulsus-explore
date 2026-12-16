@@ -1,7 +1,7 @@
 // Operational Health over time: each scored institution's score rebuilt period by period,
 // with the SAME formula and fixed levels as today's (lib/atlas/operational.ts), so the
 // engine Organisational Health uses (Pulsus Ops, scripts/atlas/lib.mjs: readInstitution and
-// statesOf) can read where each stands (Growth, Steady, Turnaround, Drift, Distress) and its
+// statesOf) can read where each stands (Growth, Steady, Drift, Distress, Renewal: lib/atlas/stages.ts) and its
 // outlook for the next reading. Only anonymous counts leave here (build.mjs puts them on the
 // groups); the series by institution are never written to Explore.
 //
@@ -19,6 +19,7 @@ import { register } from "node:module";
 import { readXlsx } from "./xlsx.mjs";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
 const { cfpbIndicators, fcaIndicators, complaintsScoreOf, operatingScoreOf, opIndicators, OP_ROLL, OP_BUFFER } = await import("../../lib/atlas/operational.ts");
+const { STAGE_KEYS, normStage, normStageCounts } = await import("../../lib/atlas/stages.ts");
 
 const ym = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
 const mIdx = (p) => Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7)) - 1;
@@ -212,7 +213,9 @@ export function ukHistory(RAW) {
  *  its bad one, so the engine's reading of it is the score unchanged and only its direction of travel is new. */
 export const OH_METRIC = [{ id: "oh", name: "Operational Health", driver: "operations", good: 100, bad: 0 }];
 /** An institution's life state and outlook, or null when it has no score at the latest period or under
- *  three years of readings (the engine's own rule for a layer, statesOk, applied to each one's run). */
+ *  three years of readings (the engine's own rule for a layer, statesOk, applied to each one's run). The stage keys are
+ *  Explore's (lib/atlas/stages.ts): from method D2-2026-12e the fifth stage is written "Renewal", whichever key the
+ *  engine gives ("Turnaround" before its own rename), so everything built from here carries the new key. */
 export function lifeOf(engine, series, periods) {
   const now = periods[periods.length - 1];
   const have = periods.filter((p) => Number.isFinite(series[p]));
@@ -221,7 +224,7 @@ export function lifeOf(engine, series, periods) {
   if (!r.state) return null;
   // The engine's reading of the score at the latest period is the score itself (a check, not a correction).
   if (r.oh[now] !== Math.round(series[now])) throw new Error(`engine read ${r.oh[now]} for a score of ${series[now]}`);
-  return { state: r.state, outlook: r.outlook };
+  return { state: normStage(r.state), outlook: normStageCounts(r.outlook) };
 }
 /** An institution's life state at each period from `from` on, each read with a buffer of `margin` points: where the state
  *  read differs from the one before, it is kept only if moving the latest score by up to `margin` points either way does
@@ -249,10 +252,23 @@ export function persistence(runs, periods) {
   }
   return out;
 }
+/** How many sit in each stage and the average outlook: the engine's statesOf (scripts/atlas/lib.mjs), the same counts
+ *  and rounding, on Explore's stage keys (lib/atlas/stages.ts, rows already through lifeOf), whichever keys the engine uses. */
+export function statesOf(rows) {
+  const withState = rows.filter((r) => r.state);
+  if (!withState.length) return {};
+  const K = STAGE_KEYS, st = (r) => normStage(r.state), out = (r) => normStageCounts(r.outlook ?? {});
+  const states = Object.fromEntries(K.map((s) => [s, withState.filter((r) => st(r) === s).length]));
+  const sum = Object.fromEntries(K.map((s) => [s, 0]));
+  for (const r of withState) { const o = out(r); for (const s of K) sum[s] += o[s] ?? 0; }
+  const total = K.reduce((a, s) => a + sum[s], 0) || 1;
+  const outlook = Object.fromEntries(K.map((s) => [s, Math.round((1000 * sum[s]) / total) / 1000]));
+  return { states, outlook };
+}
 /** A group's states and outlook, only for a full group (the engine's MIN_GROUP, 20): counts and an average, never a name. */
 export function lifeGroup(engine, rows) {
   const withState = rows.filter((r) => r && r.state);
   if (withState.length < engine.MIN_GROUP) return null;
-  const s = engine.statesOf(withState);
+  const s = statesOf(withState);
   return s.states ? { n: withState.length, ...s } : null;
 }

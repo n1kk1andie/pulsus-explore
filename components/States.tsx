@@ -1,5 +1,5 @@
 // Where a place's organisations stand (the five stages, lib/atlas/stages.ts, in cycle order) and the outlook for
-// the next reading: Health's cards and Operational Health's alike. Counts and an average
+// the next reading: Organisational Health's cards and Operational Health's alike. Counts and an average
 // only: no organisation is named.
 import React from "react";
 import { STAGE_KEYS, STAGE_SAY, stageLabel } from "../lib/atlas/stages";
@@ -9,7 +9,7 @@ const n0 = (x: number) => x.toLocaleString("en-US");
 /** The stages an organisation can be in, from its direction of travel, in cycle order, and what each means in plain words.
  *  `id` is the engine's own name (Pulsus Ops, scripts/atlas/lib.mjs, LIFE_STATES), kept as the key in the data files;
  *  `label` is the name Explore shows, from the one label map (lib/atlas/stages.ts). `cls`: the colour, by key. */
-const CLS: Record<string, string> = { Growth: "is-growth", Steady: "is-stability", Drift: "is-drift", Distress: "is-strain", Turnaround: "is-renewal" };
+const CLS: Record<string, string> = { Growth: "is-growth", Steady: "is-stability", Drift: "is-drift", Distress: "is-strain", Renewal: "is-renewal" };
 export const LIFE: { id: string; label: string; say: string; cls: string }[] = STAGE_KEYS.map((id) => ({ id, label: stageLabel(id), say: STAGE_SAY[id], cls: CLS[id] }));
 /** A stage's name as Explore shows it, from the engine's key. */
 export const stateLabel = stageLabel;

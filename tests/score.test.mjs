@@ -66,7 +66,7 @@ test("nothing typed can leave the page: no network, storage or counter call in t
 
 test("the page says what the score is for, and ends on Pulsus Platform", () => {
   const ui = src("components/ScoreTool.tsx");
-  assert.match(ui, /full Health score is for US banks today/);
+  assert.match(ui, /full Organisational Health score is for US banks today/);
   assert.match(ui, /Financial Health reading for other sectors is coming/);
   assert.ok(ui.includes("See your organisation in full on Pulsus Platform"));
   assert.ok(ui.includes("https://executive.pulsus.tech/signup?product=platform"));
