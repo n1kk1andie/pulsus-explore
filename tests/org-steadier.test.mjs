@@ -1,5 +1,5 @@
 // Method D2-2026-12d, steadier stages, for US credit unions and hospitals (lib/atlas/orgHealth.ts): each change, the
-// credit unions' floor with its exit buffer, the hospital stages' switch staying off, US banks unchanged, the shared
+// credit unions' floor with its exit buffer, the hospital stages' switch (on from 16 Dec 2026), US banks unchanged, the shared
 // constants against the back-tests' figures (scripts/operational/backtest-steadier.json), and the words used.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -138,31 +138,30 @@ test("the credit unions' floor: 28/22, and once floored it stays until the score
   assert.equal(O.floorOf(31, "us-banks", "Drift"), null);
 });
 
-test("hospital stages stay hidden: the switch is off, and no hospital stage is in operational.json, cards.json, the History page or the stage log", async () => {
-  assert.equal(O.ORG_HOSPITAL_STAGES_SHOWN, false);
-  assert.equal(HO.stagesShown, false);
+test("hospital stages are shown: the switch is on, and hospital stages are in operational.json, cards.json, the History page and the stage log's new entries", async () => {
+  assert.equal(O.ORG_HOSPITAL_STAGES_SHOWN, true);
+  assert.equal(HO.stagesShown, true);
   assert.match(src("lib/atlas/orgHealth.ts"), /stagesShown: ORG_HOSPITAL_STAGES_SHOWN,/);
   const h = ops.org.sectors["us-hospitals"];
-  assert.equal(h.national.life, undefined);
-  for (const g of Object.values(h.regions)) assert.equal(g.life, undefined);
-  // The stages would pass the "kept" bar now: the switch, not the bar, keeps them hidden.
-  assert.ok(O.ORG_STEADY_TEST["us-hospitals"].kept >= O.ORG_STAGES_MIN_KEPT);
+  assert.ok(h.national.life);
   // cards.json
   register("data:text/javascript," + encodeURIComponent('export async function load(u, c, n) { return u.endsWith(".json") ? n(u, { ...c, importAttributes: { ...(c.importAttributes || {}), type: "json" } }) : n(u, c); }'));
   const { cardsOf } = await import("../lib/cards.ts");
   const { exploreData, opsData } = await import("../lib/atlas/serve.ts");
-  const file = cardsOf(exploreData().layers, opsData().org, (iso) => iso, "2026-12-15T00:00:00Z");
+  const file = cardsOf(exploreData().layers, opsData().org, (iso) => iso, "2026-12-16T00:00:00Z");
   const hosp = Object.entries(file.cards).filter(([k]) => k.startsWith("us-hospitals"));
   assert.ok(hosp.length > 10);
-  for (const [k, c] of hosp) { assert.equal(c.stage ?? null, null, k); assert.equal(c.stageId ?? null, null, k); }
-  // The stage log: hospitals by score band only, never a stage.
+  assert.ok(hosp.filter(([, c]) => c.stageId).length > 30);
+  // The stage log: the seed keeps hospitals by score band (never rewritten); later entries keep their stage counts.
   const log = JSON.parse(src("lib/atlas/data/stage-log.json"));
-  for (const e of log.entries) { const s = e.sectors["us-hospitals"]; assert.equal(s.national.states, undefined); for (const g of Object.values(s.regions)) assert.equal(g.states, undefined); }
-  // The History page: hospitals' tests are "scores only", and the page reads no hospital stage counts.
+  const s0 = log.entries[0].sectors["us-hospitals"];
+  assert.equal(s0.national.states, undefined); assert.ok(s0.national.bands);
+  // The History page reads each entry's kind of count, and no longer calls hospital tests "scores only".
   const page = src("app/history/page.tsx");
-  assert.match(page, /\["us-hospitals", "bands"\]/);
-  assert.match(page, /hosp \? " \(scores only\)" : ""/);
+  assert.match(page, /kindOf\(e\.sectors\[id\]\)/);
+  assert.doesNotMatch(page, /scores only/);
 });
+
 
 test("US banks are unchanged: their readings, stages and figures are byte-identical to 12c's", () => {
   const { sectors, ...bank } = ops.org;

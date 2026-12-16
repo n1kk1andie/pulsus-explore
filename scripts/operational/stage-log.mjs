@@ -6,7 +6,10 @@
 // operational.json for US banks' and credit unions' stage counts, recomputes the sectors from the same raw files only to
 // get hospitals' score bands (checking the recomputed figures match operational.json's exactly), and appends:
 //
-//   node --experimental-strip-types --no-warnings scripts/operational/stage-log.mjs <ops checkout>
+//   node --experimental-strip-types --no-warnings scripts/operational/stage-log.mjs <ops checkout> [--date=YYYY-MM-DD]
+//
+// The entry is dated the build's date (operational.json's `built`), or --date: the day the figures shown changed without a
+// full build (for example, org-sectors.mjs run on its own when hospital stages were switched on). Never before the last entry.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -35,6 +38,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const sectors = OS.buildSectors({ RAW, FETCH: false, ops, engine, layers });
   const pub = JSON.parse(readFileSync(join(ROOT, "lib/atlas/data/operational.json"), "utf8"));
   if (JSON.stringify(sectors) !== JSON.stringify(pub.org.sectors)) throw new Error("the recomputed sectors differ from operational.json's: rebuild first");
-  const r = appendStageLog(pub.built, { ...pub.org, sectors });
-  console.log(r.added ? `stage log: added ${pub.built} (${ORG_METHOD_VERSION}), ${r.log.entries.length} entries` : `stage log: ${pub.built} is already there, kept as it was`);
+  const date = process.argv.find((a) => a.startsWith("--date="))?.slice(7) || pub.built;
+  const r = appendStageLog(date, { ...pub.org, sectors });
+  console.log(r.added ? `stage log: added ${date} (${ORG_METHOD_VERSION}), ${r.log.entries.length} entries` : `stage log: ${date} is already there, kept as it was`);
 }

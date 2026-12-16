@@ -63,7 +63,7 @@ export function floorSentence(id: OrgTrackSector): string {
   const N = TRACK_NAME[id], r = trackRows(id);
   const extra = r.slice(2).map((x) => `${x.label.toLowerCase()}, ${x.before} → ${x.after}`).join("; ");
   return `${N.name} (${t.failures} ${t.what}, ${t.from}–${t.to}): ${r[0].before} → ${r[0].after}, with ${r[1].before} → ${r[1].after} of similar surviving ${N.plural} also shown so`
-    + (t.auc1 && t.auc4 ? `; stage AUC one and four ${t.unit}s before, ${t.auc1[0]}/${t.auc4[0]} → ${t.auc1[1]}/${t.auc4[1]}` : " (hospital stages are not shown)")
+    + (t.auc1 && t.auc4 ? `; stage AUC one and four ${t.unit}s before, ${t.auc1[0]}/${t.auc4[0]} → ${t.auc1[1]}/${t.auc4[1]}` : "")
     + (extra ? `; ${extra}` : "");
 }
 

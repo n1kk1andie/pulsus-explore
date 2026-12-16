@@ -119,22 +119,22 @@ test("the map, cards and headline read credit unions and hospitals on Organisati
   assert.match(cards, /const o = orgFor\(org, layerId\)/);
 });
 
-test("hospital stages are not shown: the switch is off; credit unions' stay", () => {
+test("hospital stages are shown: the switch is on; credit unions' stay", () => {
   const H = O.ORG_SECTORS["us-hospitals"], C = O.ORG_SECTORS["us-credit-unions"], h = ops.org.sectors["us-hospitals"], c = ops.org.sectors["us-credit-unions"];
   const kept = (s) => s.persistence.map((x) => x.kept / x.n);
-  assert.equal(H.stagesShown, false); assert.equal(C.stagesShown, true);
-  assert.equal(O.ORG_HOSPITAL_STAGES_SHOWN, false, "hidden by the switch, whatever share keep their stage");
+  assert.equal(H.stagesShown, true); assert.equal(C.stagesShown, true);
+  assert.equal(O.ORG_HOSPITAL_STAGES_SHOWN, true);
   assert.ok(kept(c).every((x) => x >= O.ORG_STAGES_MIN_KEPT), "credit unions over it");
-  assert.equal(h.national.life, undefined);
-  for (const g of Object.values(h.regions)) assert.equal(g.life, undefined);
-  assert.ok(c.national.life);
-  // The front page's stages: no hospital counts; the count line reads against the headline's organisations.
-  const st = stageMix(layers, ops.org), withH = stageMix(layers, { ...ops.org, sectors: { ...ops.org.sectors, "us-hospitals": { ...h, national: { ...h.national, life: { n: 1, states: { Steady: 1 }, outlook: {} } } } } });
-  assert.equal(withH.n - st.n, 1);
+  assert.ok(kept(h).every((x) => x >= O.ORG_STAGES_MIN_KEPT), "hospitals over it");
+  assert.ok(h.national.life && c.national.life);
+  // The front page's stages: hospitals' counts are in; the count line reads against the headline's organisations.
+  const st = stageMix(layers, ops.org), without = stageMix(layers, { ...ops.org, sectors: { ...ops.org.sectors, "us-hospitals": { ...h, national: { ...h.national, life: undefined } } } });
+  assert.equal(st.n - without.n, h.national.life.n);
   assert.match(src("components/MapApp.tsx"), /Stages for \{n0\(stages\.n\)\} organisations\{stages\.n < orgNow\.n \? ` of \$\{n0\(orgNow\.n\)\}/);
-  assert.equal(H.stagesNote, "Hospital stages aren't shown yet: Explore reads and tests them, but shows hospitals' scores only.");
-  assert.match(src("components/readmore/Methodology.tsx"), /filter\(\(S\) => !S\.stagesShown\)\.map\(\(S\) => S\.stagesNote\)/);
+  assert.equal(H.stagesNote, undefined);
+  assert.doesNotMatch(src("components/readmore/Methodology.tsx"), /stagesNote/);
 });
+
 
 test("the one-side note: credit unions and hospitals are momentum only, not directly comparable with US banks", () => {
   assert.match(O.ORG_NOTE.momentum, /no complaints side/);

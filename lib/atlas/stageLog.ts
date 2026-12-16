@@ -1,12 +1,16 @@
 // The stage log: a dated record of the stages Organisational Health shows, so anyone can check a call against what
 // happened later. Group level only, as everything Explore publishes: for each sector, the US and each US state, how many
-// organisations sit in each stage (hospitals: how many in each score band, as their stages aren't shown), with the method
-// version that read them. Never anything about a named organisation.
+// organisations sit in each stage, with the method version that read them. Never anything about a named organisation.
+// Hospitals: while their stages were not shown, the log kept how many sat in each score band instead; entries from the
+// first build with hospital stages shown (ORG_HOSPITAL_STAGES_SHOWN) keep their stage counts, as for the other sectors.
+// Earlier entries are never rewritten, so a hospital group has `bands` in entries before that and `states` after.
 //
 // One entry per build date, taken from the build's own group figures (scripts/operational/stage-log.mjs, called by
 // build.mjs). The log is append-only: a new date is added at the end; an entry already in the log is never rewritten or
 // removed (appendEntry refuses, and tests/stage-log.test.mjs checks the committed file against its earlier versions).
 // It starts on its first date: no history before it is filled in. Pure.
+
+import { ORG_HOSPITAL_STAGES_SHOWN } from "./orgHealth";
 
 /** The engine's stage keys, in the order the log stores them (never changed: the log is append-only); shown as STAGE_LABEL (lib/atlas/stages.ts) names them, in its cycle order. */
 export const LOG_STAGES = ["Growth", "Steady", "Turnaround", "Drift", "Distress"] as const;
@@ -14,9 +18,17 @@ export type LogStage = (typeof LOG_STAGES)[number];
 /** Hospitals' score bands: fixed 20-point bands of the 0–100 score, the same every date. */
 export const LOG_SCORE_BANDS = [["0-19", 0, 19], ["20-39", 20, 39], ["40-59", 40, 59], ["60-79", 60, 79], ["80-100", 80, 100]] as const;
 export type LogBand = (typeof LOG_SCORE_BANDS)[number][0];
-/** The sectors the log records, and which kind of count each has. */
-export const LOG_SECTORS = { "us-banks": "stages", "us-credit-unions": "stages", "us-hospitals": "bands" } as const;
-export type LogSectorId = keyof typeof LOG_SECTORS;
+export type LogSectorId = "us-banks" | "us-credit-unions" | "us-hospitals";
+export type LogKind = "stages" | "bands";
+/** The sectors the log records, and which kind of count a new entry keeps for each: hospitals' score bands only with the
+ *  hospital switch (ORG_HOSPITAL_STAGES_SHOWN) off. */
+export const LOG_SECTORS: Record<LogSectorId, LogKind> = { "us-banks": "stages", "us-credit-unions": "stages", "us-hospitals": ORG_HOSPITAL_STAGES_SHOWN ? "stages" : "bands" };
+/** Which kind of count an entry's sector has: stage counts, score bands (hospitals before their stages were shown), or
+ *  neither where every group is hidden or too small. */
+export function kindOf(s: LogSector): LogKind | null {
+  const gs = [s.national, ...Object.values(s.regions)];
+  return gs.some((g) => g.states) ? "stages" : gs.some((g) => g.bands) ? "bands" : null;
+}
 
 /** A group's counts: `n` organisations with a reading; `hidden` where there are too few to show (SHOW_MIN), as on the map;
  *  neither `states` nor `bands` where too few have a stage yet (the map shows no stages for it either). */
@@ -81,4 +93,4 @@ export function isAppendOnly(before: StageLog, after: StageLog): boolean {
 /** A count as a share of the group, in whole percent. */
 export const shareOf = (k: number, n: number) => (n > 0 ? Math.round((100 * k) / n) : 0);
 
-export const LOG_ABOUT = "Pulsus Explore's stage log: for each date, the number of organisations in each stage (US hospitals: in each score band) for the US and each US state, with the method version. Group counts only; no organisation is named. Append-only: past entries are never changed. It starts on its first date.";
+export const LOG_ABOUT = "Pulsus Explore's stage log: for each date, the number of organisations in each stage (US hospitals, until their stages were shown: in each score band) for the US and each US state, with the method version. Group counts only; no organisation is named. Append-only: past entries are never changed. It starts on its first date.";

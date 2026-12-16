@@ -4,7 +4,7 @@ import AboutNav from "../../components/AboutNav";
 import HistoryTabs from "../../components/history/HistoryTabs";
 import { ORG_METHOD_VERSION, ORG_SECTORS, ORG_STAGE_FLOOR, ORG_TEST } from "../../lib/atlas/orgHealth";
 import { FLOOR_TEST_LINES, ORG_TRACK_SECTORS, STEADY_DATE, STEADY_METHOD, STEADY_SECTORS, STEADY_TITLE, TRACK_COUNT_NOTE, TRACK_DESIGN, TRACK_NAME, noWarningOf, pct, steadyChanges, steadyRows, testOf, trackRows } from "../../lib/atlas/trackRecord";
-import { LOG_SCORE_BANDS, LOG_STAGES, shareOf, type LogGroup, type LogSectorId } from "../../lib/atlas/stageLog";
+import { LOG_SCORE_BANDS, LOG_STAGES, kindOf, shareOf, type LogEntry, type LogGroup, type LogKind, type LogSectorId } from "../../lib/atlas/stageLog";
 import { STAGE_LOG } from "../../lib/atlas/stageLogData";
 import { STAGE_KEYS, stageLabel } from "../../lib/atlas/stages";
 import { STATE_NAME } from "../../lib/atlas/place-names";
@@ -51,8 +51,8 @@ function SectorPanel({ id }: { id: OrgTrackSector }) {
           <p>One {score.unit} before, a {N.noun} that later {id === "us-hospitals" ? "closed" : "failed"} read lower than a similar surviving one {pct(score.auc1)} of the time (for the {score.failedAt1} with figures then); the score flagged them a median of {score.warning} {score.unit}{score.warning === 1 ? "" : "s"} ahead; about {pct(score.falseAlarm)} of similar surviving {N.plural} were also flagged.</p>
         </li>
         <li className="pz-card">
-          <p className="pz-hist-date"><time dateTime={FLOOR_TEST_DATE}>{day(FLOOR_TEST_DATE)}</time> · the stage floor{id === "us-hospitals" ? " (scores only)" : ""}</p>
-          <p><b>Tested:</b> the stage {id === "us-hospitals" ? "Explore reads but doesn't show for hospitals" : "Explore shows"}, on its published path (the 3-point buffer, then the floor: below {FLOOR_TEST_LINES.drift} at least Drift, below {FLOOR_TEST_LINES.decay} {stageLabel("Distress")}). <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {T.later}.</p>
+          <p className="pz-hist-date"><time dateTime={FLOOR_TEST_DATE}>{day(FLOOR_TEST_DATE)}</time> · the stage floor</p>
+          <p><b>Tested:</b> the stage Explore shows, on its published path (the 3-point buffer, then the floor: below {FLOOR_TEST_LINES.drift} at least Drift, below {FLOOR_TEST_LINES.decay} {stageLabel("Distress")}). <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {T.later}.</p>
           <div className="pz-table-wrap">
             <table className="pz-table pz-hist-fig">
               <caption className="pz-muted">Before → with the floor (analysis, 15 December 2026)</caption>
@@ -62,7 +62,7 @@ function SectorPanel({ id }: { id: OrgTrackSector }) {
           </div>
           {none && <p>{none}</p>}
           <p className="pz-muted">{TRACK_COUNT_NOTE}</p>
-          {id === "us-hospitals" && <p>{ORG_SECTORS["us-hospitals"].stagesNote} Warning time counts the years in a row a hospital was shown as Drift or worse, up to one year before it closed (at most 5).</p>}
+          {id === "us-hospitals" && <p>Warning time counts the years in a row a hospital was shown as Drift or worse, up to one year before it closed (at most 5).</p>}
         </li>
         {steady && <SteadyItem id={steady} />}
       </ol>
@@ -76,7 +76,7 @@ function SteadyItem({ id }: { id: (typeof STEADY_SECTORS)[number] }) {
   const T = testOf(id), rows = steadyRows(id), hosp = id === "us-hospitals";
   return (
     <li className="pz-card">
-      <p className="pz-hist-date"><time dateTime={STEADY_DATE}>{day(STEADY_DATE)}</time> · {STEADY_TITLE}{hosp ? " (scores only)" : ""}</p>
+      <p className="pz-hist-date"><time dateTime={STEADY_DATE}>{day(STEADY_DATE)}</time> · {STEADY_TITLE}</p>
       <p><b>Tested:</b> method {STEADY_METHOD}, steadier stages for {TRACK_NAME[id].plural}, on the published stage path. <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {T.later}.</p>
       <ul>{steadyChanges(id).map((c) => <li key={c}>{c}</li>)}</ul>
       <div className="pz-table-wrap">
@@ -86,7 +86,7 @@ function SteadyItem({ id }: { id: (typeof STEADY_SECTORS)[number] }) {
           <tbody>{rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td><b>{r.after}</b></td></tr>)}</tbody>
         </table>
       </div>
-      {hosp ? <p>{ORG_SECTORS["us-hospitals"].stagesNote} These are the figures the stages would have, were they shown.</p> : <p className="pz-muted">Steadier means fewer changes of stage from one quarter to the next, at a small cost in failures caught one quarter before.</p>}
+      {hosp ? <p className="pz-muted">Steadier means fewer changes of stage from one year to the next.</p> : <p className="pz-muted">Steadier means fewer changes of stage from one quarter to the next, at a small cost in failures caught one quarter before.</p>}
     </li>
   );
 }
@@ -107,30 +107,41 @@ function LogHead({ first, kind }: { first: string; kind: "stages" | "bands" }) {
   return <thead><tr><th scope="col">{first}</th><th scope="col">Count</th>{keysOf(kind).map((k) => <th key={keyLabel(k, kind)} scope="col">{keyLabel(k, kind)}</th>)}</tr></thead>;
 }
 
-/** The Log tab: each sector's US counts by date, then by state on the latest date. */
+/** One table of a sector's US counts by date, for the entries that keep that kind of count. */
+function LogByDate({ id, kind, entries }: { id: LogSectorId; kind: LogKind; entries: LogEntry[] }) {
+  return (
+    <div className="pz-table-wrap">
+      <table className="pz-table pz-hist-logt">
+        <caption className="pz-muted">The US, by date: the share in each {kind === "stages" ? "stage" : "score band"} (count beneath). Newest on the right.</caption>
+        <thead><tr><th scope="col">{kind === "stages" ? "Stage" : "Score"}</th>{entries.map((e) => <th key={e.date} scope="col"><time dateTime={e.date}>{day(e.date)}</time><small>{period(e.sectors[id].asOf, e.sectors[id].cadence)} · {e.method}</small></th>)}</tr></thead>
+        <tbody>
+          <tr><th scope="row">Count</th>{entries.map((e) => <td key={e.date}>{n0(e.sectors[id].national.n)}</td>)}</tr>
+          {keysOf(kind).map((k) => <tr key={keyLabel(k, kind)}><th scope="row">{keyLabel(k, kind)}</th>{entries.map((e) => { const g = e.sectors[id].national, c = (kind === "stages" ? g.states : g.bands) as Record<string, number> | undefined; return <td key={e.date}>{c ? <>{pctCell(c[k], g.n)}<small>{n0(c[k])}</small></> : "–"}</td>; })}</tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The Log tab: each sector's US counts by date, then by state on the latest date. A sector whose entries keep different
+ *  kinds of count (hospitals: score bands until their stages were shown, stage counts after) shows one table for each. */
 function LogPanel() {
   const E = STAGE_LOG.entries, first = E[0], last = E[E.length - 1];
-  const sectors: [LogSectorId, "stages" | "bands"][] = [["us-banks", "stages"], ["us-credit-unions", "stages"], ["us-hospitals", "bands"]];
+  const sectors: LogSectorId[] = ["us-banks", "us-credit-unions", "us-hospitals"];
   return (
     <>
       <h2 className="pz-hist-h">The stage log</h2>
-      <p>A dated record of the stages Explore shows, so anyone can check a call against what happened later. For each date: how many organisations sit in each stage, for the US and each US state, with the method version that read them. US hospitals&apos; stages aren&apos;t shown, so for them the log keeps how many sit in each score band instead.</p>
+      <p>A dated record of the stages Explore shows, so anyone can check a call against what happened later. For each date: how many organisations sit in each stage, for the US and each US state, with the method version that read them. Before US hospitals&apos; stages were shown, the log kept how many hospitals sat in each score band instead; those entries are kept as they were.</p>
       <p><b>The log starts on {day(first.date)}.</b> Nothing before that date is filled in: each new build adds one entry at the end, and past entries are never changed. Group counts only: no organisation is named. <a className="pz-link-btn" href="/data/stage-log.json">The whole log as a file (JSON)</a></p>
-      {sectors.map(([id, kind]) => {
+      {sectors.map((id) => {
         const name = TRACK_NAME[id].name, cur = last.sectors[id];
+        const ofKind = (k: LogKind) => E.filter((e) => kindOf(e.sectors[id]) === k);
+        const kinds = (["stages", "bands"] as const).filter((k) => ofKind(k).length);
+        const kind: LogKind = kindOf(cur) ?? kinds[0] ?? "stages";
         return (
           <section key={id} className="pz-card pz-hist-log" aria-labelledby={`log-${id}`}>
-            <h3 className="pz-h3" id={`log-${id}`}>{name}{kind === "bands" ? ": score bands" : ": stages"}</h3>
-            <div className="pz-table-wrap">
-              <table className="pz-table pz-hist-logt">
-                <caption className="pz-muted">The US, by date: the share in each {kind === "stages" ? "stage" : "score band"} (count beneath). Newest on the right.</caption>
-                <thead><tr><th scope="col">{kind === "stages" ? "Stage" : "Score"}</th>{E.map((e) => <th key={e.date} scope="col"><time dateTime={e.date}>{day(e.date)}</time><small>{period(e.sectors[id].asOf, e.sectors[id].cadence)} · {e.method}</small></th>)}</tr></thead>
-                <tbody>
-                  <tr><th scope="row">Count</th>{E.map((e) => <td key={e.date}>{n0(e.sectors[id].national.n)}</td>)}</tr>
-                  {keysOf(kind).map((k) => <tr key={keyLabel(k, kind)}><th scope="row">{keyLabel(k, kind)}</th>{E.map((e) => { const g = e.sectors[id].national, c = (kind === "stages" ? g.states : g.bands) as Record<string, number> | undefined; return <td key={e.date}>{c ? <>{pctCell(c[k], g.n)}<small>{n0(c[k])}</small></> : "–"}</td>; })}</tr>)}
-                </tbody>
-              </table>
-            </div>
+            <h3 className="pz-h3" id={`log-${id}`}>{name}{kinds.length > 1 ? ": stages, and score bands before them" : kind === "bands" ? ": score bands" : ": stages"}</h3>
+            {kinds.map((k) => <LogByDate key={k} id={id} kind={k} entries={ofKind(k)} />)}
             <details className="pz-hist-states">
               <summary>By state, {day(last.date)} ({period(cur.asOf, cur.cadence)} figures)</summary>
               <div className="pz-table-wrap">

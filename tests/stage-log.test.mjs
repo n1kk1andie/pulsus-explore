@@ -1,5 +1,5 @@
 // The stage log (lib/atlas/data/stage-log.json, lib/atlas/stageLog.ts): group counts only, append-only, hospitals as score
-// bands with no stages, starting on its first date.
+// bands until their stages were shown (then as stage counts, like the other sectors), starting on its first date.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -45,22 +45,33 @@ test("seeded with the current build's entry, nothing invented before it", () => 
   }
 });
 
-test("the hospital log has no stages: score bands only", () => {
+test("the hospital log: score bands until hospital stages were shown, stage counts from then on; never both", () => {
+  let seenStages = false;
   for (const e of log.entries) {
-    const h = e.sectors["us-hospitals"];
+    const h = e.sectors["us-hospitals"], kind = L.kindOf(h);
+    if (kind === "bands") assert.ok(!seenStages, `${e.date}: no score-band entry after stage counts began`);
+    if (kind === "stages") seenStages = true;
     for (const g of [h.national, ...Object.values(h.regions)]) {
-      assert.equal(g.states, undefined);
+      assert.ok(!(g.states && g.bands), `${e.date}: one kind of count`);
       if (g.hidden) continue;
-      assert.deepEqual(Object.keys(g.bands), L.LOG_SCORE_BANDS.map(([k]) => k));
-      assert.equal(Object.values(g.bands).reduce((a, x) => a + x, 0), g.n);
+      if (kind === "bands") {
+        assert.deepEqual(Object.keys(g.bands), L.LOG_SCORE_BANDS.map(([k]) => k));
+        assert.equal(Object.values(g.bands).reduce((a, x) => a + x, 0), g.n);
+      } else if (g.states) {
+        assert.deepEqual(Object.keys(g.states), [...L.LOG_STAGES]);
+        assert.equal(Object.values(g.states).reduce((a, x) => a + x, 0), g.n);
+        assert.ok(g.n >= 20, "stage counts only for 20 or more with a stage");
+      }
     }
-    assert.doesNotMatch(JSON.stringify(h), /Growth|Steady|Turnaround|Drift|Distress|life|outlook/);
+    assert.doesNotMatch(JSON.stringify(h), /life|outlook/);
   }
-  // And a hospital group handed stage counts still logs none.
-  const g = { n: 12, life: { n: 12, states: { Growth: 1, Steady: 11, Turnaround: 0, Drift: 0, Distress: 0 } }, bands: { "0-19": 0, "20-39": 1, "40-59": 5, "60-79": 6, "80-100": 0 } };
+  assert.equal(L.kindOf(log.entries[0].sectors["us-hospitals"]), "bands", "the seed, kept as it was");
+  // A new entry: hospitals' stage counts (the switch is on), no score bands.
+  const g = { n: 30, life: { n: 30, states: { Growth: 1, Steady: 21, Turnaround: 0, Drift: 4, Distress: 4 } }, bands: { "0-19": 0, "20-39": 1, "40-59": 15, "60-79": 14, "80-100": 0 } };
   const e = L.entryFrom("2027-01-01", "v", { asOf: "2026-09", national: g, regions: {}, sectors: { "us-credit-unions": { asOf: "2026-06", cadence: "quarterly", national: g, regions: {} }, "us-hospitals": { asOf: "2024-12", cadence: "yearly", national: g, regions: {} } } });
-  assert.deepEqual(e.sectors["us-hospitals"].national, { n: 12, bands: g.bands });
+  assert.deepEqual(e.sectors["us-hospitals"].national, { n: 30, states: g.life.states });
 });
+
 
 test("group level only: counts by sector and state, nothing per organisation", () => {
   const OK_GROUP = new Set(["n", "hidden", "states", "bands"]);

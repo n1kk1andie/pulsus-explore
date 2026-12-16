@@ -216,9 +216,10 @@ export const ORG_HOSPITAL_REF: OrgRef = {
   capital: { median: 52.69797, scale: 33.08583 },
   liquidity: { median: 25.13823, scale: 46.33123 },
 };
-/** Whether hospital stages are published. Off: hospital stages are read and tested but shown nowhere (not on the map, the
- *  cards, /data/cards.json, the History page or the stage log), whatever share keep their stage, until the owner decides. */
-export const ORG_HOSPITAL_STAGES_SHOWN = false as boolean;
+/** Whether hospital stages are published. On (16 Dec 2026): hospitals' stages, read and tested as before, are shown on the
+ *  map, the cards, /data/cards.json, the History page and the stage log (from its next entry), as credit unions' are. Off,
+ *  they are read and tested but shown nowhere. Showing them changes no reading and no stage. */
+export const ORG_HOSPITAL_STAGES_SHOWN = true as boolean;
 export const ORG_SECTORS: Record<OrgSectorId, OrgSector> = {
   "us-credit-unions": {
     layer: "us-credit-unions", noun: "credit union", plural: "credit unions", cadence: "quarterly", inputs: ORG_CU_INPUTS, ref: ORG_CU_REF, refYears: "2006–2014",
@@ -234,8 +235,8 @@ export const ORG_SECTORS: Record<OrgSectorId, OrgSector> = {
     // The 15th and 35th percentiles of surviving hospitals' 12d readings, 2014–2019 closures' controls. Yearly readings: no
     // rolling; each input is averaged over three fiscal years instead.
     cuts: { weak: 31, healthy: 45 }, roll: 1, growthYears: 2, buffer: 8,
-    // Read and tested, not shown: the switch (ORG_HOSPITAL_STAGES_SHOWN) is off.
-    stagesShown: ORG_HOSPITAL_STAGES_SHOWN, stagesNote: "Hospital stages aren't shown yet: Explore reads and tests them, but shows hospitals' scores only.",
+    // Shown when the switch (ORG_HOSPITAL_STAGES_SHOWN) is on.
+    stagesShown: ORG_HOSPITAL_STAGES_SHOWN,
     plain: "Momentum only, from Medicare cost reports: revenue growth, cost to revenue, equity ratio and days cash on hand, each averaged over three years and read against one fixed reference.",
     caveats: ["Closures come from CMS termination records, which may still include some mergers.", "Cost reports are filed months after the year ends, so the figures arrive late."],
     test: { failures: 137, failedAt1: 131, from: 2020, to: 2026, auc1: 0.79, warning: 1, falseAlarm: 0.18, unit: "year" },

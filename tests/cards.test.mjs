@@ -58,7 +58,7 @@ test("credit union and hospital cards carry their Organisational Health (momentu
       assert.equal(c.score, g.median, `${id} ${k}: the Organisational Health median`);
       assert.equal(c.score, valueAt(l.regions[k], "ohi", null), `${id} ${k}: what the map shows`);
       assert.equal(c.n, g.n, `${id} ${k}`);
-      if (id === "us-hospitals") assert.equal(c.stageId, null, `${k}: hospital stages are not shown`);
+      if (id === "us-hospitals" && k === "us-hospitals:all") assert.ok(c.stageId, `${k}: hospital stages are shown`);
       checked++;
     }
     assert.ok(checked >= 30, `${id}: ${checked} states checked`);

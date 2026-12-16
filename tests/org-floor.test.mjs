@@ -21,7 +21,7 @@ test("the constants: 30 and 25 for US banks and hospitals (credit unions' own si
   assert.deepEqual({ ...O.ORG_CUTS }, { weak: 31, healthy: 50 });
   assert.equal(O.ORG_STATES_SHOWN, true);
   assert.equal(O.ORG_STAGES_MIN_KEPT, 0.75);
-  assert.equal(O.ORG_SECTORS["us-hospitals"].stagesShown, false, "hospital stages stay hidden");
+  assert.equal(O.ORG_SECTORS["us-hospitals"].stagesShown, true, "hospital stages shown (16 Dec 2026)");
   assert.equal(O.ORG_SECTORS["us-credit-unions"].stagesShown, true);
 });
 
@@ -106,6 +106,6 @@ test("a card the floor changes: us-credit-unions:ga (Georgia, US: credit unions)
   assert.deepEqual(ctx.layersOrg["us-credit-unions"].regions[ref.region].states, { Growth: 0, Steady: 65, Turnaround: 0, Drift: 1, Distress: 5 });
   // Hospitals: the floor is applied, and their stages are still published nowhere.
   const ops = JSON.parse(src("lib/atlas/data/operational.json"));
-  assert.equal(ops.org.sectors["us-hospitals"].national.life, undefined);
-  assert.ok(Object.values(ops.org.sectors["us-hospitals"].regions).every((g) => g.life === undefined));
+  assert.ok(ops.org.sectors["us-hospitals"].national.life);
+  assert.ok(Object.values(ops.org.sectors["us-hospitals"].regions).every((g) => !g.life || g.life.n >= 20));
 });
