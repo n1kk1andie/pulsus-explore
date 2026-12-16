@@ -1,4 +1,4 @@
-// Where a place's organisations stand (shown as Growth, Stability, Renewal (Turnaround), Drift, Decay; keyed by the engine's names) and the
+// Where a place's organisations stand (shown as Growth, Stability, Drift, Strain (Decay), Renewal; keyed by the engine's names) and the
 // outlook for the next reading: counts and averages only, never a name, never for a small group.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -40,21 +40,29 @@ test("states only where there are 3 years or more of readings, never on country 
 });
 
 test("the states card names no organisation and makes no patent claim", () => {
-  // One States component, shared by Organisational Health's cards and Operational Health's.
+  // One States component, shared by Health's cards and Operational Health's.
   const card = readFileSync(new URL("../components/States.tsx", import.meta.url), "utf8");
   for (const f of ["MapApp.tsx", "Ops.tsx"]) assert.match(readFileSync(new URL(`../components/${f}`, import.meta.url), "utf8"), /import \{ States[ ,}]/, f);
   assert.ok(card.includes("no organisation is named"));
   assert.ok(!/patent|members|\.name\b/i.test(card));
 });
 
-test("Explore shows the states as Growth, Stability, Renewal (Turnaround), Drift and Decay, mapped one to one from the engine's keys", () => {
+test("Explore shows the stages as Growth, Stability, Drift, Strain (Decay) and Renewal, in that cycle order, from ONE label map", async () => {
+  const S = await import("../lib/atlas/stages.ts");
+  assert.deepEqual([...S.STAGE_KEYS], ["Growth", "Steady", "Drift", "Distress", "Turnaround"]);
+  assert.deepEqual(S.STAGE_KEYS.map((k) => [k, S.stageLabel(k)]), [["Growth", "Growth"], ["Steady", "Stability"], ["Drift", "Drift"], ["Distress", "Strain (Decay)"], ["Turnaround", "Renewal"]]);
+  assert.equal(S.STAGE_CYCLE, "Growth → Stability → Drift → Strain (Decay) → Renewal ↺");
   const card = readFileSync(new URL("../components/States.tsx", import.meta.url), "utf8");
-  const pairs = [...card.matchAll(/\{ id: "(\w+)", label: "([\w ()]+)"/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(pairs, [["Growth", "Growth"], ["Steady", "Stability"], ["Turnaround", "Renewal (Turnaround)"], ["Drift", "Drift"], ["Distress", "Decay"]]);
+  assert.match(card, /STAGE_KEYS\.map\(\(id\) => \(\{ id, label: stageLabel\(id\)/);
   assert.match(card, /<span>\{s\.label\}<small>/);
+  // No other stage label map: every file that names stages takes them from lib/atlas/stages.ts.
+  for (const f of ["components/follow/Follow.tsx", "lib/atlas/cards.ts", "app/history/page.tsx", "components/States.tsx"]) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /Steady: "Stability"/, f);
+    assert.match(src, /lib\/atlas\/stages"|\.\/stages"/, f);
+  }
   // No old name in user-visible text: the card shows labels; the method page names the new ones.
-  const shown = ["components/MapApp.tsx", "components/Ops.tsx", "components/PulseOverview.tsx", "components/readmore/Methodology.tsx", "components/readmore/About.tsx", "app/technology/page.tsx"].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8")).join("\n");
+  const shown = ["components/MapApp.tsx", "components/Ops.tsx", "components/PulseOverview.tsx", "components/readmore/Methodology.tsx", "components/readmore/About.tsx", "app/technology/page.tsx", "components/ScoreTool.tsx", "app/history/page.tsx"].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/stageLabel\("\w+"\)/g, "")).join("\n");
   assert.doesNotMatch(shown, /\b(Steady|Distress|High Performance|Steady State|Dysfunction)\b/);
-  // Turnaround is shown only beside Renewal, as "Renewal (Turnaround)"; Renewal is never shown without it.
-  assert.doesNotMatch(shown.replaceAll("Renewal (Turnaround)", ""), /\b(Turnaround|Renewal)\b/);
+  assert.doesNotMatch(shown.replaceAll("Strain (Decay)", ""), /\bDecay\b/);
 });

@@ -25,7 +25,7 @@ test("three options, in order, labelled plainly; Organisational is the default; 
   assert.match(app, /u\.searchParams\.set\("lens", p\)/);
 });
 
-test("Financial colours each US state by its published financial score (what sits beside Organisational Health on the cards)", () => {
+test("Financial colours each US state by its published financial score (what sits beside Health on the cards)", () => {
   const raw = data("us-banks");
   const fin = financialView(raw, "financial"), org = withOrgHealth(raw, JSON.parse(src("lib/atlas/data/operational.json")).org);
   for (const [k, g] of Object.entries(raw.regions)) {

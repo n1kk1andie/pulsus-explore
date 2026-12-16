@@ -11,7 +11,7 @@ const src = (f) => readFileSync(new URL(f, root), "utf8");
 const tech = src("app/technology/page.tsx");
 
 test("the opening paragraph", () => {
-  assert.match(tech, /<p className="tk-deck">Pulsus Explore measures organisational health across countries and sectors using publicly available regulatory and government data\. Here we explain the data, the scoring method, how it was tested, and its limits\.<\/p>/);
+  assert.match(tech, /<p className="tk-deck">Pulsus Explore measures the health of organisations across countries and sectors using publicly available regulatory and government data\. Here we explain the data, the scoring method, how it was tested, and its limits\.<\/p>/);
   assert.match(tech, /<p className="tk-eyebrow">Technology<\/p>/); assert.match(tech, /<h1>How Pulsus Explore works<\/h1>/);
 });
 
@@ -36,8 +36,8 @@ test("history counts every organisation that reported then, said plainly, with t
   assert.match(src("components/readmore/Methodology.tsx"), /Each past period&apos;s median uses every institution that reported in that period, including ones that later closed, merged or failed/);
 });
 
-test("government: a limited operational measure, said wherever its Organisational Health is shown", () => {
-  assert.equal(GOV_NOTE, "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of organisational health.");
+test("government: a limited operational measure, said wherever its Health is shown", () => {
+  assert.equal(GOV_NOTE, "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of an organisation's health.");
   for (const f of ["app/technology/page.tsx", "components/MapApp.tsx", "components/readmore/About.tsx", "components/readmore/Methodology.tsx"]) assert.match(src(f), /\{GOV_NOTE\}/, f);
 });
 

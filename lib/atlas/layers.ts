@@ -9,9 +9,9 @@ import { SHOW_MIN } from "./bands";
 /** `limited`: a group of 10–19, as built: still `hidden` to anything that ranks or compares, its figures kept apart (withLimited). */
 /** `totals`, `undertakings`: a country-totals reading (layer kind "country-totals"): `n` counts countries, not institutions, and `undertakings` how many reporting undertakings the published totals sum. */
 /** `excluded`: indicators left out for a country-totals reading, with why (its figure is not comparable; nothing is put in its place). */
-/** `fin`: for US banks, read as Organisational Health in the app (lib/atlas/orgLayer.ts), the financial score kept beside it. */
+/** `fin`: for US banks, read as Health in the app (lib/atlas/orgLayer.ts), the financial score kept beside it. */
 export interface AtlasGroup { n: number; hidden?: boolean; fin?: number; /** In the Financial lens: financial measures are not used for it (greyed). */ nofin?: true; totals?: true; undertakings?: number | null; excluded?: { id: string; why: string }[]; area?: string; members?: string[]; oh?: number; ohi?: number; trend?: { period: string; oh: number | null; ohi: number | null; /** how many organisations that period's median is read from (every one that reported then) */ n?: number }[]; ind?: Record<string, number | null>;
-  /** How many of the group's organisations sit in each state (Growth, Stability, Renewal (Turnaround), Drift, Decay; the engine's keys Growth, Steady, Turnaround, Drift, Distress), and the
+  /** How many of the group's organisations sit in each state (the five stages, named in lib/atlas/stages.ts; the engine's keys Growth, Steady, Turnaround, Drift, Distress), and the
    *  average chance of each state at the next reading. Counts only, never a name; only layers with 3+ years of readings. */
   states?: Record<string, number>; outlook?: Record<string, number>; limited?: Omit<AtlasGroup, "n" | "hidden" | "limited"> }
 /** A regulatory indicator the score is built from: its name, unit, and which direction is stronger. */

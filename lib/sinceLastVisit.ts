@@ -32,7 +32,8 @@ export function writeSeen(s: Store, v: Seen): void {
   try { s?.setItem(SEEN_KEY, JSON.stringify({ period: v.period, cards })); } catch { /* this visit only */ }
 }
 
-/** The stage most of a group's organisations are in (ties: Explore's order), from the counts a card shows. */
+/** The stage most of a group's organisations are in, from the counts a card shows. Ties go by this fixed order of engine
+ *  keys, the same as lib/atlas/cards.ts topStage, so no stage changes; it is not the order stages are listed in. */
 const ORDER = ["Growth", "Steady", "Turnaround", "Drift", "Distress"];
 export function stageOf(states: Record<string, number> | undefined): string | null {
   if (!states) return null;

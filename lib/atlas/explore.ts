@@ -20,7 +20,7 @@ import { medianLayers } from "./layers";
 export type Depth = "preview" | "showcase" | "full";
 
 export interface Mover { layer: string; region: string; regionKind: "state" | "country"; from: number; to: number; change: number; since: string; until: string }
-/** An area to watch: a place among the lowest median Organisational Health. No band or cut-off is applied. */
+/** An area to watch: a place among the lowest median Health. No band or cut-off is applied. */
 export interface Hotspot { layer: string; region: string; regionKind: "state" | "country"; score: number; n: number }
 export interface Insights { up: Mover[]; down: Mover[]; hotspots: Hotspot[]; more: { up: number; down: number; hotspots: number } }
 export interface ExploreData { depth: Depth; layers: AtlasLayer[]; insights: Insights }
@@ -46,7 +46,7 @@ export function trimLayer(l: AtlasLayer, depth: Depth): AtlasLayer {
 /** How far back "a year ago" is, in points of the layer's own cadence. */
 const yearBack = (l: AtlasLayer) => (l.cadence === "yearly" ? 1 : 4);
 
-/** Where Organisational Health moved most over the last year, and where it is
+/** Where Health moved most over the last year, and where it is
  *  lowest — across every layer's regions. */
 /** The fewest organisations a place needs to appear among the movers and
  *  hotspots: below it, one institution swings the share too far to rank on. */

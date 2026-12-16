@@ -68,7 +68,7 @@ test("the build applies the floor where each organisation's stage is read, from 
 
 test("the method page says it plainly, with the back-test as analysis only", () => {
   const m = src("components/readmore/Methodology.tsx");
-  assert.match(m, /A score below \{ORG_STAGE_FLOOR\["us-banks"\]\.drift\} always shows at least Drift, and below \{ORG_STAGE_FLOOR\["us-banks"\]\.decay\} shows Decay, whatever the recent trend\./);
+  assert.match(m, /A score below \{ORG_STAGE_FLOOR\["us-banks"\]\.drift\} always shows at least Drift, and below \{ORG_STAGE_FLOOR\["us-banks"\]\.decay\} shows \{stageLabel\("Distress"\)\}, whatever the recent trend\./);
   assert.match(m, /analysis only/);
   assert.doesNotMatch(m.replace(/does not guarantee anonymity/g, ""), /\b(proven|guarantee[sd]?)\b/i, "a limit said plainly is not a claim");
   const t = O.ORG_FLOOR_TEST;

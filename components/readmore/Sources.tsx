@@ -37,7 +37,7 @@ export function sourcesContent(): ReadContent {
       <p>The size measures for US institutions come from the FDIC (BankFind Suite) and the NCUA (call reports), public US government data.</p>
         </>
       ) },
-      { id: "operational", title: <>Operational Health, and the disorder side of Organisational Health</>, body: (
+      { id: "operational", title: <>Operational Health, and the disorder side of Health</>, body: (
         <>
       {OPS_SOURCES.map((s) => (
         <div key={s.id} style={item}>

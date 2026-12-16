@@ -64,7 +64,7 @@ const reachOf = (g: AtlasGroup | null | undefined): Reach => (!g ? "none" : g.hi
 /** What one measure has for a country or a US state (in a sector, or any). */
 export interface Coverage { country: (iso: string, sector: string | null) => Reach; state: (code: string, sector: string | null) => Reach }
 
-/** Organisational Health: the live layers, as the map reads them. */
+/** Health: the live layers, as the map reads them. */
 export function layerCoverage(layers: AtlasLayer[]): Coverage {
   const of = (sector: string | null) => layers.filter((l) => !sector || l.sector === sector);
   return {
@@ -128,11 +128,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || "");
 
 export type MeasureId = "ohi" | "ops";
-export const MEASURE_NAME: Record<MeasureId, string> = { ohi: "Organisational Health", ops: "Operational Health" };
+export const MEASURE_NAME: Record<MeasureId, string> = { ohi: "Health", ops: "Operational Health" };
 const MEASURE_DATA: Record<MeasureId, string> = { ohi: "financial data", ops: "complaints data" };
 
 /** Where each measure reads, in words: "the United States, Europe and Colombia for
- *  Organisational Health, and the United States and the United Kingdom for Operational Health". */
+ *  Health, and the United States and the United Kingdom for Operational Health". */
 export const coversText = (where: Partial<Record<MeasureId, string[]>>) =>
   (["ohi", "ops"] as MeasureId[]).filter((m) => where[m]?.length).map((m) => `${and(where[m]!)} for ${MEASURE_NAME[m]}`).join(", and ");
 

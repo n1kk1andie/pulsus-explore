@@ -19,7 +19,7 @@ test("ranked by contribution: the inputs that moved the score its way first, lar
   assert.equal(lines[0].text, "Loan quality weakened most (noncurrent loans 0.47% → 0.61%)");
   assert.equal(lines[1].text, "Growth weakened (asset growth over the year 4.1% → 3.5%)");
   assert.equal(lines[2].text, "Efficiency improved (efficiency ratio 62.0% → 61.5%)");
-  assert.equal(lines[3].text, "Capital held steady (tier 1 leverage 10.9% → 11.0%)");
+  assert.equal(lines[3].text, "Capital held its level (tier 1 leverage 10.9% → 11.0%)");
 });
 
 test("a rise is led by what improved", () => {
@@ -60,7 +60,7 @@ test("a card with inputs: the change and the ranked lines; without: the change a
   assert.equal(other.lines.length, 0);
   assert.match(other.note, /No breakdown by input is published/);
   assert.match(W.whyFor(x, "co-banks", null, { n: 5 }).note, /No reading a year earlier/);
-  // US credit unions and hospitals have their inputs (momentum alone): the change is their Organisational Health's.
+  // US credit unions and hospitals have their inputs (momentum alone): the change is their Health's.
   const ops = JSON.parse(readFileSync(new URL("../lib/atlas/data/operational.json", import.meta.url), "utf8"));
   const cu = W.whyFor(x, "us-credit-unions", null, undefined), h = W.whyFor(x, "us-hospitals", null, undefined);
   assert.equal(cu.change.to, ops.org.sectors["us-credit-unions"].national.median);

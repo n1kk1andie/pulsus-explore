@@ -16,7 +16,7 @@ const insts = Object.entries(opsGroups).flatMap(([country, g]) => Object.keys(g)
 const ohi = layerCoverage(layers), ops = institutionCoverage(insts);
 const COVERS = "the United States, Europe and Colombia";
 const noun = (s) => ({ banks: "banks", "credit-unions": "credit unions", insurance: "insurers", government: "agencies", hospitals: "hospitals" })[s];
-// Organisational Health in view (the default), with Operational Health as the other measure.
+// Health in view (the default), with Operational Health as the other measure.
 const say = (text, sector, measure = "ohi") => {
   const [cov, other] = measure === "ohi" ? [ohi, ops] : [ops, ohi];
   const o = explainEmpty(text, sector, cov, NEXT, other); return o && sayEmpty(o, COVERS, noun, measure);
@@ -79,14 +79,14 @@ test("a region read only in part names what is there", () => {
   assert.match(say("Africa", null).text, /^Africa isn't covered yet\./);
 });
 
-test("the UK's banks are covered for Operational Health: with Organisational Health in view, say so and offer the switch", () => {
+test("the UK's banks are covered for Operational Health: with Health in view, say so and offer the switch", () => {
   assert.ok(insts.some((i) => i.country === "826"), "UK groups are in the Operational Health data");
   for (const q of ["UK", "United Kingdom", "england"]) {
     const s = say(q, "banks");
     assert.equal(s.text, "The United Kingdom is covered for Operational Health (complaints data). Switch to Operational Health to see it.", q);
     assert.equal(s.switchTo, "ops");
   }
-  // The UK as a whole, and its central government, have Organisational Health figures (FOI handling): no message.
+  // The UK as a whole, and its central government, have Health figures (FOI handling): no message.
   assert.equal(explainEmpty("UK", null, ohi, NEXT, ops), null);
   assert.equal(explainEmpty("UK", "government", ohi, NEXT, ops), null);
   // In view, the UK has figures: no message (the app shows its medians).
@@ -94,23 +94,23 @@ test("the UK's banks are covered for Operational Health: with Organisational Hea
   assert.equal(explainEmpty("United States", "credit-unions", ops, NEXT, ohi), null);
 });
 
-test("with Operational Health in view, places it doesn't read point back to Organisational Health", () => {
+test("with Operational Health in view, places it doesn't read point back to Health", () => {
   const s = say("Colombia", null, "ops");
-  assert.equal(s.text, "Colombia is covered for Organisational Health (financial data). Switch to Organisational Health to see it.");
+  assert.equal(s.text, "Colombia is covered for Health (financial data). Switch to Health to see it.");
   assert.equal(s.switchTo, "ohi");
   // Operational Health is read country by country: a US state is in the financial view.
-  assert.match(say("Texas", null, "ops").text, /^Texas is covered for Organisational Health/);
+  assert.match(say("Texas", null, "ops").text, /^Texas is covered for Health/);
   // Neither measure: still not covered, or coming next.
   assert.match(say("Jamaica", null, "ops").text, /^Jamaica isn't covered yet\./);
   assert.match(say("Mexico", null, "ops").text, /^Mexico is coming next\./);
-  assert.match(say("Canada", null, "ops").text, /^Canada is covered for Organisational Health/);
+  assert.match(say("Canada", null, "ops").text, /^Canada is covered for Health/);
   assert.equal(say("United Kingdom", "hospitals", "ops").text, "No hospitals in the United Kingdom yet.");
 });
 
 test("the covered list is per measure, from the live data", () => {
   const opsWhere = ["840", "826"].filter((c) => insts.some((i) => i.country === c)).map((c) => (c === "840" ? "the United States" : "the United Kingdom"));
   assert.equal(coversText({ ohi: ["the United States", "Europe", "Colombia"], ops: opsWhere }),
-    "the United States, Europe and Colombia for Organisational Health, and the United States and the United Kingdom for Operational Health");
+    "the United States, Europe and Colombia for Health, and the United States and the United Kingdom for Operational Health");
   assert.equal(ohi.country("826", null), "shown", "UK central government (FOI handling)");
   assert.equal(ohi.country("826", "banks"), "none");
   assert.equal(ohi.country("124", "insurance"), "shown", "Canada's insurers");

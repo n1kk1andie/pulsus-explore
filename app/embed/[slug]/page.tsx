@@ -5,7 +5,7 @@ import { CORE_CARDS, cardBySlug } from "../../../lib/atlas/shareData";
 import { DAY_TEXT, NIGHT, shadeHex } from "../../../lib/og/cardSpark";
 import "../embed.css";
 
-// A card to put on another site (/embed/<slug>, in an iframe): its Organisational Health, stage, quarter and line, and a
+// A card to put on another site (/embed/<slug>, in an iframe): its Health, stage, quarter and line, and a
 // link back to the card. The only pages that may be framed by any site (next.config.mjs); never indexed, their canonical
 // is the card's own page. Light by default; ?theme=dark for dark. Medians only: no institution is named.
 export const dynamicParams = true;
@@ -15,7 +15,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const s = cardBySlug(slug);
-  return { title: s ? `${s.place}: ${s.sector} · Organisational Health · Pulsus Explore` : "Not found · Pulsus Explore", robots: { index: false, follow: true }, alternates: { canonical: `/p/${slug}` } };
+  return { title: s ? `${s.place}: ${s.sector} · Health · Pulsus Explore` : "Not found · Pulsus Explore", robots: { index: false, follow: true }, alternates: { canonical: `/p/${slug}` } };
 }
 // ?theme=dark before the first paint (the page itself is built once, the same for every site).
 const THEME = `(function(){var t=null;try{t=new URLSearchParams(location.search).get("theme")}catch(e){}document.documentElement.dataset.embed=t==="dark"?"dark":"light"})()`;
@@ -33,10 +33,10 @@ export default async function Embed({ params }: Props) {
       <p className="em-where">{s.place} · {s.sector}</p>
       <div className="em-row">
         <b className="em-score" style={s.score === null ? undefined : cols(s.score)}>{s.score ?? "—"}</b>
-        <div className="em-what"><span>Organisational Health</span><small>{s.score === null ? "Too few for a median" : `Median, out of 100 · ${s.when}`}</small>{s.stage && <small>{stageWords(s.stage)}</small>}</div>
+        <div className="em-what"><span>Health</span><small>{s.score === null ? "Too few for a median" : `Median, out of 100 · ${s.when}`}</small>{s.stage && <small>{stageWords(s.stage)}</small>}</div>
       </div>
       {vs.length > 1 && (
-        <svg className="em-spark" style={cols(vs[vs.length - 1])} viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label={`Organisational Health over time: from ${vs[0]} to ${vs[vs.length - 1]}`}>
+        <svg className="em-spark" style={cols(vs[vs.length - 1])} viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label={`Health over time: from ${vs[0]} to ${vs[vs.length - 1]}`}>
           <polyline points={pts} fill="none" className="em-line" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         </svg>
       )}

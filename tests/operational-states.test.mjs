@@ -1,5 +1,5 @@
-// Operational Health's life states (shown as Growth, Stability, Renewal (Turnaround), Drift, Decay; keyed by the engine's names) and outlook: read by the
-// same engine as Organisational Health from each institution's own run of Operational Health scores, kept
+// Operational Health's life states (shown as Growth, Stability, Drift, Strain (Decay), Renewal; keyed by the engine's names) and outlook: read by the
+// same engine as Health from each institution's own run of Operational Health scores, kept
 // per basis (complaints data; operating signals), never blended, counts only, never for a group under 20.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -83,8 +83,8 @@ test("the cards label each states block with its basis and say what it is read f
   // read quarter by quarter: only about half of banks kept their state).
   assert.match(src, /<BasisStates basis=\{g\.operating\} shown=\{BASIS_O\} many="banks" from=\{FROM_O\} caveat=\{OP_STATES_CAVEAT\} \/>/);
   assert.match(src, /<BasisStates basis=\{usBanks\.g\.operating\} shown=\{BASIS_O\}/);
-  assert.match(src, /OP_STATES_CAVEAT = `Operating states use a rolling four-quarter average of each signal/);
-  assert.match(readFileSync(new URL("components/readmore/Methodology.tsx", root), "utf8"), /Operating states use a rolling four-quarter average\./);
+  assert.match(src, /OP_STATES_CAVEAT = `Operating stages use a rolling four-quarter average of each signal/);
+  assert.match(readFileSync(new URL("components/readmore/Methodology.tsx", root), "utf8"), /Operating stages use a rolling four-quarter average\./);
   const card = readFileSync(new URL("components/States.tsx", root), "utf8");
   assert.match(card, /Read from \{from \?\? "each organisation's own run of published figures"\} over at least three years\. Counts only: no organisation is named\./);
   for (const f of ["components/Ops.tsx", "components/States.tsx", "components/readmore/Methodology.tsx"]) {

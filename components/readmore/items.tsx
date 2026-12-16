@@ -8,7 +8,7 @@ import { sourcesContent } from "./Sources";
 
 const BLURB: Record<(typeof ABOUT_PAGES)[number]["href"], string> = {
   "/about": "What it does and why it matters.",
-  "/about#scores": "Organisational, Financial and Operational Health, the five stages and the map's three views, in plain words.",
+  "/about#scores": "Health, Financial Health and Operational Health, the five stages and the map's three views, in plain words.",
   "/methodology": "How the scores are calculated and weighted, their limits, and how to rebuild them.",
   "/sources": "Each publisher, the period it covers, its licence and its caveats.",
 };

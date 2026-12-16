@@ -14,7 +14,7 @@ const app = src("components/MapApp.tsx");
 test("score, title and the two cards open the map in their own view, kept in the address", () => {
   assert.match(app, /const goLens = \(k: Lens\) => \{ setLens\(k\); setSector\("all"\); setStates\(null\); setSheet\(""\); setView\("map"\); flyTo\(home\); \};/);
   assert.match(app, /className="xa-fc-big" onClick=\{\(\) => goLens\("ohi"\)\}/);
-  assert.match(app, /<h2 className="xa-fc-name"><button type="button" className="xa-fc-go" onClick=\{\(\) => goLens\("ohi"\)\}>Organisational Health/);
+  assert.match(app, /<h2 className="xa-fc-name"><button type="button" className="xa-fc-go" onClick=\{\(\) => goLens\("ohi"\)\}>Health/);
   assert.match(app, /onClick=\{\(\) => goLens\("fin"\)\}>Financial Health/);
   assert.match(app, /onClick=\{\(\) => goLens\("ops"\)\}>Operational Health/);
   // Each of those lenses exists, and the address carries it (?lens=…) and reads it back.

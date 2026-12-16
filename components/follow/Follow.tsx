@@ -7,8 +7,9 @@ import s from "./follow.module.css";
 import { readLocalFollows, removeLocalFollow, requestFollow, requestManageLink, saveLocalFollow, type LocalFollow, type SendResult } from "../../lib/follow";
 import { changeOf, markSeen, noteCard, periodWords, readSeen, startVisit, writeSeen, type CardFigure, type Seen } from "../../lib/sinceLastVisit";
 
-const STAGE_LABEL: Record<string, string> = { Growth: "Growth", Steady: "Stability", Turnaround: "Renewal (Turnaround)", Drift: "Drift", Distress: "Decay" };
-const stageWord = (id: string | null) => (id ? STAGE_LABEL[id] ?? id : "no stage");
+import { stageLabel } from "../../lib/atlas/stages";
+
+const stageWord = (id: string | null) => (id ? stageLabel(id) : "no stage");
 const store = () => { try { return window.localStorage; } catch { return null; } };
 const WORDS: Record<Exclude<SendResult, { ok: true }>["error"], string> = {
   email: "Please enter a valid email address.",

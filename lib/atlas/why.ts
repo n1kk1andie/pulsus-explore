@@ -1,4 +1,4 @@
-// "Why it moved": a card's Organisational Health against the same quarter a year earlier, and, for US banks, credit unions
+// "Why it moved": a card's Health against the same quarter a year earlier, and, for US banks, credit unions
 // and hospitals, each input's group median then and now, ranked by what its change adds (worked out at build time by the
 // shipped method on those medians, scripts/operational/org.mjs → whyGroup and org-sectors.mjs → sectorWhy; aggregates only). Pure, so it is tested directly (tests/why.test.mjs).
 
@@ -36,7 +36,7 @@ const SECTOR_WORDS: Record<string, { words: Words; noun: string }> = {
   } },
 };
 export const WHY_ORDER: OrgInputId[] = ["growth", "efficiency", "roa", "loanQuality", "capital", "liquidity", "complaints"];
-/** Under this many points either way, an input is said to have held steady. */
+/** Under this many points either way, an input is said to have held its level. */
 export const STEADY = 0.05;
 
 export interface WhyLine { id: OrgInputId; text: string; contrib: number | null; then?: number; now?: number }
@@ -50,7 +50,7 @@ export interface WhyView {
 const q = (p: string) => `Q${Math.ceil(Number(p.slice(5, 7)) / 3)} ${p.slice(0, 4)}`;
 
 /** The lines, each input in plain words, ranked by what it added to the change: those that moved the figure the way it
- *  went first (largest first), then those that pulled the other way, then those that held steady. */
+ *  went first (largest first), then those that pulled the other way, then those that held their level. */
 export function whyLines(w: WhyGroup, words: Words = WORDS): WhyLine[] {
   const dir = w.score.then !== null && w.score.now !== null ? Math.sign(w.score.now - w.score.then) : 0;
   const rows = WHY_ORDER.filter((id) => w.inputs[id] && words[id]).map((id) => ({ id, i: w.inputs[id]!, c: w.contrib[id] ?? null }));
@@ -61,7 +61,7 @@ export function whyLines(w: WhyGroup, words: Words = WORDS): WhyLine[] {
     const W = words[id]!, vals = `${W.measure} ${W.fmt(i.then)} → ${W.fmt(i.now)}`;
     if (c === null) return { id, text: `${W.name}: ${vals}`, contrib: null, then: i.then, now: i.now };
     const steady = Math.abs(c) < STEADY;
-    const verb = steady ? "held steady" : c > 0 ? "improved" : "weakened";
+    const verb = steady ? "held its level" : c > 0 ? "improved" : "weakened";
     const most = !steady && first ? " most" : ""; if (!steady) first = false;
     return { id, text: `${W.name} ${verb}${most} (${vals})`, contrib: c, then: i.then, now: i.now };
   });

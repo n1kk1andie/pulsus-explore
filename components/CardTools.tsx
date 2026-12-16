@@ -1,6 +1,6 @@
 "use client";
 
-// Under a place/sector card: "Why it moved" (its Organisational Health against a year earlier and, for US banks, what each
+// Under a place/sector card: "Why it moved" (its Health against a year earlier and, for US banks, what each
 // input added), Share (the system's share sheet where there is one; copy link and the card's picture otherwise) and
 // Embed (the snippet to put the card on another site). Medians only: no institution is named. Nothing here is sent
 // anywhere but the anonymous counts (lib/track.ts: shareClicked, embedCopied, whyOpened; once a day, the name only):

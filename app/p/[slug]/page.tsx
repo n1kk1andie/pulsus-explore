@@ -13,7 +13,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const s = cardBySlug(slug); if (!s) return { title: "Not found · Pulsus Explore", robots: { index: false } };
-  const title = `${s.place} · ${s.sector} · Organisational Health${s.score === null ? "" : ` ${s.score}`} · Pulsus Explore`;
+  const title = `${s.place} · ${s.sector} · Health${s.score === null ? "" : ` ${s.score}`} · Pulsus Explore`;
   const description = `${cardLine(s)}. A median of public data from regulators: no institution is named. Free on Pulsus Explore.`;
   const path = `/p/${slug}`;
   const wide = { url: `${path}/image/wide`, width: 1200, height: 630, alt: cardLine(s), type: "image/png" };
@@ -33,7 +33,7 @@ export default async function SharedCard({ params }: Props) {
     <AppPage path={`/p/${slug}`} name={s.title} description={cardLine(s)} maxWidth={640}>
       {/* Into the app, on this card: the link is the way for anyone without scripts. */}
       <script dangerouslySetInnerHTML={{ __html: `location.replace(${JSON.stringify(app)})` }} />
-      <p className="pz-eyebrow">{s.when} · Organisational Health</p>
+      <p className="pz-eyebrow">{s.when} · Health</p>
       <h1>{s.place}: {s.sector}</h1>
       <p className="pz-share-big"><b>{s.score ?? "—"}</b><span>{s.score === null ? "too few for a median" : "out of 100, median"}</span></p>
       <p>{s.stage ? `${stageWords(s.stage)} (${s.stage.share}% of ${s.stage.n.toLocaleString("en-US")} with a stage). ` : ""}{s.n.toLocaleString("en-US")} {s.sector}. A median of public data from regulators: no institution is named.</p>

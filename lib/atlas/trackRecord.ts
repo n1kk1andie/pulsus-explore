@@ -1,6 +1,7 @@
 // The track record in words: every figure from ORG_FLOOR_TEST (lib/atlas/orgHealth.ts), formatted the one
 // way, for the History page (/history) and the method page (components/readmore/Methodology.tsx), so the two always match.
 // Pure.
+import { HEALTH_BAND, stageLabel } from "./stages";
 import { ORG_AVERAGE, ORG_FLOOR_TEST, ORG_FLOOR_TEST_LINES, ORG_SECTORS, ORG_STAGE_FLOOR, ORG_STEADY_TEST, ORG_TRACK_SECTORS, type OrgSteadySector, type OrgTrackSector } from "./orgHealth";
 
 /** A share in whole percent: 0.565 → "57%". */
@@ -82,14 +83,14 @@ export function steadyChanges(id: OrgSteadySector): string[] {
     `Each ratio (return on assets, delinquent loans, the net worth ratio) is averaged over the last ${A.periods} quarters before it is scored, so one odd quarter moves the score less. Growth is already a change over the year.`,
     "Return on assets (net income, annualised, to average total assets) is read in place of efficiency.",
     `The stage is read from a ${S.roll}-quarter average of the score, not a four-quarter one.`,
-    `Stage lines: healthy from ${S.cuts.healthy}, weak below ${S.cuts.weak}, the middle and the lowest 15% of similar surviving credit unions' scores in 2009–2014.`,
-    `The floor keeps its place among surviving credit unions' scores: below ${F.drift} at least Drift, below ${F.decay} Decay. Once floored, a credit union stays floored until its score is ${F.exit} points clear of the line.`,
+    `Stage lines: ${HEALTH_BAND.healthy} from ${S.cuts.healthy}, ${HEALTH_BAND.weak} below ${S.cuts.weak}, the middle and the lowest 15% of similar surviving credit unions' scores in 2009–2014.`,
+    `The floor keeps its place among surviving credit unions' scores: below ${F.drift} at least Drift, below ${F.decay} ${stageLabel("Distress")}. Once floored, a credit union stays floored until its score is ${F.exit} points clear of the line.`,
   ];
   return [
     `Each input is averaged over the last ${A.periods} fiscal years a hospital filed for (the year itself and up to two before it), so one unusual cost report moves the score less.`,
     `Growth is the annual rate over ${S.growthYears} years, not one.`,
     `A change of stage stands only if the score moves more than ${S.buffer} points past the line (${ORG_SECTORS["us-credit-unions"].buffer} for banks and credit unions).`,
-    `Stage lines: healthy from ${S.cuts.healthy}, weak below ${S.cuts.weak}. The floor stays ${F.drift}/${F.decay}. Cost reports are read as filed.`,
+    `Stage lines: ${HEALTH_BAND.healthy} from ${S.cuts.healthy}, ${HEALTH_BAND.weak} below ${S.cuts.weak}. The floor stays ${F.drift}/${F.decay}. Cost reports are read as filed.`,
   ];
 }
 /** The steadier stages' figures for a sector, one value each (no "before": the earlier figures are the floor test's). */

@@ -35,7 +35,7 @@ export async function cardImage(s: CardSummary, format: "wide" | "square") {
           <div style={{ display: "flex", alignItems: "flex-end", marginTop: sq ? 48 : 26, gap: 28 }}>
             <div style={{ display: "flex", fontSize: sq ? 220 : 160, fontWeight: 800, lineHeight: 0.9, color: col }}>{s.score ?? "—"}</div>
             <div style={{ display: "flex", flexDirection: "column", paddingBottom: 10 }}>
-              <div style={{ display: "flex", fontSize: sq ? 38 : 32, fontWeight: 700 }}>Organisational Health</div>
+              <div style={{ display: "flex", fontSize: sq ? 38 : 32, fontWeight: 700 }}>Health</div>
               <div style={{ display: "flex", fontSize: sq ? 30 : 26, color: "#c6cae3", marginTop: 6 }}>{s.score === null ? "Too few for a median" : `Median, out of 100 · ${s.n.toLocaleString("en-US")} ${s.sector}`}</div>
               {s.stage && <div style={{ display: "flex", fontSize: sq ? 30 : 26, color: "#eef1ff", marginTop: 6 }}>{stageWords(s.stage)}</div>}
             </div>

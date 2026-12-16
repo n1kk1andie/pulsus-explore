@@ -17,7 +17,7 @@ const src = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const name = (iso) => world.countries.find((c) => c.id === iso)?.name || iso;
 const file = cardsOf(exploreData().layers, opsData().org, name, "2026-12-15T00:00:00Z");
 
-test("every card: a key Pulsus Platform accepts, its period, the Organisational Health median the map shows, the stage, the count", () => {
+test("every card: a key Pulsus Platform accepts, its period, the Health median the map shows, the stage, the count", () => {
   const keys = Object.keys(file.cards);
   assert.ok(keys.length > 100, String(keys.length));
   for (const [k, c] of Object.entries(file.cards)) {
@@ -29,7 +29,7 @@ test("every card: a key Pulsus Platform accepts, its period, the Organisational 
     assert.doesNotMatch(c.label, /[<>]/, k);
   }
   assert.ok(!keys.some((k) => k.startsWith("eu-insurers:")), "country totals are never a median card");
-  // The US banks map figure is Organisational Health (momentum minus disorder), not the financial score.
+  // The US banks map figure is Health (momentum minus disorder), not the financial score.
   const us = withOrgHealth(exploreData().layers.find((l) => l.layer === "us-banks"), opsData().org);
   assert.equal(file.cards["us-banks:tx"].score, valueAt(us.regions.TX, "ohi", null));
   assert.equal(file.cards["us-banks:tx"].label, "Texas, US: banks");
@@ -45,7 +45,7 @@ test("the app's cards and the published file are one source; the file is static 
   assert.match(route, /cardsOf\(exploreData\(\)\.layers, opsData\(\)\.org/);
 });
 
-test("credit union and hospital cards carry their Organisational Health (momentum alone), the file's shape unchanged", () => {
+test("credit union and hospital cards carry their Health (momentum alone), the file's shape unchanged", () => {
   const org = opsData().org, keysOf = (c) => Object.keys(c).sort().join(",");
   const shape = keysOf(file.cards["us-banks:tx"]);
   for (const id of ["us-credit-unions", "us-hospitals"]) {
@@ -55,7 +55,7 @@ test("credit union and hospital cards carry their Organisational Health (momentu
       const c = file.cards[`${id}:${k.toLowerCase()}`];
       if (g.hidden || !c) continue;
       assert.equal(keysOf(c), shape, `${id} ${k}: same fields`);
-      assert.equal(c.score, g.median, `${id} ${k}: the Organisational Health median`);
+      assert.equal(c.score, g.median, `${id} ${k}: the Health median`);
       assert.equal(c.score, valueAt(l.regions[k], "ohi", null), `${id} ${k}: what the map shows`);
       assert.equal(c.n, g.n, `${id} ${k}`);
       if (id === "us-hospitals") assert.equal(c.stageId, null, `${k}: hospital stages are not shown`);

@@ -1,5 +1,5 @@
-// Organisational Health: momentum minus disorder, read for each US bank from published figures, with its stage
-// (Growth, Stability, Drift, Decay, Renewal (Turnaround)) from the same engine as every other reading in Explore. This is the one
+// Health: momentum minus disorder, read for each US bank from published figures, with its stage
+// (Growth, Stability, Drift, Strain (Decay), Renewal; named in lib/atlas/stages.ts) from the same engine as every other reading in Explore. This is the one
 // definition: the build (scripts/operational/org.mjs), the back-tests (scripts/operational/backtest-oos.mjs) and the app
 // all read it, so they cannot drift apart.
 //
@@ -282,8 +282,8 @@ export const isOrgSector = (id: string): id is OrgSectorId => id in ORG_SECTORS;
 
 /** Said wherever momentum is explained. */
 export const ORG_ENGAGEMENT_NOTE = "Staff engagement isn't public, so momentum is built from financial throughput and soundness.";
-/** Government agencies' Organisational Health, said plainly wherever it is shown. */
-export const GOV_NOTE = "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of organisational health.";
+/** Government agencies' Health, said plainly wherever it is shown. */
+export const GOV_NOTE = "For government agencies this is a limited operational measure (for example, how promptly information requests are answered), not a full reading of an organisation's health.";
 /** Where a group has one side only: that side alone, with a short note. */
 export const ORG_NOTE = {
   operational: "Based on operational data only, so not directly comparable with scores that combine both sides. Financial measures aren't used for government agencies yet.",
@@ -349,7 +349,7 @@ export function emmScore(s: Partial<Record<"growth" | "efficiency" | "complaints
   return { score: Math.round(100 * (0.5 * mo + 0.5 * (1 - di))) };
 }
 
-/** A group's Organisational Health as Explore shows it: the momentum-minus-disorder median where Explore reads it (US banks), the
+/** A group's Health as Explore shows it: the momentum-minus-disorder median where Explore reads it (US banks), the
  *  momentum-only median for credit unions and hospitals, else the side the group has. */
 export interface OrgHealth { score: number | null; basis: "emm" | "momentum" | "financial" | "operational" | null; note?: string }
 /** `sector`: a credit-union or hospital group, whose `emm` is its momentum-only reading (ORG_SECTORS), with its note. */

@@ -1,4 +1,4 @@
-// The stage log: a dated record of the stages Organisational Health shows, so anyone can check a call against what
+// The stage log: a dated record of the stages Health shows, so anyone can check a call against what
 // happened later. Group level only, as everything Explore publishes: for each sector, the US and each US state, how many
 // organisations sit in each stage (hospitals: how many in each score band, as their stages aren't shown), with the method
 // version that read them. Never anything about a named organisation.
@@ -8,7 +8,7 @@
 // removed (appendEntry refuses, and tests/stage-log.test.mjs checks the committed file against its earlier versions).
 // It starts on its first date: no history before it is filled in. Pure.
 
-/** The engine's stage keys, in the order they are listed; shown as STAGE_LABEL (lib/atlas/cards.ts) names them. */
+/** The engine's stage keys, in the order the log stores them (never changed: the log is append-only); shown as STAGE_LABEL (lib/atlas/stages.ts) names them, in its cycle order. */
 export const LOG_STAGES = ["Growth", "Steady", "Turnaround", "Drift", "Distress"] as const;
 export type LogStage = (typeof LOG_STAGES)[number];
 /** Hospitals' score bands: fixed 20-point bands of the 0–100 score, the same every date. */

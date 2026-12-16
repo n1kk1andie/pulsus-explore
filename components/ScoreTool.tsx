@@ -11,6 +11,7 @@ import { ExampleNote, Live, NumField, useFields, type FieldDef } from "./calcula
 import { ORG_CUTS, ORG_INPUTS, ORG_REF, type OrgInputId } from "../lib/atlas/orgHealth";
 import { bandLabel, bandOfMillions, fourQuarter, ownReading, placeIn, placedWords, readQuarter, type Dist, type QuarterField } from "../lib/atlas/ownScore";
 import { STATE_NAME } from "../lib/atlas/place-names";
+import { HEALTH_BAND, STAGE_CYCLE } from "../lib/atlas/stages";
 import extras from "../lib/atlas/data/org-extras.json";
 
 const X = extras as unknown as { asOf: string; points: number[]; dist: { national: Dist | null; states: Record<string, Dist>; sizes: Record<string, Dist> } };
@@ -95,8 +96,8 @@ export default function ScoreTool() {
       </section>
 
       <section className="pz-card pzc-card pzc-result" aria-labelledby="sc-out-h">
-        <h2 id="sc-out-h" className="pz-h3">Organisational Health</h2>
-        <Live text={own ? `Organisational Health ${own.score} out of 100` : "No reading yet: some figures are missing or not valid."} />
+        <h2 id="sc-out-h" className="pz-h3">Health</h2>
+        <Live text={own ? `Health ${own.score} out of 100` : "No reading yet: some figures are missing or not valid."} />
         {own ? (
           <>
             <p className="pzc-big"><span>Your reading, out of 100</span><b>{own.score}</b><small>Read against the same fixed reference as every US bank on Explore, not against this quarter&apos;s peers.</small></p>
@@ -137,7 +138,7 @@ export default function ScoreTool() {
 
       <section className="pz-card pzc-card" aria-labelledby="sc-stage-h">
         <h2 id="sc-stage-h" className="pz-h3">Stage</h2>
-        <p>A stage (Growth, Stability, Drift, Decay or Renewal (Turnaround)) is read from a rolling four-quarter average of readings, so it needs four quarters. Add the three quarters before the latest one to see the four-quarter average and where it sits against the stage cut points ({ORG_CUTS.weak} and {ORG_CUTS.healthy}).</p>
+        <p>A stage ({STAGE_CYCLE}) is read from a rolling four-quarter average of readings, so it needs four quarters. Add the three quarters before the latest one to see the four-quarter average and where it sits against the stage cut points ({ORG_CUTS.weak} and {ORG_CUTS.healthy}).</p>
         <details className="pzc-more">
           <summary>Add the three earlier quarters</summary>
           {earlier.map((x, i) => (
@@ -151,7 +152,7 @@ export default function ScoreTool() {
         {four ? (
           <div className="pzc-four" aria-live="polite">
             <p className="pzc-big"><span>Four-quarter average</span><b>{f1(four.avg)}</b></p>
-            <p>{four.zone === "weak" ? `Below ${ORG_CUTS.weak}: the weak level.` : four.zone === "middle" ? `Between ${ORG_CUTS.weak} and ${ORG_CUTS.healthy}: the watch level.` : `${ORG_CUTS.healthy} or more: the healthy level.`}</p>
+            <p>Health band: <b>{HEALTH_BAND[four.zone]}</b> ({four.zone === "weak" ? `below ${ORG_CUTS.weak}` : four.zone === "middle" ? `${ORG_CUTS.weak} to under ${ORG_CUTS.healthy}` : `${ORG_CUTS.healthy} or more`}).</p>
             <p className="pz-muted">Which of the five stages this is also depends on how the readings have moved over at least three years, read by Pulsus&apos;s engine with a buffer so a bank on a boundary does not flip back and forth. That engine does not run in a browser, so this page shows the level only, not a stage. Pulsus Platform reads the stage in full.</p>
           </div>
         ) : <p className="pz-muted">{own ? "A stage needs four quarters: add the three earlier quarters above." : "Enter the latest quarter first."}</p>}
@@ -159,7 +160,7 @@ export default function ScoreTool() {
 
       <section className="pz-card pzc-card" aria-labelledby="sc-other-h">
         <h2 id="sc-other-h" className="pz-h3">Not a US bank?</h2>
-        <p>The full Organisational Health score is for US banks today: its inputs and reference come from US bank filings. Explore reads US credit unions and hospitals on momentum alone, from their own filings and against their own reference (<a href="/methodology#organisational">how</a>); this tool does not work those out yet. A Financial Health reading for other sectors is coming.</p>
+        <p>The full Health score is for US banks today: its inputs and reference come from US bank filings. Explore reads US credit unions and hospitals on momentum alone, from their own filings and against their own reference (<a href="/methodology#organisational">how</a>); this tool does not work those out yet. A Financial Health reading for other sectors is coming.</p>
       </section>
 
       <section className="pz-card pzc-card pzc-cta-card" aria-labelledby="sc-cta-h">
