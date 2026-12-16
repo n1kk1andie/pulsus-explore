@@ -22,6 +22,21 @@ test("no 'Meridian Society' and no 'among these peers' in app, components or lib
   }
   const map = readFileSync(path.join(root, "components/MapApp.tsx"), "utf8");
   assert.ok(map.includes("with fictional organisations, such as Meridian Financial Group: every screen, before you sign up."));
-  assert.ok(map.includes("where you stand among your peers"));
   assert.ok(readFileSync(path.join(root, "app/technology/page.tsx"), "utf8").includes("where it stands among its peers"));
+});
+
+test("Plans & Access: the owner's copy word for word, and each 'Contact us' is a labelled link to the walkthrough", () => {
+  const map = readFileSync(path.join(root, "components/MapApp.tsx"), "utf8");
+  assert.ok(map.includes("Plans &amp; Access") && !map.includes("Plans &amp; Billing"));
+  for (const t of [
+    "Explore organisational health ratings, historical trends and peer comparisons using public data. No account required.",
+    "Monitor your organisation&apos;s health using its own data, with daily intelligence briefs and alerts.",
+    "Everything in Pulse, plus organisational diagnostics, recommended interventions, recovery tracking, peer benchmarking and board reporting.",
+    "Monitor organisational health across multiple institutions, subsidiaries or portfolios.",
+    "Start a 14-day trial", "talk to us about a plan",
+  ]) assert.ok(map.includes(t), t);
+  for (const plan of ["Pulse", "Executive Intelligence", "Oversight Intelligence"])
+    assert.ok(map.includes(`<a href={\`\${ABOUT}/walkthrough/\`} aria-label="Contact us about ${plan}">Contact us</a>`), plan);
+  assert.ok(!/xa-price">Contact us</.test(map), "no plain-text Contact us left");
+  assert.match(map, /const ABOUT = ["'`]https:\/\/about\.pulsus\.tech["'`]/);
 });

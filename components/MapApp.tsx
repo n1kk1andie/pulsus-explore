@@ -1323,12 +1323,12 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
     <div className="xa-ab">
       <FollowingSettings />
       <section className="xa-panel">
-        <h2 className="xa-h2">Plans &amp; Billing</h2>
+        <h2 className="xa-h2">Plans &amp; Access</h2>
         <dl className="xa-plans">
-          <div><dt>Free</dt><dd>Explore, as you see it here. No account needed.</dd><dd className="xa-price">Free</dd></div>
-          <div><dt>Pulse</dt><dd>Your organisation&apos;s health from its own data, and what needs attention today: the daily brief and alerts. One Pulse for everyone you share it with.</dd><dd className="xa-price">Contact us</dd></div>
-          <div><dt>Executive Intelligence</dt><dd>Pulse plus the deeper tools: the diagnosis, treatments, recovery and where you stand among your peers, with the Board Pack.</dd><dd className="xa-price">Contact us</dd></div>
-          <div><dt>Oversight Intelligence</dt><dd>For those who watch over many organisations at once.</dd><dd className="xa-price">Contact us</dd></div>
+          <div><dt>Explore</dt><dd>Explore organisational health ratings, historical trends and peer comparisons using public data. No account required.</dd><dd className="xa-price">Free</dd></div>
+          <div><dt>Pulse</dt><dd>Monitor your organisation&apos;s health using its own data, with daily intelligence briefs and alerts.</dd><dd className="xa-price"><a href={`${ABOUT}/walkthrough/`} aria-label="Contact us about Pulse">Contact us</a></dd></div>
+          <div><dt>Executive Intelligence</dt><dd>Everything in Pulse, plus organisational diagnostics, recommended interventions, recovery tracking, peer benchmarking and board reporting.</dd><dd className="xa-price"><a href={`${ABOUT}/walkthrough/`} aria-label="Contact us about Executive Intelligence">Contact us</a></dd></div>
+          <div><dt>Oversight Intelligence</dt><dd>Monitor organisational health across multiple institutions, subsidiaries or portfolios.</dd><dd className="xa-price"><a href={`${ABOUT}/walkthrough/`} aria-label="Contact us about Oversight Intelligence">Contact us</a></dd></div>
         </dl>
         <div className="xa-btns"><a className="xa-btn ghost" href={`${PLATFORM}/signup?product=platform`}>Start a 14-day trial</a></div>
         <p className="xa-note">Or <a href={`${ABOUT}/walkthrough/`}>talk to us about a plan</a>.</p>
