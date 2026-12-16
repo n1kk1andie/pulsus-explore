@@ -1,0 +1,423 @@
+{
+ "about": "The outlook's transition tables (lib/atlas/outlook.ts), one per sector, fitted to the stages its organisations actually moved between in the fit years and tested on later years. Made by scripts/operational/outlook-fit.mjs. The score and the stage do not read these.",
+ "date": "2026-12-16",
+ "smoothing": "Laplace: add 1 to every cell; a row with fewer than 300 transitions blended toward the engine's own row with weight n / (n + 100)",
+ "gammaFit": "maximum likelihood, 0 to 5 by 0.01, the table held",
+ "states": [
+  "Growth",
+  "Steady",
+  "Drift",
+  "Distress",
+  "Turnaround"
+ ],
+ "handSet": {
+  "P": [
+   [
+    0.6,
+    0.3,
+    0.08,
+    0.02,
+    0
+   ],
+   [
+    0.2,
+    0.55,
+    0.2,
+    0.05,
+    0
+   ],
+   [
+    0,
+    0.25,
+    0.45,
+    0.22,
+    0.08
+   ],
+   [
+    0,
+    0,
+    0.15,
+    0.55,
+    0.3
+   ],
+   [
+    0.1,
+    0.35,
+    0.2,
+    0,
+    0.35
+   ]
+  ],
+  "gamma": 1.6,
+  "source": "the engine's own table and tilt (Pulsus Ops: P0 and EMM_GAMMA)"
+ },
+ "sectors": {
+  "us-banks": {
+   "P": [
+    [
+     0.899316,
+     0.073328,
+     0.025836,
+     0.00114,
+     0.00038
+    ],
+    [
+     0.000158,
+     0.967109,
+     0.024896,
+     0.00783,
+     0.000007
+    ],
+    [
+     0.003527,
+     0.191156,
+     0.540692,
+     0.218944,
+     0.045681
+    ],
+    [
+     0.000036,
+     0.031272,
+     0.036084,
+     0.886471,
+     0.046137
+    ],
+    [
+     0.000663,
+     0.365264,
+     0.103745,
+     0.091482,
+     0.438846
+    ]
+   ],
+   "gamma": 2.5,
+   "fitYears": "2008 Q1 – 2014 Q4",
+   "transitions": 196569,
+   "counts": [
+    [
+     2366,
+     192,
+     67,
+     2,
+     0
+    ],
+    [
+     23,
+     146486,
+     3770,
+     1185,
+     0
+    ],
+    [
+     40,
+     2221,
+     6284,
+     2544,
+     530
+    ],
+    [
+     0,
+     870,
+     1004,
+     24689,
+     1284
+    ],
+    [
+     1,
+     1101,
+     312,
+     275,
+     1323
+    ]
+   ],
+   "stagePath": "every US bank (FDIC call reports), momentum; rolling 4, cuts 31/50, buffer 3, floor 30/25",
+   "shrunk": [],
+   "logLik": {
+    "gammaHat": -54553.5,
+    "untilted": -55891.3
+   },
+   "test": {
+    "years": "2015 Q1 – 2026 Q3",
+    "persistenceStay": 0.922,
+    "handSet": {
+     "n": 235957,
+     "accuracy": 0.976,
+     "accuracyWhereChanged": 0.039,
+     "changed": 5951,
+     "logLoss": 0.614,
+     "brier": 0.296
+    },
+    "trained": {
+     "n": 235957,
+     "accuracy": 0.975,
+     "accuracyWhereChanged": 0,
+     "changed": 5951,
+     "logLoss": 0.097,
+     "brier": 0.041
+    },
+    "persistence": {
+     "n": 235957,
+     "accuracy": 0.975,
+     "accuracyWhereChanged": 0,
+     "changed": 5951,
+     "logLoss": 0.179,
+     "brier": 0.053
+    }
+   }
+  },
+  "us-credit-unions": {
+   "P": [
+    [
+     0.905161,
+     0.058311,
+     0.033847,
+     0.002346,
+     0.000335
+    ],
+    [
+     0.000031,
+     0.978551,
+     0.017492,
+     0.003918,
+     0.000008
+    ],
+    [
+     0.001004,
+     0.125892,
+     0.653099,
+     0.191682,
+     0.028323
+    ],
+    [
+     0.000058,
+     0.02737,
+     0.027888,
+     0.904146,
+     0.040538
+    ],
+    [
+     0.000504,
+     0.385894,
+     0.039295,
+     0.029219,
+     0.545088
+    ]
+   ],
+   "gamma": 2.39,
+   "fitYears": "2009 Q1 – 2014 Q4",
+   "transitions": 161988,
+   "counts": [
+    [
+     2700,
+     173,
+     100,
+     6,
+     0
+    ],
+    [
+     3,
+     127881,
+     2285,
+     511,
+     0
+    ],
+    [
+     8,
+     1128,
+     5856,
+     1718,
+     253
+    ],
+    [
+     0,
+     475,
+     484,
+     15723,
+     704
+    ],
+    [
+     0,
+     765,
+     77,
+     57,
+     1081
+    ]
+   ],
+   "stagePath": "every US credit union (NCUA 5300); rolling 6, cuts 30/49, buffer 3, floor 28/22 with a 5-point exit",
+   "shrunk": [],
+   "logLik": {
+    "gammaHat": -33042.5,
+    "untilted": -33761.7
+   },
+   "test": {
+    "years": "2015 Q1 – 2026 Q3",
+    "persistenceStay": 0.946,
+    "handSet": {
+     "n": 235171,
+     "accuracy": 0.975,
+     "accuracyWhereChanged": 0.049,
+     "changed": 6187,
+     "logLoss": 0.616,
+     "brier": 0.297
+    },
+    "trained": {
+     "n": 235171,
+     "accuracy": 0.974,
+     "accuracyWhereChanged": 0,
+     "changed": 6187,
+     "logLoss": 0.102,
+     "brier": 0.044
+    },
+    "persistence": {
+     "n": 235171,
+     "accuracy": 0.974,
+     "accuracyWhereChanged": 0,
+     "changed": 6187,
+     "logLoss": 0.167,
+     "brier": 0.053
+    }
+   }
+  },
+  "us-hospitals": {
+   "P": [
+    [
+     0.943465,
+     0.007195,
+     0.040089,
+     0.00908,
+     0.000171
+    ],
+    [
+     0.088347,
+     0.835059,
+     0.053187,
+     0.023307,
+     0.0001
+    ],
+    [
+     0.072217,
+     0.152714,
+     0.589236,
+     0.160534,
+     0.025299
+    ],
+    [
+     0.034968,
+     0.119403,
+     0.06823,
+     0.745842,
+     0.031557
+    ],
+    [
+     0.142068,
+     0.449035,
+     0.117617,
+     0.127081,
+     0.164199
+    ]
+   ],
+   "gamma": 0.52,
+   "fitYears": "fiscal years 2014–2019",
+   "transitions": 20495,
+   "counts": [
+    [
+     5506,
+     41,
+     233,
+     52,
+     0
+    ],
+    [
+     886,
+     8383,
+     533,
+     233,
+     0
+    ],
+    [
+     156,
+     331,
+     1280,
+     348,
+     54
+    ],
+    [
+     81,
+     279,
+     159,
+     1748,
+     73
+    ],
+    [
+     21,
+     65,
+     5,
+     28,
+     0
+    ]
+   ],
+   "stagePath": "every US hospital (HCRIS, Provider Type 1, ≥ $1M net patient revenue); cuts 31/45, buffer 8, floor 30/25",
+   "shrunk": [
+    {
+     "row": "Turnaround",
+     "transitions": 119,
+     "k": 100,
+     "weight": 0.543,
+     "fitted": [
+      0.177,
+      0.532,
+      0.048,
+      0.234,
+      0.008
+     ],
+     "handSet": [
+      0.1,
+      0.35,
+      0.2,
+      0,
+      0.35
+     ],
+     "result": [
+      0.142,
+      0.449,
+      0.118,
+      0.127,
+      0.164
+     ]
+    }
+   ],
+   "logLik": {
+    "gammaHat": -12336.2,
+    "untilted": -12379.2
+   },
+   "test": {
+    "years": "2020–2024",
+    "persistenceStay": 0.825,
+    "handSet": {
+     "n": 16894,
+     "accuracy": 0.821,
+     "accuracyWhereChanged": 0.013,
+     "changed": 2640,
+     "logLoss": 1.006,
+     "brier": 0.365
+    },
+    "trained": {
+     "n": 16894,
+     "accuracy": 0.847,
+     "accuracyWhereChanged": 0.018,
+     "changed": 2640,
+     "logLoss": 0.562,
+     "brier": 0.263
+    },
+    "persistence": {
+     "n": 16894,
+     "accuracy": 0.844,
+     "accuracyWhereChanged": 0,
+     "changed": 2640,
+     "logLoss": 0.651,
+     "brier": 0.282
+    }
+   }
+  }
+ }
+}

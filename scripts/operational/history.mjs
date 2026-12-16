@@ -18,6 +18,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { register } from "node:module";
 import { readXlsx } from "./xlsx.mjs";
 register("../../tests/helpers/resolve-ts.mjs", import.meta.url);
+const OL = await import("../../lib/atlas/outlook.ts");
 const { cfpbIndicators, fcaIndicators, complaintsScoreOf, operatingScoreOf, opIndicators, OP_ROLL, OP_BUFFER } = await import("../../lib/atlas/operational.ts");
 
 const ym = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
@@ -248,6 +249,24 @@ export function persistence(runs, periods) {
     if (n) out.push({ from: periods[k - 1], to: periods[k], n, kept });
   }
   return out;
+}
+/** The outlook learned from each sector's own history (lib/atlas/outlook.ts, the tables in
+ *  lib/atlas/data/outlook-matrices.json): each period's outlook read from the stage shown there (after the floor) with the
+ *  sector's table, in place of the engine's hand-set one. The stage and everything else on each period are unchanged.
+ *  `check` counts, at the latest period, how often the engine's own outlook is given back by the same reading with the
+ *  engine's hand-set table (the Δ read here is the engine's), where the engine's stage stands unmoved by the floor. */
+let OUTLOOK = null;
+export const outlookTables = () => (OUTLOOK ||= JSON.parse(readFileSync(new URL("../../lib/atlas/data/outlook-matrices.json", import.meta.url), "utf8")));
+export const outlookCheck = { same: 0, different: 0 };
+export function trainedLives(engine, lives, engineLives, mapped, periods, sector, yearly = false) {
+  if (typeof engine.emmDelta !== "function") throw new Error("the Pulsus Ops checkout given has no emmDelta (scripts/atlas/lib.mjs): use one with the trained outlook");
+  const T = outlookTables(), now = periods.at(-1), e = engineLives?.[now];
+  if (e && lives[now] && lives[now].state === e.state && e.outlook) {
+    const h = OL.withTrainedOutlook({ [now]: { state: e.state } }, mapped, periods, { P: T.handSet.P, gamma: T.handSet.gamma }, engine.emmDelta, yearly)[now].outlook;
+    const same = Object.keys({ ...h, ...e.outlook }).every((k) => Math.abs((h[k] ?? 0) - (e.outlook[k] ?? 0)) < 0.0015);
+    outlookCheck[same ? "same" : "different"]++;
+  }
+  return OL.withTrainedOutlook(lives, mapped, periods, T.sectors[sector], engine.emmDelta, yearly);
 }
 /** A group's states and outlook, only for a full group (the engine's MIN_GROUP, 20): counts and an average, never a name. */
 export function lifeGroup(engine, rows) {

@@ -393,9 +393,12 @@ for (const r of usBankRows) {
   const sm = O.rolling(ser, O.ORG_PERIODS);
   const mapped = Object.fromEntries(Object.entries(sm).map(([p, v]) => [p, Math.round(stageMap(v))]));
   // The stage shown: the engine's, with the floor from each quarter's own reading (orgHealth.ts, ORG_STAGE_FLOOR).
-  r.orgLives = flooredRun(H.lifeRun(engine, mapped, O.ORG_PERIODS, O.ORG_PERIODS[ORG_ROLL - 1], H.OP_BUFFER), ser);
+  // The outlook: learned from US banks' own stage history (lib/atlas/outlook.ts), read from the stage shown.
+  const engineLives = H.lifeRun(engine, mapped, O.ORG_PERIODS, O.ORG_PERIODS[ORG_ROLL - 1], H.OP_BUFFER);
+  r.orgLives = H.trainedLives(engine, flooredRun(engineLives, ser), engineLives, mapped, O.ORG_PERIODS, "us-banks");
   r.orgLife = r.orgLives[ORG_NOW] ?? null;
 }
+console.log(`outlook: the engine's own outlook given back by the Δ read here at ${H.outlookCheck.same} of ${H.outlookCheck.same + H.outlookCheck.different} US banks (the others: a stage held by the buffer)`);
 const orgPersist = H.persistence(usBankRows.map((r) => r.orgLives), O.ORG_PERIODS).slice(-4);
 // History: every FDIC-insured bank that reported, including ones that later closed, merged or failed, each read the same way
 // (momentum alone: complaints are matched for today's banks only), and placed where it was at its last insured report.
@@ -433,6 +436,7 @@ orgUs.persistence = orgPersist;
 orgUs.history = { from: O.ORG_PERIODS[ORG_ROLL - 1], to: ORG_NOW, rolling: ORG_ROLL, buffer: H.OP_BUFFER };
 // US credit unions and hospitals: the same score, momentum alone, each with its own inputs and reference (org-sectors.mjs).
 orgUs.sectors = OS.buildSectors({ RAW, FETCH, ops: resolve(ops), engine, layers: Object.fromEntries(["us-credit-unions", "us-hospitals"].map((id) => [id, JSON.parse(readFileSync(join(ROOT, "lib/atlas/data", `${id}.json`), "utf8"))])) });
+console.log(`outlook check, every sector: ${JSON.stringify(H.outlookCheck)}`);
 // Explore's extras (scripts/operational/org.mjs, orgExtras): why each place's reading moved, and the spread of today's
 // readings as percentile points for the score tool. Aggregates only; written beside operational.json.
 const orgExtras = O.orgExtras({ orgRaw, rows: usBankRows, pastRows, now: ORG_NOW, fdic: fdicHist, groups: orgUs, min: SHOW_MIN, rank: RANK_MIN, med });

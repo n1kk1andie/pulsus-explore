@@ -208,7 +208,9 @@ function sectorFigures(engine, S, inputs, periods, today, regionKeys) {
     const mapped = Object.fromEntries(Object.entries(sm).map(([p, v]) => [p, Math.round(stageMap(v, S.cuts))]));
     // The stage: the engine's, with the sector's buffer, then the sector's floor from each period's own reading (orgHealth.ts,
     // ORG_STAGE_FLOOR, with its exit buffer for credit unions); hospitals' stages stay unpublished (stagesShown) all the same.
-    const lives = flooredRun(H.lifeRun(engine, mapped, periods, periods[S.roll - 1], S.buffer), ser, S.layer, periods);
+    // The outlook: learned from the sector's own stage history (lib/atlas/outlook.ts), read from the stage shown.
+    const engineLives = H.lifeRun(engine, mapped, periods, periods[S.roll - 1], S.buffer);
+    const lives = H.trainedLives(engine, flooredRun(engineLives, ser, S.layer, periods), engineLives, mapped, periods, S.layer, S.cadence === "yearly");
     rows.push({ id, region, org: ser[now], orgSer: ser, orgLives: lives, orgLife: lives[now] ?? null });
   }
   const todayIds = new Set(today.map((t) => t.id));
