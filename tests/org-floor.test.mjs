@@ -62,8 +62,9 @@ test("a run of stages: each period floored by its own score; the outlook and oth
 });
 
 test("the build applies the floor where each organisation's stage is read, from the period's own score", () => {
-  assert.match(src("scripts/operational/build.mjs"), /r\.orgLives = flooredRun\(H\.lifeRun\(engine, mapped, [^)]*\), ser\)/);
-  assert.match(src("scripts/operational/org-sectors.mjs"), /const lives = flooredRun\(H\.lifeRun\(engine, mapped, [^)]*\), ser, S\.layer, periods\)/);
+  // The engine's run, then the floor; the outlook is then read from the stage shown (16 Dec 2026, tests/outlook.test.mjs).
+  assert.match(src("scripts/operational/build.mjs"), /const engineLives = H\.lifeRun\(engine, mapped, [^)]*\);\n\s*r\.orgLives = H\.trainedLives\(engine, flooredRun\(engineLives, ser\),/);
+  assert.match(src("scripts/operational/org-sectors.mjs"), /const engineLives = H\.lifeRun\(engine, mapped, [^)]*\);\n\s*const lives = H\.trainedLives\(engine, flooredRun\(engineLives, ser, S\.layer, periods\),/);
 });
 
 test("the method page says it plainly, with the back-test as analysis only", () => {

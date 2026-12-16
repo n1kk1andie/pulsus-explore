@@ -30,7 +30,7 @@ test("the version and the shared constants", () => {
   assert.deepEqual(O.ORG_INPUTS.map((d) => d.id), ["growth", "efficiency", "loanQuality", "capital", "complaints"]);
   // The build reads the sector's own buffer and floor.
   const b = src("scripts/operational/org-sectors.mjs");
-  assert.match(b, /H\.lifeRun\(engine, mapped, periods, periods\[S\.roll - 1\], S\.buffer\), ser, S\.layer, periods\)/);
+  assert.match(b, /const engineLives = H\.lifeRun\(engine, mapped, periods, periods\[S\.roll - 1\], S\.buffer\);\n\s*const lives = H\.trainedLives\(engine, flooredRun\(engineLives, ser, S\.layer, periods\)/);
 });
 
 test("the references, cut points and floor are the back-test's in-sample ones", () => {
@@ -166,10 +166,13 @@ test("hospital stages are shown: the switch is on, and hospital stages are in op
 test("US banks are unchanged: their readings, stages and figures are byte-identical to 12c's", () => {
   const { sectors, ...bank } = ops.org;
   const h = (x) => createHash("sha256").update(JSON.stringify(x)).digest("hex");
-  assert.equal(h(bank), "a5f99f0dad6f3340e6c444574eb0086781d957d9f96ffcc75df653b0fe7dcc6a", "operational.json org (US banks)");
+  // Readings, stages and figures: as 12c's. The outlook alone is learned from US banks' own history since 16 Dec 2026
+  // (tests/outlook.test.mjs), so it is left out here.
+  const noOutlook = (x) => (Array.isArray(x) ? x.map(noOutlook) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== "outlook").map(([k, v]) => [k, noOutlook(v)])) : x);
+  assert.equal(h(noOutlook(bank)), "91e7ce5269bc99c22832cf1cdcd4cefd7c1e7573f4ee6b0bcd80c7201cd1daab", "operational.json org (US banks), outlook aside");
   assert.equal(h(ops.usBanks), "35aad4871f2bfa37012d8d6c4bf027efebf2c5a87bcf311127fe942adfc76306", "operational.json usBanks");
   assert.equal(h(ops.groups), "b51aa92f8b64ec1604a6d9a24b13701dba45255352714fb3e801b89b2121ec27", "operational.json groups");
-  assert.match(src("scripts/operational/build.mjs"), /r\.orgLives = flooredRun\(H\.lifeRun\(engine, mapped, O\.ORG_PERIODS, O\.ORG_PERIODS\[ORG_ROLL - 1\], H\.OP_BUFFER\), ser\)/, "banks: the default floor (us-banks), no exit buffer");
+  assert.match(src("scripts/operational/build.mjs"), /const engineLives = H\.lifeRun\(engine, mapped, O\.ORG_PERIODS, O\.ORG_PERIODS\[ORG_ROLL - 1\], H\.OP_BUFFER\);\n\s*r\.orgLives = H\.trainedLives\(engine, flooredRun\(engineLives, ser\), /, "banks: the default floor (us-banks), no exit buffer");
 });
 
 test("the History page and the method page read the same constants; the new test is an extra dated entry", () => {
