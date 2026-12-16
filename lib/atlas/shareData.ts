@@ -1,5 +1,5 @@
 // The cards as the share pages, images, embeds and sitemap read them: on the server, from the same served layers and US
-// banks' Health as the map (lib/atlas/serve.ts), through the same reading (lib/atlas/cards.ts).
+// banks' Organisational Health as the map (lib/atlas/serve.ts), through the same reading (lib/atlas/cards.ts).
 import { ALL_LAYERS, opsData } from "./serve";
 import world from "./world.json";
 import { allCards, cardCtx, cardSummary, coreCards, type CardRef, type CardSummary } from "./cards";

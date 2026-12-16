@@ -1,4 +1,4 @@
-// US credit unions and hospitals: Health is the same score as US banks' (orgScore), with each sector's input
+// US credit unions and hospitals: Organisational Health is the same score as US banks' (orgScore), with each sector's input
 // map and reference, momentum alone; the figures published beside it match the back-test reports they come from.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -98,7 +98,7 @@ test("today's populations stay the layers'; organisations without a reading are 
   assert.equal(ops.org.sectors["us-hospitals"].organisations, 3896);
 });
 
-test("the map, cards and headline read credit unions and hospitals on Health, Financial Health kept beside it", () => {
+test("the map, cards and headline read credit unions and hospitals on Organisational Health, Financial Health kept beside it", () => {
   for (const id of SECTORS) {
     const raw = layers.find((x) => x.layer === id), l = withOrgHealth(raw, ops.org), s = ops.org.sectors[id];
     assert.equal(orgFor(ops.org, id), s);

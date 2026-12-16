@@ -1,5 +1,5 @@
 // What each place and sector card shows, by its follow key ("us-banks:tx"): the card's title, the period, the
-// Health median (the figure on the map and the card), the stage most of its organisations are
+// Organisational Health median (the figure on the map and the card), the stage most of its organisations are
 // in (Explore's display name), and how many organisations it describes. Medians and counts only, all public.
 //
 // The published file /data/cards.json (built at build time), which Pulsus Platform reads to check follow keys and
@@ -21,7 +21,7 @@ export interface Card {
   /** The layer's latest period ("2026-09"), and as the card writes it ("Q3 2026", "FY2025"). */
   period: string;
   periodLabel: string;
-  /** The Health median the card shows, 0 to 100. */
+  /** The Organisational Health median the card shows, 0 to 100. */
   score: number;
   /** The stage most of its organisations are in: the engine's key and Explore's name; null when none is known. */
   stageId: string | null;

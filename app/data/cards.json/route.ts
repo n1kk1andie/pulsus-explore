@@ -1,5 +1,5 @@
 // /data/cards.json — what each place and sector card shows, by its follow key (lib/cards.ts): the title, the
-// period, the Health median, the stage and the count. Medians and counts only, all already
+// period, the Organisational Health median, the stage and the count. Medians and counts only, all already
 // public. Built at build time. Pulsus Platform reads it (EXPLORE_CARDS_URL) to check follow keys and to
 // write the alert emails, so an email says exactly what the card says.
 import world from "../../../lib/atlas/world.json";

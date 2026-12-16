@@ -444,7 +444,7 @@ console.log(`  extras: why it moved for ${1 + Object.keys(orgExtras.why.regions)
 // (the last four quarters). Published as counts, beside the method.
 const opPersist = H.persistence(usBankRows.map((r) => r.opLives), H.OP_PERIODS).slice(-4);
 const history = {
-  engine: "The same engine and stages as Health (Pulsus Ops), reading each institution's own run of scores",
+  engine: "The same engine and states as Organisational Health (Pulsus Ops), reading each institution's own run of scores",
   complaints: { from: H.CFPB_PERIODS[0], to: H.CFPB_PERIODS.at(-1), cadence: "quarterly", what: "CFPB complaints received over the 12 months to each quarter's end" },
   operating: { from: H.OP_PERIODS[H.OP_ROLL - 1], to: H.OP_PERIODS.at(-1), cadence: "quarterly", what: "FDIC call report data, each quarter against the same quarter a year earlier, each signal averaged over four quarters (rolling each quarter)",
     rolling: H.OP_ROLL, buffer: H.OP_BUFFER, persistence: opPersist },

@@ -12,12 +12,12 @@ import type { OrgTrackSector } from "../../lib/atlas/orgHealth";
 import { HISTORY_TABS, type HistoryTabId } from "../../lib/historyTabs";
 import type React from "react";
 
-// History: Health's track record, all the way back. Every back-test, dated, with what was tested, the
+// History: Organisational Health's track record, all the way back. Every back-test, dated, with what was tested, the
 // period and the design; the figures on the published stage path before and with the floor (ORG_FLOOR_TEST, through
 // lib/atlas/trackRecord.ts, the same as the method page); and the stage log, a dated record of the group stage counts
 // Explore shows from its first date on (lib/atlas/data/stage-log.json). Group figures only: no organisation is named.
-const TITLE = "History: Health's track record · Pulsus Explore";
-const DESCRIPTION = "Every back-test of Health, dated, with what was tested and how, and a dated log of the stages Explore shows, by sector and US state, so anyone can check a call against what happened later.";
+const TITLE = "History: Organisational Health's track record · Pulsus Explore";
+const DESCRIPTION = "Every back-test of Organisational Health, dated, with what was tested and how, and a dated log of the stages Explore shows, by sector and US state, so anyone can check a call against what happened later.";
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -47,7 +47,7 @@ function SectorPanel({ id }: { id: OrgTrackSector }) {
       <ol className="pz-hist-tests">
         <li className="pz-card">
           <p className="pz-hist-date"><time dateTime={SCORE_TEST_DATE[id]}>{day(SCORE_TEST_DATE[id])}</time> · the score</p>
-          <p><b>Tested:</b> the Health score{S ? ", momentum alone" : ""}. <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {score.failures} {what} from {score.from} to {score.to} it hadn&apos;t seen, each against up to 50 similar surviving {N.plural} of the same size in the same period.</p>
+          <p><b>Tested:</b> the Organisational Health score{S ? ", momentum alone" : ""}. <b>Fixed on:</b> {T.earlier}. <b>Scored on:</b> {score.failures} {what} from {score.from} to {score.to} it hadn&apos;t seen, each against up to 50 similar surviving {N.plural} of the same size in the same period.</p>
           <p>One {score.unit} before, a {N.noun} that later {id === "us-hospitals" ? "closed" : "failed"} read lower than a similar surviving one {pct(score.auc1)} of the time (for the {score.failedAt1} with figures then); the score flagged them a median of {score.warning} {score.unit}{score.warning === 1 ? "" : "s"} ahead; about {pct(score.falseAlarm)} of similar surviving {N.plural} were also flagged.</p>
         </li>
         <li className="pz-card">
@@ -173,7 +173,7 @@ export default function Page() {
     <AppPage path="/history" name={TITLE} description={DESCRIPTION} maxWidth={820}>
       <h1>History: the track record</h1>
       <AboutNav here="/history" />
-      <p>Every test of Health on past failures, dated, and a log of the stages Explore shows from {day(STAGE_LOG.entries[0].date)} on, so you can see it all the way back. Group figures only: no organisation is named.</p>
+      <p>Every test of Organisational Health on past failures, dated, and a log of the stages Explore shows from {day(STAGE_LOG.entries[0].date)} on, so you can see it all the way back. Group figures only: no organisation is named.</p>
       <HistoryTabs tabs={tabs} />
     </AppPage>
   );

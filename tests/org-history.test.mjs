@@ -1,4 +1,4 @@
-// The front page's line follows Health, mixed as the headline is, and ends on the headline itself.
+// The front page's line follows Organisational Health, mixed as the headline is, and ends on the headline itself.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,12 +21,12 @@ test("the line's last point is the headline, exactly", () => {
   for (const x of s) assert.ok(Number.isInteger(x.v) && x.v >= 0 && x.v <= 100, x.period);
 });
 
-test("the front page draws that line and says Health under the headline", () => {
+test("the front page draws that line and says Organisational Health under the headline", () => {
   const app = src("components/MapApp.tsx");
   assert.match(app, /const orgNow = orgMix\(data\.layers, ops\.org, null\);/);
   assert.match(app, /const beats = orgSeries\(data\.layers, ops\.org\)/);
   assert.match(app, /<p className="xa-fc-move">\{moveLine\(beats\)\}<\/p>/);
-  assert.match(app, /<Heartbeat points=\{beats\} shade=\{shade\} label="Health" \/>/);
+  assert.match(app, /<Heartbeat points=\{beats\} shade=\{shade\} label="Organisational Health" \/>/);
   assert.doesNotMatch(app, /<em>Financial Health: \{beatSentence/);
 });
 
@@ -36,7 +36,7 @@ test("the front card: one score, the line under it from the series, and stages o
   assert.ok(st.n > 0 && st.n < now.n, "only some organisations have a stage, so the bar covers those and says so");
   assert.equal(Object.values(st.counts).reduce((a, b) => a + b, 0), st.n);
   assert.deepEqual(Object.keys(st.counts).filter((k) => !["Growth", "Steady", "Turnaround", "Drift", "Distress"].includes(k)), [], "no invented stage");
-  assert.match(app, /<h2 className="xa-fc-name"><button type="button" className="xa-fc-go" onClick=\{\(\) => goLens\("ohi"\)\}>Health<span/);
+  assert.match(app, /<h2 className="xa-fc-name"><button type="button" className="xa-fc-go" onClick=\{\(\) => goLens\("ohi"\)\}>Organisational Health<span/);
   assert.match(app, /Organisations · stages/);
   assert.match(app, /Stages for \{n0\(stages\.n\)\} organisations/);
   assert.doesNotMatch(app, /Pulsus Index|Organisational Health Index/);

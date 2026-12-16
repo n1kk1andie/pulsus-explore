@@ -1,4 +1,4 @@
-// A place/sector card, outside the map: its address (/p/<slug>), its Health line, its stage and its line,
+// A place/sector card, outside the map: its address (/p/<slug>), its Organisational Health line, its stage and its line,
 // read exactly as the map's card reads them. The map (components/MapApp.tsx) and the share pages, images and embeds
 // (app/p, app/embed) all call orgAtOf, so the figure on a shared image is the figure on the card. Medians, counts and
 // stages of groups only: no institution is named. Pure, so it is tested directly (tests/share.test.mjs).
@@ -35,7 +35,7 @@ export function layersOf(rr: Record<string, AtlasLayer>, realDefs: LayerDef[], s
     ...Object.fromEntries(sectorDefs.map((sd) => [sd.id, allSectors(medianLayers(realDefs.filter((d) => d.sector === sd.sector).map((d) => rr[d.id])), sd.id, sd.sector)])),
   };
 }
-/** The context the cards are read from, built from the served layers and US banks' Health. */
+/** The context the cards are read from, built from the served layers and US banks' Organisational Health. */
 export function cardCtx(layers: AtlasLayer[], org: OrgPublic | undefined): CardCtx {
   const realOrg = Object.fromEntries(layers.map((l) => [l.layer, withOrgHealth(l, org)])) as Record<string, AtlasLayer>;
   const realDefs = LAYERS.filter((d) => realOrg[d.id]);
@@ -43,10 +43,10 @@ export function cardCtx(layers: AtlasLayer[], org: OrgPublic | undefined): CardC
   return { realDefs, realOrg, layersOrg: layersOf(realOrg, realDefs, sectorDefs), defs: [...realDefs, ...sectorDefs, ALL_DEF], org };
 }
 
-/** Health for a place where Explore reads it (US banks: momentum minus disorder; US credit unions and
+/** Organisational Health for a place where Explore reads it (US banks: momentum minus disorder; US credit unions and
  *  hospitals: momentum alone, lib/atlas/orgLayer.ts orgFor): the US as a whole, or a state. Medians only. */
 const emmAt = (org: OrgPublic | undefined, layerId: string, region: string | null) => { const o = orgFor(org, layerId); return !o ? undefined : region === null ? o.national : o.regions[region]; };
-/** A place's Health (lib/atlas/orgHealth.ts): for US banks, momentum minus disorder; for every other group,
+/** A place's Organisational Health (lib/atlas/orgHealth.ts): for US banks, momentum minus disorder; for every other group,
  *  the side it has, alone, with a note. All sectors and a sector across sources: each group on its own, weighted by its
  *  number of organisations, as their medians are. Today's reading only: an earlier quarter shows the published score. */
 export function orgAtOf(c: CardCtx, layerId: string, region: string | null, atP: string | null): OrgView {
@@ -54,7 +54,7 @@ export function orgAtOf(c: CardCtx, layerId: string, region: string | null, atP:
   const one = (d: LayerDef, l: AtlasLayer, g: AtlasGroup | null | undefined, r: string | null) => {
     const v = g?.fin !== undefined && atP === null ? g.fin : valueAt(g ?? undefined, "ohi", atP), fin = d.evidence === "financial";
     const e = atP === null ? emmAt(c.org, l.layer, r) : undefined;
-    // An earlier quarter of US banks, credit unions or hospitals: the layer's own line is already Health's (lib/atlas/orgLayer.ts).
+    // An earlier quarter of US banks, credit unions or hospitals: the layer's own line is already Organisational Health's (lib/atlas/orgLayer.ts).
     const past = atP !== null && orgFor(c.org, l.layer) ? valueAt(g ?? undefined, "ohi", atP) : undefined;
     const emm = past !== undefined ? past : e && !e.hidden ? e.median : null;
     return { n: emm !== null && emm !== undefined ? (e?.n ?? g!.n) : v === undefined ? 0 : g!.n, org: orgHealthOf(emm, fin ? v : null, fin ? null : v, l.layer), fin: fin ? v ?? null : null, life: e?.life };
@@ -185,9 +185,9 @@ export function cardSummary(c: CardCtx, ref: CardRef, nameOf: (iso: string) => s
 }
 /** A group's stage in words: "Most in Stability" when more than half are there, else "Largest group: Stability". */
 export const stageWords = (st: { label: string; share: number }) => (st.share > 50 ? `Most in ${st.label}` : `Largest group: ${st.label}`);
-/** The words of a shared card: "Texas · banks · Health 63 · Most in Stability · Q3 2026". */
+/** The words of a shared card: "Texas · banks · Organisational Health 63 · Most in Stability · Q3 2026". */
 export function cardLine(s: CardSummary): string {
-  return [s.place, s.sector, s.score === null ? "Health not shown (too few for a median)" : `Health ${s.score}`, s.stage ? stageWords(s.stage) : null, s.when].filter(Boolean).join(" · ");
+  return [s.place, s.sector, s.score === null ? "Organisational Health not shown (too few for a median)" : `Organisational Health ${s.score}`, s.stage ? stageWords(s.stage) : null, s.when].filter(Boolean).join(" · ");
 }
 /** The site's address. */
 export const SITE = "https://explore.pulsus.tech";
@@ -195,4 +195,4 @@ export const shareUrl = (slug: string) => `${SITE}/p/${slug}`;
 export const embedUrl = (slug: string) => `${SITE}/embed/${slug}`;
 /** The snippet a site pastes to show a card. */
 export const embedSnippet = (slug: string, title: string, theme: "light" | "dark" = "light") =>
-  `<iframe src="${embedUrl(slug)}${theme === "dark" ? "?theme=dark" : ""}" title="${title.replace(/"/g, "&quot;")}: Health, Pulsus Explore" width="320" height="220" style="border:0;max-width:100%" loading="lazy"></iframe>`;
+  `<iframe src="${embedUrl(slug)}${theme === "dark" ? "?theme=dark" : ""}" title="${title.replace(/"/g, "&quot;")}: Organisational Health, Pulsus Explore" width="320" height="220" style="border:0;max-width:100%" loading="lazy"></iframe>`;

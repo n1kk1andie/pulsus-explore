@@ -96,8 +96,8 @@ export default function ScoreTool() {
       </section>
 
       <section className="pz-card pzc-card pzc-result" aria-labelledby="sc-out-h">
-        <h2 id="sc-out-h" className="pz-h3">Health</h2>
-        <Live text={own ? `Health ${own.score} out of 100` : "No reading yet: some figures are missing or not valid."} />
+        <h2 id="sc-out-h" className="pz-h3">Organisational Health</h2>
+        <Live text={own ? `Organisational Health ${own.score} out of 100` : "No reading yet: some figures are missing or not valid."} />
         {own ? (
           <>
             <p className="pzc-big"><span>Your reading, out of 100</span><b>{own.score}</b><small>Read against the same fixed reference as every US bank on Explore, not against this quarter&apos;s peers.</small></p>
@@ -160,7 +160,7 @@ export default function ScoreTool() {
 
       <section className="pz-card pzc-card" aria-labelledby="sc-other-h">
         <h2 id="sc-other-h" className="pz-h3">Not a US bank?</h2>
-        <p>The full Health score is for US banks today: its inputs and reference come from US bank filings. Explore reads US credit unions and hospitals on momentum alone, from their own filings and against their own reference (<a href="/methodology#organisational">how</a>); this tool does not work those out yet. A Financial Health reading for other sectors is coming.</p>
+        <p>The full Organisational Health score is for US banks today: its inputs and reference come from US bank filings. Explore reads US credit unions and hospitals on momentum alone, from their own filings and against their own reference (<a href="/methodology#organisational">how</a>); this tool does not work those out yet. A Financial Health reading for other sectors is coming.</p>
       </section>
 
       <section className="pz-card pzc-card pzc-cta-card" aria-labelledby="sc-cta-h">

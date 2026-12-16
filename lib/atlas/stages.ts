@@ -1,8 +1,8 @@
 // The ONE place the five stages get their names. The engine's keys (Growth, Steady, Drift, Distress, Turnaround) stay as
 // they are in the data files, the stage log, cards.json's `stageId` and every API; everything a person sees is named here.
 //
-// Words: "Stage" always means these five. "Health" means a score (and, where a score is placed against lines, its band:
-// Healthy / Watch / Critical), never the stages. Every list, legend, card and chart shows the stages in the cycle order
+// Words: "Stage" always means these five. "Organisational Health" is the 0–100 score, never the stages; "Health" is used
+// only for a score or its band against the stage lines (Healthy / Watch / Critical). Every list, legend, card and chart shows the stages in the cycle order
 // below. This is wording only: how a stage is read (scores, floors, buffers, the method version) is unchanged. Pure.
 
 /** The engine's stage keys, in the cycle order Explore lists them: Growth → Stability → Drift → Strain (Decay) → Renewal. */
@@ -36,8 +36,6 @@ export const STAGE_SAY: Record<StageKey, string> = {
   Turnaround: "recovering after a weak spell",
 };
 
-/** The score's name wherever it is shown. ("Financial Health" and "Operational Health" are its two sides.) */
-export const HEALTH = "Health";
 /** A health score's band against the stage lines, as Explore names it (the engine's zones: healthy, middle, weak). Not
  *  the countries' grouping (Strong / Watch / At risk), which is separate and unchanged. */
 export const HEALTH_BAND: Record<"healthy" | "middle" | "weak", string> = { healthy: "Healthy", middle: "Watch", weak: "Critical" };

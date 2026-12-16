@@ -54,7 +54,7 @@ export function searchIndex(c: CardCtx, nameOf: (iso: string) => string): Search
     if (r.region === null && l.countries.length === 1) words.push(nameOf(l.countries[0]));
     if (l.countries.includes("826")) words.push("uk united kingdom britain great britain");
     if (l.countries.includes("840") && r.region === null) words.push("us usa united states america");
-    out.push({ id: `card:${r.slug}`, label, hint: s.score === null ? `${s.n.toLocaleString("en-US")} ${s.sector} · too few for a median` : `Health ${s.score} · ${s.when}`, hay: fold(words.join(" ")), target: { kind: "card", layerId: r.layerId, region: r.region, slug: r.slug } });
+    out.push({ id: `card:${r.slug}`, label, hint: s.score === null ? `${s.n.toLocaleString("en-US")} ${s.sector} · too few for a median` : `Organisational Health ${s.score} · ${s.when}`, hay: fold(words.join(" ")), target: { kind: "card", layerId: r.layerId, region: r.region, slug: r.slug } });
   }
   return out;
 }

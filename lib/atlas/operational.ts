@@ -1,11 +1,11 @@
 // Operational Health in Explore: a transparent score, out of 100, for banks, credit
 // unions and insurers, from complaints data their regulators publish by name. PUBLIC
 // EXPLORE NAMES NO INSTITUTION: it shows only anonymous medians by country, sector and
-// (for US banks) state, with groups under SHOW_MIN hidden, as for Health.
+// (for US banks) state, with groups under SHOW_MIN hidden, as for Organisational Health.
 // The scores by name are built here too (scripts/operational/build.mjs) but written
 // only to Pulsus Ops (atlas-institutions/operational.json.gz), which serves them to
 // signed-in, paying Platform members. Unlike
-// Health (financial condition, read through the Pulsus engine),
+// Organisational Health (financial condition, read through the Pulsus engine),
 // every step here is public: the indicators, where each comes from, the fixed
 // ranges each is read against, and the weights. Scores compare institutions
 // within the same country only: the US and UK sources measure different things
@@ -281,7 +281,7 @@ export interface UsBanksGroup {
   complaints?: BasisFigure; operating?: BasisFigure;
 }
 /** One basis's figure for a place: how many banks it reads, and their median (with at least SHOW_MIN).
- *  `life`: where they stand on this basis, read by the same engine as Health from each
+ *  `life`: where they stand on this basis, read by the same engine as Organisational Health from each
  *  institution's own run of scores over at least three years (OpsHistory). Only for 20 or more with states. */
 export interface BasisFigure { n: number; median?: number; hidden?: true; life?: LifeCounts }
 /** How many sit in each life state (shown as the five stages, named in lib/atlas/stages.ts; keyed by the engine's names) and the average outlook
@@ -330,21 +330,21 @@ export interface OpsPublic {
   groups: Record<string, Partial<Record<OpsSectorKey, OpsPublicGroup>>>;
   usBanks: UsBanksOps;
   history?: OpsHistory;
-  /** US banks' Health (lib/atlas/orgHealth.ts: momentum minus disorder), as medians and life-state counts:
+  /** US banks' Organisational Health (lib/atlas/orgHealth.ts: momentum minus disorder), as medians and life-state counts:
    *  the US and each state, under SHOW_MIN the count alone, states only for 20 or more. No institution is named. */
   org?: OrgPublic;
 }
 export interface OrgPublic { asOf: string; national: OrgFigure; regions: Record<string, OrgFigure>;
   inputs: Record<string, { n: number; median: number | null }>; persistence: { from: string; to: string; n: number; kept: number }[];
   history: { from: string; to: string; rolling: number; buffer: number };
-  /** US credit unions' and hospitals' Health (momentum alone, lib/atlas/orgHealth.ts ORG_SECTORS), by layer:
+  /** US credit unions' and hospitals' Organisational Health (momentum alone, lib/atlas/orgHealth.ts ORG_SECTORS), by layer:
    *  scripts/operational/org-sectors.mjs. `organisations`: today's, as the layer reads them; `unscored`: of those, how many
    *  lack three of the four inputs today (left out of every median). */
   sectors?: Record<string, OrgSectorPublic> }
 export interface OrgSectorPublic { asOf: string; cadence: "quarterly" | "yearly"; organisations: number; unscored: number;
   national: OrgFigure; regions: Record<string, OrgFigure>; inputs: Record<string, { n: number; median: number | null }>;
   persistence: { from: string; to: string; n: number; kept: number }[]; history: { from: string; to: string; rolling: number; buffer: number; past: number } }
-/** A place's Health: its median, its line (each quarter's median) and its stages. */
+/** A place's Organisational Health: its median, its line (each quarter's median) and its stages. */
 export interface OrgFigure extends BasisFigure { trend?: { period: string; n?: number; median: number | null }[] }
 /** Where the names are: Pulsus Platform, for its members. Shown wherever Explore used to name institutions. */
 export const NAMED_ON_PLATFORM = "Named banks, credit unions and insurers are available to Pulsus Platform members.";

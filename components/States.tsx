@@ -1,5 +1,5 @@
 // Where a place's organisations stand (the five stages, lib/atlas/stages.ts, in cycle order) and the outlook for
-// the next reading: Health's cards and Operational Health's alike. Counts and an average
+// the next reading: Organisational Health's cards and Operational Health's alike. Counts and an average
 // only: no organisation is named.
 import React from "react";
 import { STAGE_KEYS, STAGE_SAY, stageLabel } from "../lib/atlas/stages";
