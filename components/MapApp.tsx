@@ -24,6 +24,8 @@ import type { BasisFigure, UsBanksGroup } from "../lib/atlas/operational";
 import { STATE_NAME } from "../lib/atlas/place-names";
 import { GOV_NOTE, ORG_ENGAGEMENT_NOTE } from "../lib/atlas/orgHealth";
 import { LENSES, NO_FINANCIAL, financialView, lensFromSearch, orgMix, orgSeries, stageMix, withOrgHealth, type LensId } from "../lib/atlas/orgLayer";
+import { OUTLOOK_SECTORS, stayRates, type OutlookMatrices } from "../lib/atlas/outlook";
+import outlookTables from "../lib/atlas/data/outlook-matrices.json";
 import { States, LIFE } from "./States";
 import ReadMore, { type ReadMoreItem } from "./ReadMore";
 import { ABOUT_PAGES } from "./AboutNav";
@@ -53,6 +55,9 @@ const WORD: Record<Measure, string> = { ohi: "Organisational Health", oh: "Opera
 const LENS_PLAIN = "Three views: Organisational, the headline score; Financial, each place's published financial score; Operational, from complaints data and, for US banks, operating signals.";
 const SHORT: Record<Measure, string> = { ohi: "Org. Health", oh: "Op. Health" };
 type Sector = SectorId | "all";
+/** Each stage's stay rate, for the sectors with a fitted table (lib/atlas/outlook.ts stayRates; shown since 17 Dec 2026
+ *  instead of the chance of each stage next). */
+const STAY: Record<string, ReturnType<typeof stayRates> | undefined> = Object.fromEntries(OUTLOOK_SECTORS.map((k) => [k, stayRates((outlookTables as unknown as OutlookMatrices).sectors[k])]));
 const NOUN: Record<Sector, string> = { all: "organisations", banks: "banks", "credit-unions": "credit unions", insurance: "insurers", government: "agencies", hospitals: "hospitals", universities: "universities" };
 // The colours follow day or night through CSS variables (app/map.css).
 const COLOR = { good: "var(--good)", watch: "var(--watch)", bad: "var(--bad)", few: "var(--few)", next: "var(--next)", none: "var(--none)" } as const;
@@ -934,7 +939,7 @@ export default function MapApp({ data, world, ops, readMore }: { data: ExploreDa
                 <p className="xa-axis"><span>{when(l, tr[0].period)}</span><span>{lensWord}</span><span>{when(l, tr[tr.length - 1].period)}</span></p>
               </>
             ); })()}
-            {g.states && !isCountryTotals(l) && g.n >= l.minGroup && <States g={g} many={NOUN[def.sector]} cadence={l.cadence} />}
+            {g.states && !isCountryTotals(l) && g.n >= l.minGroup && <States g={g} many={NOUN[def.sector]} cadence={l.cadence} stay={STAY[def.id]} />}
             {l.indicators && g.ind && <Indicators l={l} g={g} publisher={def.publisher} />}
             {(() => { const o = opsForLayer(l, sel.region); return o?.us && o.period ? <UsBanksSignals g={o.us} period={o.period} /> : null; })()}
             {l.states && sel.region === null && (

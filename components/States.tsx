@@ -17,7 +17,7 @@ export type Cadence = "quarterly" | "half-yearly" | "yearly";
 /** How many of a place's organisations sit in each state, and the outlook for the next reading. Counts only: no organisation is named.
  *  `basis`: what the block is read from, when a card shows more than one (Operational Health's two bases).
  *  `from`: what each one's run of readings is, in the note ("each organisation's own run of published figures"). */
-export function States({ g, many, cadence, basis, from }: { g: { states?: Record<string, number>; outlook?: Record<string, number> }; many: string; cadence?: Cadence; basis?: string; from?: string }) {
+export function States({ g, many, cadence, basis, from, stay }: { g: { states?: Record<string, number>; outlook?: Record<string, number> }; many: string; cadence?: Cadence; basis?: string; from?: string; stay?: Record<string, { per100: number; transitions: number; few: boolean }> }) {
   const st = g.states;
   const total = st ? LIFE.reduce((a, s) => a + (st[s.id] || 0), 0) : 0;
   if (!st || !total) return null;
@@ -26,15 +26,19 @@ export function States({ g, many, cadence, basis, from }: { g: { states?: Record
     <div className="xa-life">
       <p className="xa-label">Stages{basis ? ` · ${basis}` : ""} · {n0(total)} {many}</p>
       <div className="xa-life-bar" aria-hidden="true">{LIFE.map((s) => (st[s.id] ? <i key={s.id} className={s.cls} style={{ flexGrow: st[s.id] }} /> : null))}</div>
-      <div className="xa-life-row xa-life-head" aria-hidden="true"><span /><em>Now</em><strong>Next reading</strong></div>
+      <div className="xa-life-row xa-life-head" aria-hidden="true"><span /><em>Now</em><strong>{stay ? "Stayed" : "Next reading"}</strong></div>
       {LIFE.map((s) => (
         <div key={s.id} className="xa-life-row">
           <span><b className={s.cls} /><span>{s.label}<small>{s.say}</small></span></span>
           <em>{n0(st[s.id] || 0)}<small>{pct((st[s.id] || 0) / total)}</small></em>
-          <strong title="Average chance of this stage at the next reading">{g.outlook && g.outlook[s.id] !== undefined ? pct(g.outlook[s.id]) : "—"}</strong>
+          {stay
+            ? <strong title={`Of ${many} in ${s.label}, how many were still in it at the next reading (${n0(stay[s.id]?.transitions ?? 0)} moves seen)`}>{stay[s.id] ? <>{stay[s.id].per100} in 100{stay[s.id].few && <small>few seen</small>}</> : "—"}</strong>
+            : <strong title="Average chance of this stage at the next reading">{g.outlook && g.outlook[s.id] !== undefined ? pct(g.outlook[s.id]) : "—"}</strong>}
         </div>
       ))}
-      <p className="xa-note">Now: how many sit in each stage. Next reading: the outlook, the average chance across them of each stage at the next {cadence ?? "quarterly"} reading. Read from {from ?? "each organisation's own run of published figures"} over at least three years. Counts only: no organisation is named.</p>
+      {stay
+        ? <p className="xa-note">Now: how many sit in each stage. Stayed: of {many} in each stage, how many in 100 were still in it at the next {cadence ?? "quarterly"} reading, in past years. Most stay where they are; this outlook rarely calls a change in advance, so no next stage is forecast. Read from {from ?? "each organisation's own run of published figures"} over at least three years. Counts only: no organisation is named.</p>
+        : <p className="xa-note">Now: how many sit in each stage. Next reading: the outlook, the average chance across them of each stage at the next {cadence ?? "quarterly"} reading. Read from {from ?? "each organisation's own run of published figures"} over at least three years. Counts only: no organisation is named.</p>}
     </div>
   );
 }

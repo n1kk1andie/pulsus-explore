@@ -62,3 +62,24 @@ export function withTrainedOutlook<L extends { state: string; outlook?: Record<s
   }
   return out;
 }
+
+/** How the outlook is SHOWN (17 December 2026, the owner's decision): not a chance for each stage at the next reading,
+ *  which tested about as often right as "no change" and almost never called a change, but each stage's stay rate: how
+ *  many in 100 organisations in that stage were still in it at the next reading, in the sector's own fit years (the
+ *  shipped table's observed counts, before smoothing). The tables and the score are unchanged. */
+export const OUTLOOK_SHOWN_VERSION = "outlook-2026-12b";
+export const OUTLOOK_SHOWN_DATE = "2026-12-17";
+/** Fewer transitions than this from a stage: its rate is marked as resting on few. */
+export const STAY_FEW_BELOW = 300;
+export interface StayRate { per100: number; transitions: number; few: boolean }
+/** Each stage's stay rate, from a sector table's observed counts (rows: from; columns: to, in OUTLOOK_STATES order). */
+export function stayRates(t: Pick<OutlookTable, "counts">): Record<OutlookState, StayRate> {
+  const out = {} as Record<OutlookState, StayRate>;
+  OUTLOOK_STATES.forEach((s, i) => {
+    const row = t.counts[i] || [], n = row.reduce((a, b) => a + b, 0);
+    out[s] = { per100: n ? Math.round((100 * (row[i] || 0)) / n) : 0, transitions: n, few: n < STAY_FEW_BELOW };
+  });
+  return out;
+}
+/** A layer's sector table, when its sector has one (the US banks, credit unions and hospitals layers). */
+export const outlookSectorOf = (layerId: string): OutlookSector | null => ((OUTLOOK_SECTORS as string[]).includes(layerId) ? (layerId as OutlookSector) : null);
