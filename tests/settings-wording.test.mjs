@@ -25,7 +25,7 @@ test("no 'Meridian Society' and no 'among these peers' in app, components or lib
   assert.ok(readFileSync(path.join(root, "app/technology/page.tsx"), "utf8").includes("where it stands among its peers"));
 });
 
-test("Plans & Access: the owner's copy word for word, and each 'Contact us' is a labelled link to the walkthrough", () => {
+test("Plans & Access: the owner's copy word for word, and each 'Contact us' is a labelled email link", () => {
   const map = readFileSync(path.join(root, "components/MapApp.tsx"), "utf8");
   assert.ok(map.includes("Plans &amp; Access") && !map.includes("Plans &amp; Billing"));
   for (const t of [
@@ -36,7 +36,9 @@ test("Plans & Access: the owner's copy word for word, and each 'Contact us' is a
     "Start a 14-day trial", "talk to us about a plan",
   ]) assert.ok(map.includes(t), t);
   for (const plan of ["Pulse", "Executive Intelligence", "Oversight Intelligence"])
-    assert.ok(map.includes(`<a href={\`\${ABOUT}/walkthrough/\`} aria-label="Contact us about ${plan}">Contact us</a>`), plan);
+    assert.ok(map.includes(`<a href="mailto:support@pulsus.tech?subject=Pulsus%20${encodeURIComponent(plan)}%20enquiry" aria-label="Contact us about ${plan}">Contact us</a>`), plan);
+  assert.ok(map.includes('<p className="xa-note">Or email us at support@pulsus.tech.</p>'), "the address in plain text");
+  assert.ok(map.includes('Or <a href={`${ABOUT}/walkthrough/`}>talk to us about a plan</a>.'), "walkthrough link kept");
   assert.ok(!/xa-price">Contact us</.test(map), "no plain-text Contact us left");
   assert.match(map, /const ABOUT = ["'`]https:\/\/about\.pulsus\.tech["'`]/);
 });
